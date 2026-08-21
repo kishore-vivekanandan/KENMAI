@@ -89,7 +89,7 @@ from your Supabase project settings. Never commit `.env.local`.
 - [x] Supabase schema + migrations (profiles, organizations, affiliations)
 - [x] Auth (V1) — Google OAuth login, callback, protected dashboard
 - [x] Deployed to Vercel (https://joinkenmai.vercel.app)
-- [ ] Profiles + affiliations
+- [x] Profiles + affiliations (edit profile, add/list/remove affiliations, org dedup)
 - [ ] Social graph (follow / connect)
 - [ ] Posts / comments / reactions
 - [ ] Communities
