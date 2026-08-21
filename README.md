@@ -1,0 +1,96 @@
+# KENMAI
+
+**Where past connections become future possibilities.**
+
+KENMAI (Tamil: கேண்மை — *enduring fellowship / a lasting bond*) is a platform
+for people who share a **past affiliation** — ex-companies (SAP, Google, ISRO),
+ex-universities (IIT), ex-teams, ex-communities — to reconnect and exchange
+knowledge, mentorship, opportunities, and relationships.
+
+It is **not** LinkedIn (generic professional networking), and **not** just an
+alumni network (which restricts to universities). The distinctive insight:
+
+> A shared past becomes the starting point for a new relationship.
+
+You may have left the institution, but the relationship you formed there still
+matters. KENMAI turns a former affiliation into the seed of a continuing bond:
+
+```
+Past affiliation → Shared experience → KENMAI → New relationships → Mentorship / ideas / opportunities
+```
+
+---
+
+## Tech stack
+
+V1 targets the fastest path to validation at ~€0, no credit card required.
+
+| Layer            | Choice                                      |
+| ---------------- | ------------------------------------------- |
+| Web frontend     | Next.js (App Router) + React + TypeScript   |
+| Hosting          | Vercel                                       |
+| Database         | Supabase (PostgreSQL)                        |
+| Auth             | Supabase Auth (Google / Apple / Microsoft)  |
+| Storage          | Supabase Storage (profile photos, media)    |
+| Realtime         | Supabase Realtime (notifications, messages) |
+| CDN / WAF        | Cloudflare (added in Stage 2)               |
+| Mobile           | React Native + Expo (later phase)           |
+
+See [`ARCHITECTURE.md`](./ARCHITECTURE.md) for the data model and feature plan.
+
+### Staged evolution
+
+The stack is deliberately chosen to start free and scale only when traction
+justifies the cost. **Do not** start with microservices, Kubernetes, or
+multi-region on day one — build a modular monolith first.
+
+| Stage | Trigger        | Infrastructure                                        |
+| ----- | -------------- | ----------------------------------------------------- |
+| 1     | Validate idea  | Vercel + Supabase (~€0)                               |
+| 2     | Media/traffic  | + Cloudflare CDN / R2 in front, keep Supabase (~€0)   |
+| 3     | Real traction  | AWS + PostgreSQL + Redis + queues + Cloudflare        |
+| 4     | Serious scale  | Multi-region, dedicated search, recommendation infra  |
+
+### Cost caveats (know these before going commercial)
+
+- **Supabase Free** pauses a project after ~1 week of inactivity. Fine for
+  active MVP development; not for a live product with real users.
+- **Vercel Hobby** is for personal / non-commercial use per its terms. Reassess
+  the hosting plan before operating KENMAI as a commercial startup.
+
+---
+
+## Getting started
+
+> The application code is not scaffolded yet — this commit establishes repo
+> structure and docs. The steps below are the intended V1 workflow.
+
+```bash
+# 1. Install dependencies (once the Next.js app is scaffolded)
+npm install
+
+# 2. Configure environment
+cp .env.example .env.local
+# then fill in your Supabase project values
+
+# 3. Run the dev server
+npm run dev
+```
+
+## Environment variables
+
+Copy [`.env.example`](./.env.example) to `.env.local` and fill in the values
+from your Supabase project settings. Never commit `.env.local`.
+
+## Repository status
+
+- [x] Repo structure + docs
+- [ ] Next.js app scaffold
+- [ ] Supabase schema + migrations
+- [ ] Auth (V1)
+- [ ] Profiles + affiliations
+- [ ] Social graph (follow / connect)
+- [ ] Posts / comments / reactions
+- [ ] Communities
+- [ ] Discovery / search
+- [ ] Notifications + direct messaging
