@@ -2,6 +2,8 @@
 
 **Where past connections become future possibilities.**
 
+🔗 Live: **https://joinkenmai.vercel.app**
+
 KENMAI (Tamil: கேண்மை — *enduring fellowship / a lasting bond*) is a platform
 for people who share a **past affiliation** — ex-companies (SAP, Google, ISRO),
 ex-universities (IIT), ex-teams, ex-communities — to reconnect and exchange
@@ -86,6 +88,7 @@ from your Supabase project settings. Never commit `.env.local`.
 - [x] Supabase client wiring (browser + server + session proxy)
 - [x] Supabase schema + migrations (profiles, organizations, affiliations)
 - [x] Auth (V1) — Google OAuth login, callback, protected dashboard
+- [x] Deployed to Vercel (https://joinkenmai.vercel.app)
 - [ ] Profiles + affiliations
 - [ ] Social graph (follow / connect)
 - [ ] Posts / comments / reactions
