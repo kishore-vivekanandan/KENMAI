@@ -15,9 +15,11 @@ export default function LoginPage() {
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
-        // Supabase sends the user back here with a code to exchange for a
-        // session. `next` controls where the callback lands them afterward.
-        redirectTo: `${window.location.origin}/auth/callback?next=/dashboard`,
+        // Supabase sends the user back to this callback with a code to
+        // exchange for a session. The callback defaults to /dashboard, so no
+        // query string is needed here — keeping the URL exact makes it match
+        // Supabase's redirect allowlist reliably.
+        redirectTo: `${window.location.origin}/auth/callback`,
       },
     });
 
