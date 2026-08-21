@@ -62,11 +62,8 @@ multi-region on day one — build a modular monolith first.
 
 ## Getting started
 
-> The application code is not scaffolded yet — this commit establishes repo
-> structure and docs. The steps below are the intended V1 workflow.
-
 ```bash
-# 1. Install dependencies (once the Next.js app is scaffolded)
+# 1. Install dependencies
 npm install
 
 # 2. Configure environment
@@ -85,7 +82,8 @@ from your Supabase project settings. Never commit `.env.local`.
 ## Repository status
 
 - [x] Repo structure + docs
-- [ ] Next.js app scaffold
+- [x] Next.js app scaffold
+- [x] Supabase client wiring (browser + server + session proxy)
 - [ ] Supabase schema + migrations
 - [ ] Auth (V1)
 - [ ] Profiles + affiliations
