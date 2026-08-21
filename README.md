@@ -84,8 +84,8 @@ from your Supabase project settings. Never commit `.env.local`.
 - [x] Repo structure + docs
 - [x] Next.js app scaffold
 - [x] Supabase client wiring (browser + server + session proxy)
-- [ ] Supabase schema + migrations
-- [ ] Auth (V1)
+- [x] Supabase schema + migrations (profiles, organizations, affiliations)
+- [x] Auth (V1) — Google OAuth login, callback, protected dashboard
 - [ ] Profiles + affiliations
 - [ ] Social graph (follow / connect)
 - [ ] Posts / comments / reactions
