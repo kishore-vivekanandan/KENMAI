@@ -42,6 +42,48 @@ export default function LoginPage() {
           </div>
         </div>
 
+        {/* OAuth buttons — recommended */}
+        <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem", width: "100%" }}>
+          <p style={{ fontSize: "0.7rem", color: "rgba(255,255,255,0.38)", textAlign: "center", margin: 0, letterSpacing: "0.04em", textTransform: "uppercase" }}>
+            Recommended
+          </p>
+          <button
+            onClick={() => signIn("google")}
+            disabled={isOAuthRedirecting}
+            style={{
+              display: "flex", alignItems: "center", justifyContent: "center",
+              gap: "0.75rem", width: "100%", height: "44px",
+              borderRadius: "999px", background: "#fff", color: "#1a1a1a",
+              fontWeight: 600, fontSize: "0.88rem", border: "none", cursor: "pointer",
+              fontFamily: "inherit", opacity: isOAuthRedirecting ? 0.6 : 1,
+            }}
+          >
+            <GoogleMark />
+            {redirectingProvider === "google" ? "Redirecting…" : "Continue with Google"}
+          </button>
+          <button
+            onClick={() => signIn("linkedin_oidc")}
+            disabled={isOAuthRedirecting}
+            style={{
+              display: "flex", alignItems: "center", justifyContent: "center",
+              gap: "0.75rem", width: "100%", height: "44px",
+              borderRadius: "999px", background: "#0A66C2", color: "#fff",
+              fontWeight: 600, fontSize: "0.88rem", border: "none", cursor: "pointer",
+              fontFamily: "inherit", opacity: isOAuthRedirecting ? 0.6 : 1,
+            }}
+          >
+            <LinkedInMark />
+            {redirectingProvider === "linkedin" ? "Redirecting…" : "Continue with LinkedIn"}
+          </button>
+        </div>
+
+        {/* Divider */}
+        <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", width: "100%" }}>
+          <div style={{ flex: 1, height: "1px", background: "rgba(255,255,255,0.10)" }} />
+          <span style={{ fontSize: "0.7rem", color: "rgba(255,255,255,0.28)", whiteSpace: "nowrap" }}>or use email</span>
+          <div style={{ flex: 1, height: "1px", background: "rgba(255,255,255,0.10)" }} />
+        </div>
+
         {/* Tabs */}
         <div style={{ display: "flex", width: "100%", borderRadius: "8px", background: "rgba(255,255,255,0.07)", padding: "3px" }}>
           {(["signin", "signup"] as Tab[]).map((t) => (
@@ -68,45 +110,6 @@ export default function LoginPage() {
         ) : (
           <SignUpForm />
         )}
-
-        {/* Divider */}
-        <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", width: "100%" }}>
-          <div style={{ flex: 1, height: "1px", background: "rgba(255,255,255,0.12)" }} />
-          <span style={{ fontSize: "0.72rem", color: "rgba(255,255,255,0.35)", whiteSpace: "nowrap" }}>or continue with</span>
-          <div style={{ flex: 1, height: "1px", background: "rgba(255,255,255,0.12)" }} />
-        </div>
-
-        {/* OAuth buttons */}
-        <div style={{ display: "flex", flexDirection: "column", gap: "0.65rem", width: "100%" }}>
-          <button
-            onClick={() => signIn("google")}
-            disabled={isOAuthRedirecting}
-            style={{
-              display: "flex", alignItems: "center", justifyContent: "center",
-              gap: "0.75rem", width: "100%", height: "44px",
-              borderRadius: "999px", background: "#fff", color: "#1a1a1a",
-              fontWeight: 600, fontSize: "0.88rem", border: "none", cursor: "pointer",
-              fontFamily: "inherit", opacity: isOAuthRedirecting ? 0.6 : 1,
-            }}
-          >
-            <GoogleMark />
-            {redirectingProvider === "google" ? "Redirecting…" : "Google"}
-          </button>
-          <button
-            onClick={() => signIn("linkedin_oidc")}
-            disabled={isOAuthRedirecting}
-            style={{
-              display: "flex", alignItems: "center", justifyContent: "center",
-              gap: "0.75rem", width: "100%", height: "44px",
-              borderRadius: "999px", background: "#0A66C2", color: "#fff",
-              fontWeight: 600, fontSize: "0.88rem", border: "none", cursor: "pointer",
-              fontFamily: "inherit", opacity: isOAuthRedirecting ? 0.6 : 1,
-            }}
-          >
-            <LinkedInMark />
-            {redirectingProvider === "linkedin" ? "Redirecting…" : "LinkedIn"}
-          </button>
-        </div>
 
         {oauthError && (
           <p role="alert" style={{ fontSize: "0.82rem", color: "#fca5a5", textAlign: "center", margin: 0 }}>

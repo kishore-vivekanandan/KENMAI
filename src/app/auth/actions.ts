@@ -52,15 +52,6 @@ export async function signInWithEmail(
       return { error: "Your email is not verified yet. Check your inbox for the confirmation link." };
     }
     if (error.message.includes("Invalid login credentials")) {
-      // Try resending confirmation — if it succeeds the account exists but is unconfirmed
-      const { error: resendError } = await supabase.auth.resend({
-        type: "signup",
-        email,
-        options: { emailRedirectTo: `${process.env.NEXT_PUBLIC_SITE_URL}/auth/callback` },
-      });
-      if (!resendError) {
-        return { error: "Your email is not verified yet. We've resent the confirmation link — check your inbox." };
-      }
       return { error: "Incorrect email or password." };
     }
     return { error: error.message };
