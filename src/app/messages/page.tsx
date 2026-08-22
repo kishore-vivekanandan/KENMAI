@@ -18,7 +18,7 @@ export default async function MessagesPage() {
       <div className="k-page">
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "1.75rem" }}>
           <h1 className="k-page-title">Messages</h1>
-          <Link href="/dashboard" className="k-back">
+          <Link href="/discovery" className="k-back">
             Find people →
           </Link>
         </div>

@@ -76,7 +76,7 @@ export default async function ConnectionsPage() {
           {connections.length === 0 ? (
             <p style={{ fontSize: "0.875rem", color: "var(--text-muted)" }}>
               No connections yet. Find people you share an affiliation with on your{" "}
-              <Link href="/dashboard" style={{ color: "var(--teal)", textDecoration: "none", fontWeight: 500 }}>
+              <Link href="/discovery" style={{ color: "var(--teal)", textDecoration: "none", fontWeight: 500 }}>
                 Discover
               </Link>{" "}
               page.

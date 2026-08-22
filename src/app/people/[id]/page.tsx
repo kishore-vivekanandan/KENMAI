@@ -49,7 +49,7 @@ export default async function PersonPage({
     <>
       <Navbar />
       <div className="k-page">
-        <Link href="/dashboard" className="k-back" style={{ marginBottom: "1.5rem", display: "inline-flex" }}>
+        <Link href="/discovery" className="k-back" style={{ marginBottom: "1.5rem", display: "inline-flex" }}>
           ← People from your Kaenmai
         </Link>
 

@@ -55,9 +55,9 @@ export default function Home() {
               lineHeight: 1.75,
               margin: 0,
             }}>
-              Kaenmai is a social network for reconnecting with people from your
-              past companies, universities, teams, and communities — and discovering
-              opportunities through shared affiliations.
+              Kaenmai is a place where meaningful connections happen. Connect with people 
+              across your companies, universities, teams, and communities — and discover 
+              where those connections can lead through knowledge, mentorship, and opportunity.
             </p>
           </div>
 

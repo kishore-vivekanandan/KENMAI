@@ -65,8 +65,8 @@ export async function Navbar({ active }: NavbarProps) {
   return (
     <nav className="k-navbar">
       <div className="k-navbar-inner">
-        {/* Logo */}
-        <Link href="/dashboard" className="k-logo">
+        {/* Logo → Feed */}
+        <Link href="/feed" className="k-logo">
           <Image src="/logo-white.png" alt="Kaenmai" width={60} height={60} style={{ flexShrink: 0 }} />
           <span>
             <span className="k-logo-text">Kaenmai</span>
@@ -76,15 +76,15 @@ export async function Navbar({ active }: NavbarProps) {
 
         <SearchInput />
 
-        {/* Nav links */}
+        {/* Nav links — Feed first, Discover second */}
         <div className="k-nav-links">
-          <Link href="/dashboard" className={`k-nav-link${active === "discover" ? " active" : ""}`}>
-            <IconCompass />
-            Discover
-          </Link>
           <Link href="/feed" className={`k-nav-link${active === "feed" ? " active" : ""}`}>
             <IconFeed />
             Feed
+          </Link>
+          <Link href="/discovery" className={`k-nav-link${active === "discover" ? " active" : ""}`}>
+            <IconCompass />
+            Discover
           </Link>
           <Link href="/connections" className={`k-nav-link${active === "connections" ? " active" : ""}`}>
             <IconUsers />

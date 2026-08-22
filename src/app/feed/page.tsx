@@ -32,7 +32,7 @@ export default async function FeedPage() {
               Your feed is quiet. Follow or connect with people you share an affiliation
               with, and their posts will show up here.
             </p>
-            <Link href="/dashboard" className="k-btn-primary">Find people →</Link>
+            <Link href="/discovery" className="k-btn-primary">Find people →</Link>
           </div>
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem", marginTop: "1.25rem" }}>

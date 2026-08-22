@@ -10,10 +10,10 @@ export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
 
-  let next = searchParams.get("next") ?? "/dashboard";
+  let next = searchParams.get("next") ?? "/feed";
   // Only allow relative paths, so `next` can't be used as an open redirect.
   if (!next.startsWith("/")) {
-    next = "/dashboard";
+    next = "/feed";
   }
 
   if (code) {
