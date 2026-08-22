@@ -92,7 +92,7 @@ from your Supabase project settings. Never commit `.env.local`.
 - [x] Profiles + affiliations (edit profile, add/list/remove affiliations, org dedup)
 - [x] Discovery — people who share your past (feed + person detail)
 - [x] Social graph — follow (one-way) and connect (mutual request + note)
-- [ ] Posts / comments / reactions
+- [x] Posts / comments / reactions (feed scoped to follows + connections)
 - [ ] Communities
 - [ ] Discovery / search
 - [ ] Notifications + direct messaging
