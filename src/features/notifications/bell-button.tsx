@@ -42,9 +42,20 @@ export function BellButton({
         .on(
           "postgres_changes",
           { event: "INSERT", schema: "public", table: "notifications", filter: `recipient_id=eq.${userId}` },
-          (payload) => {
+          async (payload) => {
             setCount((c) => c + 1);
-            setNotifs((prev) => [payload.new as Notification, ...prev].slice(0, 30));
+            const raw = payload.new as Notification;
+            // The raw realtime row has no joined actor — fetch it separately
+            let enriched: Notification = { ...raw, actor: null };
+            if (raw.actor_id) {
+              const { data } = await supabase
+                .from("profiles")
+                .select("display_name, avatar_url")
+                .eq("id", raw.actor_id)
+                .single();
+              if (data) enriched = { ...raw, actor: data };
+            }
+            setNotifs((prev) => [enriched, ...prev].slice(0, 30));
           }
         )
         .subscribe();

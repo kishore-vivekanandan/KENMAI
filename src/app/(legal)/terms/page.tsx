@@ -144,8 +144,8 @@ export default function TermsPage() {
       <p>
         If you have questions or feedback about these Terms or Kaenmai, please
         contact{" "}
-        <a href="mailto:kishore.elibrary@gmail.com">
-          kishore.elibrary@gmail.com
+        <a href="mailto:kaenmai.admin@gmail.com">
+          kaenmai.admin@gmail.com
         </a>
         .
       </p>

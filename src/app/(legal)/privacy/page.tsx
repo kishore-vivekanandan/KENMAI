@@ -50,8 +50,8 @@ export default function PrivacyPage() {
       <h2>Contact</h2>
       <p>
         Questions about this policy? Email{" "}
-        <a href="mailto:kishore.elibrary@gmail.com">
-          kishore.elibrary@gmail.com
+        <a href="mailto:kaenmai.admin@gmail.com">
+          kaenmai.admin@gmail.com
         </a>
         .
       </p>
