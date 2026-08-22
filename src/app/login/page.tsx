@@ -44,9 +44,6 @@ export default function LoginPage() {
 
         {/* OAuth buttons — recommended */}
         <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem", width: "100%" }}>
-          <p style={{ fontSize: "0.7rem", color: "rgba(255,255,255,0.38)", textAlign: "center", margin: 0, letterSpacing: "0.04em", textTransform: "uppercase" }}>
-            Recommended
-          </p>
           <button
             onClick={() => signIn("google")}
             disabled={isOAuthRedirecting}
