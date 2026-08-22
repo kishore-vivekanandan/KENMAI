@@ -48,8 +48,9 @@ export default function Home() {
               lineHeight: 1.75,
               margin: 0,
             }}>
-              Reconnect with people from your companies, universities, teams, and
-              communities — and discover where Kaenmai can lead.
+              Connect with people from your companies, universities, teams, and
+              communities — and discover where Kaenmai can lead, through knowledge, mentorship, and 
+              oppurtunities.
             </p>
           </div>
 
