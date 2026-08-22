@@ -14,14 +14,25 @@ export default async function ProfilePage() {
   const userId = session.user.id;
 
   const supabase = createClient();
-  const [{ data: profile }, affiliations] = await Promise.all([
-    supabase
-      .from("profiles")
-      .select("display_name, avatar_url, headline, location, bio")
-      .eq("id", userId)
-      .single(),
-    getMyAffiliations(userId),
-  ]);
+  let profile = null;
+  let affiliations: Awaited<ReturnType<typeof getMyAffiliations>> = [];
+
+  try {
+    const [profileRes, affiliationsRes] = await Promise.all([
+      supabase
+        .from("profiles")
+        .select("display_name, avatar_url, headline, location, bio")
+        .eq("id", userId)
+        .single(),
+      getMyAffiliations(userId),
+    ]);
+    profile = profileRes.data;
+    affiliations = affiliationsRes;
+    if (profileRes.error) console.error("[profile] query error:", profileRes.error);
+  } catch (e) {
+    console.error("[profile] page error:", e);
+    throw e;
+  }
 
   return (
     <>
