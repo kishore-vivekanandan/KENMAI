@@ -69,12 +69,7 @@ export function PostCard({
         />
         <Link
           href={`/feed/${post.id}`}
-          style={{
-            fontSize: "0.78rem", fontWeight: 500, color: "var(--text-muted)",
-            textDecoration: "none", transition: "color 0.15s",
-          }}
-          onMouseOver={(e) => (e.currentTarget.style.color = "var(--teal)")}
-          onMouseOut={(e) => (e.currentTarget.style.color = "var(--text-muted)")}
+          className="k-comment-link"
         >
           {post.comment_count === 0
             ? "Comment"

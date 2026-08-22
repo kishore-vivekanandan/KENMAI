@@ -480,6 +480,17 @@ body {
   backdrop-filter: blur(12px);
 }
 
+/* ── Comment link ────────────────────────────────────────── */
+.k-comment-link {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  text-decoration: none;
+  transition: color 0.15s;
+}
+
+.k-comment-link:hover { color: var(--teal); }
+
 /* ── Prose ───────────────────────────────────────────────── */
 .k-prose {
   color: var(--text-secondary);
