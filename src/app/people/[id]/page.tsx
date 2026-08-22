@@ -6,6 +6,8 @@ import {
   getProfile,
   getSharedOrganizations,
 } from "@/features/discovery/queries";
+import { getRelationship } from "@/features/connections/queries";
+import { RelationshipActions } from "@/features/connections/relationship-actions";
 import { OrgChip } from "@/features/discovery/org-chip";
 
 export default async function PersonPage({
@@ -24,9 +26,10 @@ export default async function PersonPage({
   // Viewing your own page from here isn't meaningful — send to your profile.
   if (id === user.id) redirect("/profile");
 
-  const [profile, shared] = await Promise.all([
+  const [profile, shared, relationship] = await Promise.all([
     getProfile(id),
     getSharedOrganizations(id),
+    getRelationship(id),
   ]);
 
   if (!profile) notFound();
@@ -75,6 +78,12 @@ export default async function PersonPage({
       {profile.bio && (
         <p className="text-zinc-700 dark:text-zinc-300">{profile.bio}</p>
       )}
+
+      <RelationshipActions
+        targetId={id}
+        targetName={name}
+        initial={relationship}
+      />
 
       <section className="flex flex-col gap-3 rounded-xl border border-black/[.08] p-5 dark:border-white/[.12]">
         <h2 className="text-lg font-semibold">What you share</h2>
