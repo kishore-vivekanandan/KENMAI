@@ -5,20 +5,20 @@
 🔗 Live: **https://kaenmai.vercel.app**
 
 Kaenmai (Tamil: கேண்மை — *enduring fellowship / a lasting bond*) is a platform
-for people who share a **past affiliation** — ex-companies (SAP, Google, ISRO),
+for people who share a **affiliation** — ex-companies (SAP, Google, ISRO),
 ex-universities (IIT), ex-teams, ex-communities — to reconnect and exchange
 knowledge, mentorship, opportunities, and relationships.
 
 It is **not** LinkedIn (generic professional networking), and **not** just an
 alumni network (which restricts to universities). The distinctive insight:
 
-> A shared past becomes the starting point for a new relationship.
+> A shared affiliation becomes the starting point for a new relationship.
 
 You may have left the institution, but the relationship you formed there still
 matters. Kaenmai turns a former affiliation into the seed of a continuing bond:
 
 ```
-Past affiliation → Shared experience → Kaenmai → New relationships → Mentorship / ideas / opportunities
+Affiliation → Shared experience → Kaenmai → New relationships → Mentorship / ideas / opportunities
 ```
 
 ---
