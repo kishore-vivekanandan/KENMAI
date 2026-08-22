@@ -27,18 +27,19 @@ Affiliation → Shared experience → Kaenmai → New relationships → Mentorsh
 
 V1 targets the fastest path to validation at ~€0, no credit card required.
 
-| Layer            | Choice                                                        |
-| ---------------- | ------------------------------------------------------------- |
-| Web frontend     | Next.js 16 (App Router) + React 19 + TypeScript               |
-| Styling          | DM Sans + Inter fonts, custom `k-` CSS design system          |
-| Hosting          | Vercel                                                        |
-| Database         | Supabase (PostgreSQL)                                         |
-| Auth             | Supabase Auth — Google OAuth, LinkedIn OIDC, Email + Password |
-| Storage          | Supabase Storage (profile photos, media)                      |
-| Realtime         | Supabase Realtime (notifications, messages)                   |
-| Email            | Gmail SMTP via Supabase (kaenmai.admin@gmail.com)             |
-| CDN / WAF        | Cloudflare (added in Stage 2)                                 |
-| Mobile           | React Native + Expo (later phase)                             |
+| Layer            | Choice                                                              |
+| ---------------- | ------------------------------------------------------------------- |
+| Web frontend     | Next.js 16 (App Router) + React 19 + TypeScript                     |
+| Styling          | DM Sans + Inter fonts, custom `k-` CSS design system                |
+| Hosting          | Vercel                                                              |
+| Database         | Supabase (PostgreSQL) — data + storage + realtime                   |
+| Auth             | **Auth.js (NextAuth v5)** — Google OAuth, LinkedIn OIDC             |
+| Auth sessions    | Prisma + `@prisma/adapter-pg` → stored in Supabase Postgres         |
+| Email/password   | Supabase Auth (email verification via Gmail SMTP)                   |
+| Realtime         | Supabase Realtime (notifications, messages)                         |
+| Email            | Gmail SMTP via Supabase (kaenmai.admin@gmail.com)                   |
+| CDN / WAF        | Cloudflare (added in Stage 2)                                       |
+| Mobile           | React Native + Expo (later phase)                                   |
 
 See [`ARCHITECTURE.md`](./ARCHITECTURE.md) for the data model and feature plan.
 
@@ -76,15 +77,21 @@ npm run dev
 
 ## Environment variables
 
-Copy [`.env.example`](./.env.example) to `.env.local` and fill in the values
-from your Supabase project settings. Never commit `.env.local`.
+Copy [`.env.example`](./.env.example) to `.env.local` and fill in the values. Never commit `.env.local`.
 
 | Variable | Description |
 |----------|-------------|
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase anon key (public) |
-| `SUPABASE_SERVICE_ROLE_KEY` | Server-only service role key (bypasses RLS) |
-| `NEXT_PUBLIC_SITE_URL` | App base URL (e.g. https://kaenmai.vercel.app) |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase anon key (public, used for Realtime) |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server-only service role key (bypasses RLS — all DB queries) |
+| `DATABASE_URL` | Supabase Postgres connection string (pgbouncer transaction mode, port 6543) |
+| `AUTH_SECRET` | Random 32-char secret for Auth.js session signing (`openssl rand -base64 32`) |
+| `AUTH_TRUST_HOST` | Set to `true` on Vercel |
+| `AUTH_GOOGLE_ID` | Google OAuth Client ID |
+| `AUTH_GOOGLE_SECRET` | Google OAuth Client Secret |
+| `AUTH_LINKEDIN_ID` | LinkedIn App Client ID |
+| `AUTH_LINKEDIN_SECRET` | LinkedIn App Client Secret |
+| `NEXT_PUBLIC_SITE_URL` | App base URL (e.g. `https://kaenmai.vercel.app`) |
 
 ---
 
@@ -95,10 +102,12 @@ from your Supabase project settings. Never commit `.env.local`.
 - [x] Repo structure + docs
 - [x] Next.js 16 App Router scaffold with DM Sans / Inter fonts
 - [x] Custom `k-` CSS design system (navy/teal palette)
-- [x] Supabase client wiring (browser + server + session proxy)
 - [x] Supabase schema + migrations (profiles, organizations, affiliations)
-- [x] Auth — Google OAuth, LinkedIn OIDC, Email + Password (signup / signin / reset)
-- [x] Email verification via Gmail SMTP (kaenmai.admin@gmail.com)
+- [x] **Auth.js (NextAuth v5)** — Google OAuth + LinkedIn OIDC via own domain (`kaenmai.vercel.app/api/auth/callback/*`)
+  - Account linking: same email across Google + LinkedIn → one profile, no duplicates
+  - Database sessions stored in Supabase Postgres via Prisma adapter
+  - OAuth callbacks go through `kaenmai.vercel.app` — no third-party auth domain in the browser
+- [x] Email + Password auth (signup / signin / reset) via Supabase Auth + Gmail SMTP
 - [x] Deployed to Vercel (https://kaenmai.vercel.app)
 - [x] Profiles + affiliations (edit profile, add/list/remove affiliations, org dedup)
 - [x] Discovery (`/discovery`) — people who share your past, ranked by overlap

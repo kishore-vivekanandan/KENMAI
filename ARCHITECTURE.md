@@ -31,15 +31,57 @@ Kishore  ──affiliation──▶  IIT              ◀──affiliation──
 The overlap is the *reason to connect* — surfaced by the discovery engine
 before any explicit connection exists.
 
-## Data model (PostgreSQL / Supabase)
+## Authentication architecture
+
+### Auth.js (NextAuth v5) for OAuth
+
+Google and LinkedIn OAuth go through **Auth.js**, not Supabase Auth. This means:
+- OAuth callbacks hit `kaenmai.vercel.app/api/auth/callback/google` — no Supabase domain in the browser
+- Sessions stored in Supabase Postgres via **Prisma** (`@prisma/adapter-pg`) in 4 tables: `authjs_users`, `authjs_accounts`, `authjs_sessions`, `authjs_verification_tokens`
+- Account linking: same email across Google + LinkedIn links to one `authjs_users` row (one `profiles` row, no duplicates)
+- Session available server-side via `await auth()` from `src/auth.ts`
+
+### Email + Password auth
+
+Email/password signup, signin, and password reset still use **Supabase Auth** directly (via the anon key client-side). Email verification links point to `kaenmai.vercel.app/auth/callback` via custom email templates. Gmail SMTP (`kaenmai.admin@gmail.com`) handles delivery.
+
+### Database access pattern
+
+All server-side DB queries use the **Supabase service role key** (bypasses RLS). Access control is enforced at the application layer — every protected page calls `await auth()` and redirects to `/login` if no session. RLS policies remain in place as a safety net but are not the primary enforcement layer.
+
+### Profile auto-creation
+
+When a user signs in via OAuth for the first time, the Auth.js `session` callback automatically creates a row in `public.profiles` (id = Auth.js user UUID). This ensures every authenticated user has a profile row before any page renders.
+
+### Key files
+
+| File | Role |
+|------|------|
+| `src/auth.ts` | Auth.js config — providers, session callback, profile creation |
+| `src/app/api/auth/[...nextauth]/route.ts` | Auth.js route handler |
+| `src/lib/supabase/server.ts` | Service-role Supabase client for server actions/pages |
+| `src/lib/supabase/admin.ts` | Same as server.ts (used in auth.ts context) |
+| `src/lib/supabase/client.ts` | Anon-key browser client for Realtime subscriptions |
+| `prisma/schema.prisma` | Auth.js session tables schema |
+| `prisma.config.ts` | Prisma connection config (pgbouncer transaction mode) |
+
+---
 
 Full entity chain:
-`users → profiles → affiliations → organizations → follows → connection_requests → posts → comments → reactions → conversations → messages → notifications`
+`authjs_users → profiles → affiliations → organizations → follows → connection_requests → posts → comments → reactions → conversations → messages → notifications`
+
+### Auth.js session tables (managed by Prisma)
+
+- **authjs_users** — Auth.js user identity (id = UUID, email, name, image). 1:1 with `profiles`.
+- **authjs_accounts** — linked OAuth providers per user (Google, LinkedIn). Multiple accounts per user supported for account linking.
+- **authjs_sessions** — active browser sessions with expiry.
+- **authjs_verification_tokens** — tokens for email verification / password reset.
 
 ### Core entities
 
-- **profiles** — 1:1 with Supabase `auth.users`. Display name, headline,
-  avatar, location, bio, verification status.
+- **profiles** — 1:1 with `authjs_users`. Display name, headline,
+  avatar, location, bio, verification status. `id` is `text` (matches Auth.js UUID).
+  Auto-created by the Auth.js `session` callback on first login.
 - **organizations** — canonical entities users affiliate with: companies,
   universities, schools, communities, sports. De-duplicated via `find_or_create_organization()`
   RPC so overlaps are computable (everyone who types "SAP" maps to one org row).
@@ -66,25 +108,26 @@ Full entity chain:
 
 ### Row Level Security
 
-Supabase RLS is on for every table. Default posture: world-readable public content,
-self-write only for identity/relationships. All policies defined alongside migrations.
+RLS is enabled on all tables. Since the service role key is used server-side, RLS functions as a safety net rather than the primary enforcement layer. All tables have minimal `world_read` policies. Write access is enforced in application code via Auth.js session checks.
 
 ## Key RPCs (PostgreSQL functions)
 
-| Function | Purpose |
-|----------|---------|
-| `find_or_create_organization(name, kind)` | Atomic org dedup via slug |
-| `people_with_shared_affiliations()` | Discovery feed — affiliation-overlap ranked |
-| `shared_affiliations(target_uuid)` | Shared orgs between current user and target |
-| `feed()` | Posts from self + follows + accepted connections |
-| `network_counts()` | Current user's connection + following counts |
-| `respond_to_connection_request(id, status)` | Atomic accept with limit enforcement |
-| `get_or_create_conversation(other_id)` | Find/create DM conversation (connections only) |
-| `mark_notifications_read()` | Batch mark all unread notifications as read |
-| `search_people(query, sort, org_type, org_name)` | Affiliation-gated people search |
-| `search_posts(query)` | Tiered post search (own → connections → affiliation peers) |
-| `search_orgs(query)` | Org search with peer member count |
-| `search_org_members(org_id, limit, offset)` | Paginated org member list |
+All RPCs accept an explicit `p_user_id text` parameter — they no longer use `auth.uid()` since the service role key is used server-side.
+
+| Function | Signature | Purpose |
+|----------|-----------|---------|
+| `find_or_create_organization` | `(name, kind)` | Atomic org dedup via slug |
+| `people_with_shared_affiliations` | `(p_user_id)` | Discovery feed — affiliation-overlap ranked |
+| `shared_affiliations` | `(p_user_id, target)` | Shared orgs between two users |
+| `feed` | `(p_user_id)` | Posts from self + follows + accepted connections |
+| `network_counts` | `(p_user_id)` | Connection + following counts |
+| `respond_to_connection_request` | `(p_user_id, p_request_id, p_status)` | Atomic accept with limit enforcement |
+| `get_or_create_conversation` | `(p_user_id, p_other_id)` | Find/create DM conversation (connections only) |
+| `mark_notifications_read` | `(p_user_id)` | Batch mark all unread notifications read |
+| `search_people` | `(p_user_id, query, sort, org_type, org_name)` | Affiliation-gated people search |
+| `search_posts` | `(p_user_id, query)` | Tiered post search (own → connections → peers) |
+| `search_orgs` | `(p_user_id, query)` | Org search with peer member count |
+| `search_org_members` | `(p_user_id, org_id, limit, offset)` | Paginated org member list |
 
 ## UI / Design system
 
@@ -128,10 +171,11 @@ Palette: navy `#1E2A3B` (navbar), teal `#0D9488` (accents), cool-gray `#F1F4F8` 
 
 ### V1 — Completed
 
-- **Identity:** Google OAuth, LinkedIn OIDC, Email + Password auth with verification
+- **Identity:** Auth.js (NextAuth v5) — Google OAuth + LinkedIn OIDC on own domain, account linking
+- **Email/password:** Supabase Auth with email verification (Gmail SMTP)
 - **Profile:** photo, headline, location, bio, affiliations
 - **Discovery:** `/discovery` — affiliation-overlap ranked people suggestions
-- **Social graph:** follow / connect with network limits
+- **Social graph:** follow / connect with network limits (150 connections, 1,000 follows)
 - **Content:** posts, comments, typed reactions, feed
 - **Notifications:** real-time in-app bell (Supabase Realtime)
 - **Messaging:** real-time 1:1 DM, side panel + full page
@@ -156,6 +200,12 @@ is where Kaenmai diverges from being "another social network."
 ## Deployment
 
 - **App:** Next.js on Vercel
-- **Data / Auth / Storage / Realtime:** Supabase
-- **Email:** Gmail SMTP (kaenmai.admin@gmail.com) via Supabase Auth
+- **Data / Storage / Realtime:** Supabase
+- **Auth (OAuth):** Auth.js v5 — sessions in Supabase Postgres via Prisma
+- **Auth (email/password):** Supabase Auth + Gmail SMTP (kaenmai.admin@gmail.com)
+- **OAuth redirect URIs:** `kaenmai.vercel.app/api/auth/callback/google` and `.../linkedin`
 - **CDN / WAF:** Cloudflare added in Stage 2, in front of Vercel
+
+### Identity column types
+
+All user-identity columns (`profiles.id`, `author_id`, `profile_id`, `follower_id`, etc.) are `text` type — not `uuid`. This allows Auth.js UUIDs and any future auth provider IDs to be stored without type conflicts. The `authjs_users.id` column generates UUIDs via `gen_random_uuid()::text`.
