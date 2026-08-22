@@ -17,51 +17,36 @@ export function MessageThread({
   const [messages, setMessages] = useState<Message[]>(initialMessages);
   const bottomRef = useRef<HTMLDivElement>(null);
 
-  // Keep messages in sync when initialMessages prop updates (panel re-open)
   useEffect(() => {
     setMessages(initialMessages);
   }, [initialMessages]);
 
-  // Scroll to bottom whenever messages change
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  // Realtime subscription with authenticated client
+  // Realtime — no server-side filter; filter client-side by conversation_id
   useEffect(() => {
-    let supabaseInstance: Awaited<ReturnType<typeof createRealtimeClient>> | null = null;
+    const supabase = createRealtimeClient();
 
-    async function subscribe() {
-      const supabase = await createRealtimeClient();
-      supabaseInstance = supabase;
+    const channel = supabase
+      .channel(`thread-${conversationId}`)
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "messages" },
+        (payload) => {
+          const msg = payload.new as Message;
+          // Client-side filter — only handle messages for this conversation
+          if (msg.conversation_id !== conversationId) return;
+          setMessages((prev) => {
+            if (prev.some((m) => m.id === msg.id)) return prev;
+            return [...prev, msg];
+          });
+        }
+      )
+      .subscribe();
 
-      supabase
-        .channel(`thread-${conversationId}`)
-        .on(
-          "postgres_changes",
-          {
-            event: "INSERT",
-            schema: "public",
-            table: "messages",
-            filter: `conversation_id=eq.${conversationId}`,
-          },
-          (payload) => {
-            setMessages((prev) => {
-              if (prev.some((m) => m.id === (payload.new as Message).id)) return prev;
-              return [...prev, payload.new as Message];
-            });
-          }
-        )
-        .subscribe();
-    }
-
-    subscribe();
-
-    return () => {
-      if (supabaseInstance) {
-        supabaseInstance.removeAllChannels();
-      }
-    };
+    return () => { supabase.removeChannel(channel); };
   }, [conversationId]);
 
   if (messages.length === 0) {

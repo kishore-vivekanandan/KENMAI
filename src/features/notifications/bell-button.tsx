@@ -30,39 +30,36 @@ export function BellButton({
   const [, startTransition] = useTransition();
   const panelRef = useRef<HTMLDivElement>(null);
 
-  // Realtime — increment badge on new notification
+  // Realtime — increment badge on new notification for this user
   useEffect(() => {
-    let instance: Awaited<ReturnType<typeof createRealtimeClient>> | null = null;
+    const supabase = createRealtimeClient();
 
-    async function subscribe() {
-      const supabase = await createRealtimeClient();
-      instance = supabase;
-      supabase
-        .channel("notifications-bell")
-        .on(
-          "postgres_changes",
-          { event: "INSERT", schema: "public", table: "notifications", filter: `recipient_id=eq.${userId}` },
-          async (payload) => {
-            setCount((c) => c + 1);
-            const raw = payload.new as Notification;
-            // The raw realtime row has no joined actor — fetch it separately
-            let enriched: Notification = { ...raw, actor: null };
-            if (raw.actor_id) {
-              const { data } = await supabase
-                .from("profiles")
-                .select("display_name, avatar_url")
-                .eq("id", raw.actor_id)
-                .single();
-              if (data) enriched = { ...raw, actor: data };
-            }
-            setNotifs((prev) => [enriched, ...prev].slice(0, 30));
+    const channel = supabase
+      .channel("notifications-bell")
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "notifications" },
+        async (payload) => {
+          const raw = payload.new as Notification;
+          // Client-side filter — only handle notifications for this user
+          if (raw.recipient_id !== userId) return;
+
+          setCount((c) => c + 1);
+          let enriched: Notification = { ...raw, actor: null };
+          if (raw.actor_id) {
+            const { data } = await supabase
+              .from("profiles")
+              .select("display_name, avatar_url")
+              .eq("id", raw.actor_id)
+              .single();
+            if (data) enriched = { ...raw, actor: data };
           }
-        )
-        .subscribe();
-    }
+          setNotifs((prev) => [enriched, ...prev].slice(0, 30));
+        }
+      )
+      .subscribe();
 
-    subscribe();
-    return () => { instance?.removeAllChannels(); };
+    return () => { supabase.removeChannel(channel); };
   }, [userId]);
 
   // Close panel on outside click
