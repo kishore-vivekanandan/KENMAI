@@ -33,15 +33,18 @@ export default function Home() {
             Get started
           </a>
           <a
-            href="https://github.com/kishore-vivekanandan/KENMAI"
+            href="/about"
             className="flex h-12 items-center justify-center rounded-full border border-solid border-black/[.08] px-6 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a]"
           >
-            About the project
+            About
           </a>
         </div>
       </main>
 
       <footer className="flex justify-center gap-6 bg-zinc-50 pb-8 text-sm text-zinc-500 dark:bg-black">
+        <a href="/about" className="hover:text-zinc-800 dark:hover:text-zinc-300">
+          About
+        </a>
         <a href="/privacy" className="hover:text-zinc-800 dark:hover:text-zinc-300">
           Privacy
         </a>
