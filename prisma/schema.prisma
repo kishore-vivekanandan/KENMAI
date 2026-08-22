@@ -11,7 +11,7 @@ generator client {
 }
 
 model User {
-  id            String    @id @default(cuid())
+  id            String    @id @default(dbgenerated("gen_random_uuid()"))
   name          String?
   email         String?   @unique
   emailVerified DateTime?
@@ -23,7 +23,7 @@ model User {
 }
 
 model Account {
-  id                String  @id @default(cuid())
+  id                String  @id @default(dbgenerated("gen_random_uuid()"))
   userId            String
   type              String
   provider          String
@@ -42,7 +42,7 @@ model Account {
 }
 
 model Session {
-  id           String   @id @default(cuid())
+  id           String   @id @default(dbgenerated("gen_random_uuid()"))
   sessionToken String   @unique
   userId       String
   expires      DateTime
