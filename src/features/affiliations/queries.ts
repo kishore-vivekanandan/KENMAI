@@ -6,7 +6,7 @@ export async function getMyAffiliations(userId: string): Promise<AffiliationWith
   const supabase = createClient();
   const { data, error } = await supabase
     .from("affiliations")
-    .select("id, profile_id, organization_id, role, started_on, ended_on, created_at, organizations (id, name, kind)")
+    .select("id, profile_id, organization_id, role, started_on, ended_on, created_at, organizations!affiliations_organization_id_fkey (id, name, kind)")
     .eq("profile_id", userId)
     .order("created_at", { ascending: false });
   if (error) throw error;
