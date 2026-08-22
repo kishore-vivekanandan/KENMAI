@@ -7,6 +7,7 @@ import { getUnreadMessageCount, getConversations } from "@/features/messaging/qu
 import { getNotifications } from "@/features/notifications/queries";
 import { BellButton } from "@/features/notifications/bell-button";
 import { MessagesButton } from "@/features/messaging/messages-button";
+import { SearchInput } from "@/features/search/search-input";
 
 function IconCompass() {
   return (
@@ -72,6 +73,8 @@ export async function Navbar({ active }: NavbarProps) {
             <span className="k-logo-ta" lang="ta">கேண்மை</span>
           </span>
         </Link>
+
+        <SearchInput />
 
         {/* Nav links */}
         <div className="k-nav-links">
