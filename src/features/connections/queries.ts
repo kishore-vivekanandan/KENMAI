@@ -113,3 +113,21 @@ export async function getPendingRequests(): Promise<IncomingRequest[]> {
     };
   });
 }
+
+/** The current user's connection + following totals (for the limit counters). */
+export async function getNetworkCounts(): Promise<{
+  connectionCount: number;
+  followingCount: number;
+}> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("network_counts");
+  if (error) throw error;
+  const row = (data?.[0] ?? {}) as {
+    connection_count?: number;
+    following_count?: number;
+  };
+  return {
+    connectionCount: row.connection_count ?? 0,
+    followingCount: row.following_count ?? 0,
+  };
+}

@@ -3,7 +3,9 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "@/app/auth/actions";
 import { getPeopleWithSharedPast } from "@/features/discovery/queries";
+import { getNetworkCounts } from "@/features/connections/queries";
 import { PersonCard } from "@/features/discovery/person-card";
+import { NetworkCounters } from "@/features/connections/network-counters";
 
 export default async function DashboardPage() {
   const supabase = await createClient();
@@ -12,7 +14,10 @@ export default async function DashboardPage() {
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  const people = await getPeopleWithSharedPast();
+  const [people, counts] = await Promise.all([
+    getPeopleWithSharedPast(),
+    getNetworkCounts(),
+  ]);
 
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-8 px-6 py-12 font-sans">
@@ -46,6 +51,11 @@ export default async function DashboardPage() {
           </button>
         </form>
       </header>
+
+      <NetworkCounters
+        connectionCount={counts.connectionCount}
+        followingCount={counts.followingCount}
+      />
 
       <div className="flex flex-col gap-1">
         <h1 className="text-2xl font-semibold tracking-tight">

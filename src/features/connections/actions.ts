@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { CONNECTION_LIMIT, FOLLOWING_LIMIT } from "@/lib/constants";
 import type { ConnectionStatus } from "@/lib/types/connections";
 
 export type ActionResult = { error: string } | { error: null };
@@ -16,6 +17,19 @@ async function currentUserId(): Promise<string | null> {
   return user?.id ?? null;
 }
 
+/** Count the current user's accepted connections (either side of the pair). */
+async function connectionCount(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  uid: string,
+): Promise<number> {
+  const { count } = await supabase
+    .from("connection_requests")
+    .select("id", { count: "exact", head: true })
+    .eq("status", "accepted")
+    .or(`requester_id.eq.${uid},addressee_id.eq.${uid}`);
+  return count ?? 0;
+}
+
 export async function followUser(targetId: string): Promise<ActionResult> {
   const uid = await currentUserId();
   if (!uid) return { error: "You must be signed in." };
@@ -25,7 +39,14 @@ export async function followUser(targetId: string): Promise<ActionResult> {
   const { error } = await supabase
     .from("follows")
     .insert({ follower_id: uid, followee_id: targetId });
-  if (error) return { error: error.message };
+  if (error) {
+    if (error.message.includes("following_limit_reached")) {
+      return {
+        error: `You can follow up to ${FOLLOWING_LIMIT.toLocaleString()} people. Unfollow someone to make room.`,
+      };
+    }
+    return { error: error.message };
+  }
 
   revalidatePath(`/people/${targetId}`);
   return { error: null };
@@ -58,6 +79,14 @@ export async function sendConnectionRequest(
   const trimmed = note.trim().slice(0, NOTE_MAX);
 
   const supabase = await createClient();
+
+  // Soft pre-check: no point requesting a connection you couldn't accept.
+  if ((await connectionCount(supabase, uid)) >= CONNECTION_LIMIT) {
+    return {
+      error: `You've reached your ${CONNECTION_LIMIT} connections. Disconnect someone to make room.`,
+    };
+  }
+
   const { error } = await supabase.from("connection_requests").insert({
     requester_id: uid,
     addressee_id: targetId,
@@ -77,15 +106,46 @@ export async function respondToRequest(
   if (!uid) return { error: "You must be signed in." };
 
   const supabase = await createClient();
-  // RLS ensures only the addressee can update; scope by addressee_id defensively.
+  // The RPC enforces the 150-connection cap for both parties atomically.
+  const { error } = await supabase.rpc("respond_to_connection_request", {
+    p_request_id: requestId,
+    p_status: status,
+  });
+  if (error) {
+    if (error.message.includes("your_connection_limit_reached")) {
+      return {
+        error: `You have ${CONNECTION_LIMIT} connections. Disconnect someone to accept this one.`,
+      };
+    }
+    if (error.message.includes("their_connection_limit_reached")) {
+      return {
+        error: "This person has reached their connection limit.",
+      };
+    }
+    return { error: error.message };
+  }
+
+  revalidatePath("/connections");
+  return { error: null };
+}
+
+/** Removes an accepted connection. Either party may disconnect. */
+export async function disconnect(otherId: string): Promise<ActionResult> {
+  const uid = await currentUserId();
+  if (!uid) return { error: "You must be signed in." };
+
+  const supabase = await createClient();
   const { error } = await supabase
     .from("connection_requests")
-    .update({ status, responded_at: new Date().toISOString() })
-    .eq("id", requestId)
-    .eq("addressee_id", uid);
+    .delete()
+    .eq("status", "accepted")
+    .or(
+      `and(requester_id.eq.${uid},addressee_id.eq.${otherId}),and(requester_id.eq.${otherId},addressee_id.eq.${uid})`,
+    );
   if (error) return { error: error.message };
 
   revalidatePath("/connections");
+  revalidatePath(`/people/${otherId}`);
   return { error: null };
 }
 

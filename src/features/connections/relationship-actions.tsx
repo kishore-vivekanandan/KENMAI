@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import {
   cancelConnectionRequest,
+  disconnect,
   followUser,
   respondToRequest,
   sendConnectionRequest,
@@ -19,10 +20,14 @@ export function RelationshipActions({
   targetId,
   targetName,
   initial,
+  atConnectionLimit = false,
+  atFollowingLimit = false,
 }: {
   targetId: string;
   targetName: string;
   initial: Relationship;
+  atConnectionLimit?: boolean;
+  atFollowingLimit?: boolean;
 }) {
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -54,7 +59,12 @@ export function RelationshipActions({
         ) : (
           <button
             className={btnOutline}
-            disabled={isPending}
+            disabled={isPending || atFollowingLimit}
+            title={
+              atFollowingLimit
+                ? "You've reached your following limit. Unfollow someone to make room."
+                : undefined
+            }
             onClick={() => run(() => followUser(targetId))}
           >
             Follow
@@ -65,7 +75,12 @@ export function RelationshipActions({
         {!connection && !showNote && (
           <button
             className={btnPrimary}
-            disabled={isPending}
+            disabled={isPending || atConnectionLimit}
+            title={
+              atConnectionLimit
+                ? "You've reached your 150 connections. Disconnect someone to make room."
+                : undefined
+            }
             onClick={() => setShowNote(true)}
           >
             Connect
@@ -73,9 +88,18 @@ export function RelationshipActions({
         )}
 
         {connection?.status === "accepted" && (
-          <span className="text-sm font-medium text-green-600 dark:text-green-400">
-            ✓ Connected
-          </span>
+          <>
+            <span className="text-sm font-medium text-green-600 dark:text-green-400">
+              ✓ Connected
+            </span>
+            <button
+              className={btnOutline}
+              disabled={isPending}
+              onClick={() => run(() => disconnect(targetId))}
+            >
+              Disconnect
+            </button>
+          </>
         )}
 
         {connection?.status === "pending" &&
@@ -140,7 +164,7 @@ export function RelationshipActions({
           <div className="flex items-center gap-3">
             <button
               className={btnPrimary}
-              disabled={isPending}
+              disabled={isPending || atConnectionLimit}
               onClick={() =>
                 run(async () => {
                   const result = await sendConnectionRequest(targetId, note);

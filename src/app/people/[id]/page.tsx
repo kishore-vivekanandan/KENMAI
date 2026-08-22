@@ -6,9 +6,13 @@ import {
   getProfile,
   getSharedOrganizations,
 } from "@/features/discovery/queries";
-import { getRelationship } from "@/features/connections/queries";
+import {
+  getNetworkCounts,
+  getRelationship,
+} from "@/features/connections/queries";
 import { RelationshipActions } from "@/features/connections/relationship-actions";
 import { OrgChip } from "@/features/discovery/org-chip";
+import { CONNECTION_LIMIT, FOLLOWING_LIMIT } from "@/lib/constants";
 
 export default async function PersonPage({
   params,
@@ -26,16 +30,19 @@ export default async function PersonPage({
   // Viewing your own page from here isn't meaningful — send to your profile.
   if (id === user.id) redirect("/profile");
 
-  const [profile, shared, relationship] = await Promise.all([
+  const [profile, shared, relationship, counts] = await Promise.all([
     getProfile(id),
     getSharedOrganizations(id),
     getRelationship(id),
+    getNetworkCounts(),
   ]);
 
   if (!profile) notFound();
 
   const name = profile.display_name ?? "This person";
   const anyOverlap = shared.some((s) => s.overlapped_in_time);
+  const atConnectionLimit = counts.connectionCount >= CONNECTION_LIMIT;
+  const atFollowingLimit = counts.followingCount >= FOLLOWING_LIMIT;
 
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-8 px-6 py-12 font-sans">
@@ -83,6 +90,8 @@ export default async function PersonPage({
         targetId={id}
         targetName={name}
         initial={relationship}
+        atConnectionLimit={atConnectionLimit}
+        atFollowingLimit={atFollowingLimit}
       />
 
       <section className="flex flex-col gap-3 rounded-xl border border-black/[.08] p-5 dark:border-white/[.12]">

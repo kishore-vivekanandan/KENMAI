@@ -15,7 +15,7 @@ export default function TermsPage() {
         using Kaenmai, you agree to these terms.
       </p>
       <p>
-        Kaenmai is an early-stage product. It is being developed and validated
+        Kaenmai is an early-stage non-commercial community experiment. It is being developed and validated
         over time, and some features, limits, and aspects of the service may
         change as Kaenmai evolves.
       </p>
@@ -56,13 +56,13 @@ export default function TermsPage() {
         up to <strong>1,000 people</strong>.
       </p>
       <p>
-        These limits are deliberate product-design choices reflecting Kaenmai&rsquo;s
+        These limits are deliberate design choices reflecting Kaenmai&rsquo;s
         focus on <strong>quality over quantity</strong>. They are not intended to
         represent a fixed scientific limit on the number of relationships a
         person can have.
       </p>
       <p>
-        Kaenmai may adjust these limits as the product develops and as we learn
+        Kaenmai may adjust these limits as the experiment develops and as we learn
         from how people use the service.
       </p>
 

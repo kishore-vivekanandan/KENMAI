@@ -82,7 +82,7 @@ export default function AboutPage() {
         </p>
         <p>
           Instead, we use 150 as a{" "}
-          <strong>deliberate product constraint and a starting hypothesis</strong>.
+          <strong>deliberate constraint and a starting hypothesis</strong>.
         </p>
         <p>Our hypothesis is simple:</p>
         <blockquote>
@@ -133,7 +133,7 @@ export default function AboutPage() {
           Not &ldquo;How many people am I connected to?&rdquo; but &ldquo;Who are
           the people I genuinely want in my network?&rdquo;
         </blockquote>
-        <p>That is the behaviour we hope the product design encourages.</p>
+        <p>That is the behaviour we hope the design encourages.</p>
 
         <h2>A different kind of social network</h2>
         <p>

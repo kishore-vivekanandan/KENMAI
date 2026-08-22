@@ -4,9 +4,12 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import {
   getMyConnections,
+  getNetworkCounts,
   getPendingRequests,
 } from "@/features/connections/queries";
 import { RequestActions } from "@/features/connections/request-actions";
+import { DisconnectButton } from "@/features/connections/disconnect-button";
+import { NetworkCounters } from "@/features/connections/network-counters";
 import type {
   ConnectionPerson,
   IncomingRequest,
@@ -19,19 +22,26 @@ export default async function ConnectionsPage() {
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  const [requests, connections] = await Promise.all([
+  const [requests, connections, counts] = await Promise.all([
     getPendingRequests(),
     getMyConnections(),
+    getNetworkCounts(),
   ]);
 
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-8 px-6 py-12 font-sans">
-      <Link
-        href="/dashboard"
-        className="text-sm text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
-      >
-        ← People from your Kaenmai
-      </Link>
+      <div className="flex flex-col gap-3">
+        <Link
+          href="/dashboard"
+          className="text-sm text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
+        >
+          ← People from your Kaenmai
+        </Link>
+        <NetworkCounters
+          connectionCount={counts.connectionCount}
+          followingCount={counts.followingCount}
+        />
+      </div>
 
       <section className="flex flex-col gap-4">
         <h1 className="text-2xl font-semibold tracking-tight">
@@ -105,10 +115,10 @@ function RequestRow({ request }: { request: IncomingRequest }) {
 function ConnectionRow({ person }: { person: ConnectionPerson }) {
   const name = person.display_name ?? "Someone";
   return (
-    <li>
+    <li className="flex items-center gap-3 rounded-xl border border-black/[.08] p-4 dark:border-white/[.12]">
       <Link
         href={`/people/${person.profile_id}`}
-        className="flex items-center gap-3 rounded-xl border border-black/[.08] p-4 transition-colors hover:bg-black/[.02] dark:border-white/[.12] dark:hover:bg-white/[.04]"
+        className="flex flex-1 items-center gap-3"
       >
         <Avatar url={person.avatar_url} name={name} />
         <div className="flex flex-col">
@@ -120,6 +130,7 @@ function ConnectionRow({ person }: { person: ConnectionPerson }) {
           )}
         </div>
       </Link>
+      <DisconnectButton otherId={person.profile_id} />
     </li>
   );
 }
