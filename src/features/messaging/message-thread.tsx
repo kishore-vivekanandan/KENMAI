@@ -25,28 +25,30 @@ export function MessageThread({
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  // Realtime — no server-side filter; filter client-side by conversation_id
   useEffect(() => {
-    const supabase = createRealtimeClient();
+    let instance: Awaited<ReturnType<typeof createRealtimeClient>> | null = null;
 
-    const channel = supabase
-      .channel(`thread-${conversationId}`)
-      .on(
-        "postgres_changes",
-        { event: "INSERT", schema: "public", table: "messages" },
-        (payload) => {
-          const msg = payload.new as Message;
-          // Client-side filter — only handle messages for this conversation
-          if (msg.conversation_id !== conversationId) return;
-          setMessages((prev) => {
-            if (prev.some((m) => m.id === msg.id)) return prev;
-            return [...prev, msg];
-          });
-        }
-      )
-      .subscribe();
+    async function subscribe() {
+      const supabase = await createRealtimeClient();
+      instance = supabase;
+      supabase
+        .channel(`thread-${conversationId}`)
+        .on(
+          "postgres_changes",
+          { event: "INSERT", schema: "public", table: "messages", filter: `conversation_id=eq.${conversationId}` },
+          (payload) => {
+            const msg = payload.new as Message;
+            setMessages((prev) => {
+              if (prev.some((m) => m.id === msg.id)) return prev;
+              return [...prev, msg];
+            });
+          }
+        )
+        .subscribe();
+    }
 
-    return () => { supabase.removeChannel(channel); };
+    subscribe();
+    return () => { instance?.removeAllChannels(); };
   }, [conversationId]);
 
   if (messages.length === 0) {

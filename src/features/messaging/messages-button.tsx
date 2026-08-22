@@ -36,23 +36,26 @@ export function MessagesButton({
 
   // Realtime badge — new direct_message notifications
   useEffect(() => {
-    const supabase = createRealtimeClient();
-    const channel = supabase
-      .channel("msg-badge")
-      .on(
-        "postgres_changes",
-        { event: "INSERT", schema: "public", table: "notifications" },
-        (payload) => {
-          const n = payload.new as { type: string; recipient_id: string };
-          if (n.recipient_id === userId && n.type === "direct_message") {
-            setCount((c) => c + 1);
-          }
-        }
-      )
-      .subscribe();
+    let instance: Awaited<ReturnType<typeof createRealtimeClient>> | null = null;
 
-    return () => { supabase.removeChannel(channel); };
-    return () => { supabase.removeChannel(channel); };
+    async function subscribe() {
+      const supabase = await createRealtimeClient();
+      instance = supabase;
+      supabase
+        .channel("msg-badge")
+        .on(
+          "postgres_changes",
+          { event: "INSERT", schema: "public", table: "notifications", filter: `recipient_id=eq.${userId}` },
+          (payload) => {
+            const n = payload.new as { type: string };
+            if (n.type === "direct_message") setCount((c) => c + 1);
+          }
+        )
+        .subscribe();
+    }
+
+    subscribe();
+    return () => { instance?.removeAllChannels(); };
   }, [userId]);
 
   // Close on outside click
