@@ -2,8 +2,8 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState, useTransition, useActionState } from "react";
-import { createClient } from "@/lib/supabase/client";
+import { useState, useActionState } from "react";
+import { signIn } from "next-auth/react";
 import { signUpWithEmail, signInWithEmail } from "@/app/auth/actions";
 
 type Tab = "signin" | "signup";
@@ -26,24 +26,14 @@ function PasswordInput({ name, placeholder, autoComplete }: { name: string; plac
         type="button"
         onClick={() => setShow((v) => !v)}
         aria-label={show ? "Hide password" : "Show password"}
-        style={{
-          position: "absolute", right: "0.65rem", top: "50%", transform: "translateY(-50%)",
-          background: "none", border: "none", cursor: "pointer", padding: "0.15rem",
-          color: "rgba(255,255,255,0.38)", display: "flex", alignItems: "center",
-          transition: "color 0.15s",
-        }}
+        style={{ position: "absolute", right: "0.65rem", top: "50%", transform: "translateY(-50%)", background: "none", border: "none", cursor: "pointer", padding: "0.15rem", color: "rgba(255,255,255,0.38)", display: "flex", alignItems: "center", transition: "color 0.15s" }}
         onMouseOver={(e) => (e.currentTarget.style.color = "rgba(255,255,255,0.75)")}
         onMouseOut={(e) => (e.currentTarget.style.color = "rgba(255,255,255,0.38)")}
       >
         {show ? (
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-            <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19M1 1l22 22"/>
-          </svg>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19M1 1l22 22"/></svg>
         ) : (
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
-            <circle cx="12" cy="12" r="3"/>
-          </svg>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
         )}
       </button>
     </div>
@@ -55,15 +45,15 @@ export default function LoginPage() {
   const [oauthError, setOauthError] = useState<string | null>(null);
   const [redirectingProvider, setRedirectingProvider] = useState<"google" | "linkedin" | null>(null);
 
-  async function signIn(provider: "google" | "linkedin_oidc") {
+  async function handleOAuth(provider: "google" | "linkedin") {
     setOauthError(null);
-    setRedirectingProvider(provider === "linkedin_oidc" ? "linkedin" : "google");
-    const supabase = createClient();
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider,
-      options: { redirectTo: `${window.location.origin}/auth/callback` },
-    });
-    if (error) { setOauthError(error.message); setRedirectingProvider(null); }
+    setRedirectingProvider(provider);
+    try {
+      await signIn(provider, { callbackUrl: "/feed" });
+    } catch {
+      setOauthError("Sign in failed. Please try again.");
+      setRedirectingProvider(null);
+    }
   }
 
   const isOAuthRedirecting = redirectingProvider !== null;
@@ -71,50 +61,27 @@ export default function LoginPage() {
   return (
     <div className="k-login">
       <div className="k-login-card">
-        {/* Logo */}
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "0.75rem" }}>
           <Image src="/logo-white.png" alt="Kaenmai" width={60} height={60} />
           <div style={{ textAlign: "center" }}>
-            <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: "1.4rem", fontWeight: 700, color: "#fff", letterSpacing: "-0.02em", margin: 0 }}>
-              Kaenmai
-            </p>
-            <p style={{ fontSize: "0.82rem", color: "rgba(255,255,255,0.42)", margin: "0.25rem 0 0" }}>
-              Sign in to connect with people from your affiliations
-            </p>
+            <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: "1.4rem", fontWeight: 700, color: "#fff", letterSpacing: "-0.02em", margin: 0 }}>Kaenmai</p>
+            <p style={{ fontSize: "0.82rem", color: "rgba(255,255,255,0.42)", margin: "0.25rem 0 0" }}>Sign in to connect with people from your affiliations</p>
           </div>
         </div>
 
-        {/* OAuth buttons — recommended */}
-        <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem", width: "100%" }}>
-          <button
-            onClick={() => signIn("google")}
-            disabled={isOAuthRedirecting}
-            style={{
-              display: "flex", alignItems: "center", justifyContent: "center",
-              gap: "0.75rem", width: "100%", height: "44px",
-              borderRadius: "999px", background: "#fff", color: "#1a1a1a",
-              fontWeight: 600, fontSize: "0.88rem", border: "none", cursor: "pointer",
-              fontFamily: "inherit", opacity: isOAuthRedirecting ? 0.6 : 1,
-            }}
-          >
+        {/* OAuth — top */}
+        <div style={{ display: "flex", flexDirection: "column", gap: "0.65rem", width: "100%" }}>
+          <button onClick={() => handleOAuth("google")} disabled={isOAuthRedirecting} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "0.75rem", width: "100%", height: "44px", borderRadius: "999px", background: "#fff", color: "#1a1a1a", fontWeight: 600, fontSize: "0.88rem", border: "none", cursor: "pointer", fontFamily: "inherit", opacity: isOAuthRedirecting ? 0.6 : 1 }}>
             <GoogleMark />
             {redirectingProvider === "google" ? "Redirecting…" : "Continue with Google"}
           </button>
-          <button
-            onClick={() => signIn("linkedin_oidc")}
-            disabled={isOAuthRedirecting}
-            style={{
-              display: "flex", alignItems: "center", justifyContent: "center",
-              gap: "0.75rem", width: "100%", height: "44px",
-              borderRadius: "999px", background: "#0A66C2", color: "#fff",
-              fontWeight: 600, fontSize: "0.88rem", border: "none", cursor: "pointer",
-              fontFamily: "inherit", opacity: isOAuthRedirecting ? 0.6 : 1,
-            }}
-          >
+          <button onClick={() => handleOAuth("linkedin")} disabled={isOAuthRedirecting} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "0.75rem", width: "100%", height: "44px", borderRadius: "999px", background: "#0A66C2", color: "#fff", fontWeight: 600, fontSize: "0.88rem", border: "none", cursor: "pointer", fontFamily: "inherit", opacity: isOAuthRedirecting ? 0.6 : 1 }}>
             <LinkedInMark />
             {redirectingProvider === "linkedin" ? "Redirecting…" : "Continue with LinkedIn"}
           </button>
         </div>
+
+        {oauthError && <p role="alert" style={{ fontSize: "0.82rem", color: "#fca5a5", textAlign: "center", margin: 0 }}>{oauthError}</p>}
 
         {/* Divider */}
         <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", width: "100%" }}>
@@ -126,35 +93,13 @@ export default function LoginPage() {
         {/* Tabs */}
         <div style={{ display: "flex", width: "100%", borderRadius: "8px", background: "rgba(255,255,255,0.07)", padding: "3px" }}>
           {(["signin", "signup"] as Tab[]).map((t) => (
-            <button
-              key={t}
-              type="button"
-              onClick={() => setTab(t)}
-              style={{
-                flex: 1, height: "34px", borderRadius: "6px", border: "none",
-                fontFamily: "inherit", fontSize: "0.85rem", fontWeight: 600, cursor: "pointer",
-                transition: "all 0.15s",
-                background: tab === t ? "#fff" : "transparent",
-                color: tab === t ? "var(--navy)" : "rgba(255,255,255,0.55)",
-              }}
-            >
+            <button key={t} type="button" onClick={() => setTab(t)} style={{ flex: 1, height: "34px", borderRadius: "6px", border: "none", fontFamily: "inherit", fontSize: "0.85rem", fontWeight: 600, cursor: "pointer", transition: "all 0.15s", background: tab === t ? "#fff" : "transparent", color: tab === t ? "var(--navy)" : "rgba(255,255,255,0.55)" }}>
               {t === "signin" ? "Sign in" : "Sign up"}
             </button>
           ))}
         </div>
 
-        {/* Email/password form */}
-        {tab === "signin" ? (
-          <SignInForm />
-        ) : (
-          <SignUpForm />
-        )}
-
-        {oauthError && (
-          <p role="alert" style={{ fontSize: "0.82rem", color: "#fca5a5", textAlign: "center", margin: 0 }}>
-            {oauthError}
-          </p>
-        )}
+        {tab === "signin" ? <SignInForm /> : <SignUpForm />}
 
         <p style={{ fontSize: "0.72rem", color: "rgba(255,255,255,0.28)", textAlign: "center", margin: 0 }}>
           By continuing you agree to our{" "}
@@ -169,37 +114,15 @@ export default function LoginPage() {
 
 function SignInForm() {
   const [state, formAction, isPending] = useActionState(signInWithEmail, undefined);
-
   return (
     <form action={formAction} style={{ display: "flex", flexDirection: "column", gap: "0.65rem", width: "100%" }}>
-      <input
-        name="email"
-        type="email"
-        placeholder="Email"
-        required
-        autoComplete="email"
-        className="k-input"
-        style={{ background: "rgba(255,255,255,0.08)", borderColor: "rgba(255,255,255,0.12)", color: "#fff" }}
-      />
+      <input name="email" type="email" placeholder="Email" required autoComplete="email" className="k-input" style={{ background: "rgba(255,255,255,0.08)", borderColor: "rgba(255,255,255,0.12)", color: "#fff" }} />
       <PasswordInput name="password" placeholder="Password" autoComplete="current-password" />
       <div style={{ display: "flex", justifyContent: "flex-end" }}>
-        <Link href="/auth/reset-password" style={{ fontSize: "0.75rem", color: "rgba(255,255,255,0.45)", textDecoration: "none" }}>
-          Forgot password?
-        </Link>
+        <Link href="/auth/reset-password" style={{ fontSize: "0.75rem", color: "rgba(255,255,255,0.45)", textDecoration: "none" }}>Forgot password?</Link>
       </div>
-      {state?.error && (
-        <p role="alert" style={{ fontSize: "0.82rem", color: "#fca5a5", margin: 0 }}>{state.error}</p>
-      )}
-      <button
-        type="submit"
-        disabled={isPending}
-        style={{
-          height: "44px", borderRadius: "999px", background: "var(--teal)",
-          color: "#fff", fontWeight: 600, fontSize: "0.9rem", border: "none",
-          cursor: "pointer", fontFamily: "inherit", opacity: isPending ? 0.6 : 1,
-          width: "100%",
-        }}
-      >
+      {state?.error && <p role="alert" style={{ fontSize: "0.82rem", color: "#fca5a5", margin: 0 }}>{state.error}</p>}
+      <button type="submit" disabled={isPending} style={{ height: "44px", borderRadius: "999px", background: "var(--teal)", color: "#fff", fontWeight: 600, fontSize: "0.9rem", border: "none", cursor: "pointer", fontFamily: "inherit", opacity: isPending ? 0.6 : 1, width: "100%" }}>
         {isPending ? "Signing in…" : "Sign in"}
       </button>
     </form>
@@ -208,49 +131,20 @@ function SignInForm() {
 
 function SignUpForm() {
   const [state, formAction, isPending] = useActionState(signUpWithEmail, undefined);
-
   if (state && "success" in state) {
     return (
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "0.75rem", textAlign: "center" }}>
-        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--teal)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-          <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.62 3.42 2 2 0 0 1 3.6 1.26h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.96a16 16 0 0 0 6.13 6.13l.96-.96a2 2 0 0 1 2.11-.45c.9.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92Z"/>
-        </svg>
-        <p style={{ fontSize: "0.9rem", color: "rgba(255,255,255,0.80)", margin: 0, lineHeight: 1.6 }}>
-          Check your inbox at<br />
-          <strong style={{ color: "#fff" }}>{state.success}</strong>
-        </p>
-        <p style={{ fontSize: "0.78rem", color: "rgba(255,255,255,0.42)", margin: 0 }}>
-          Click the link in the email to confirm your account.
-        </p>
+        <p style={{ fontSize: "0.9rem", color: "rgba(255,255,255,0.80)", margin: 0, lineHeight: 1.6 }}>Check your inbox at<br /><strong style={{ color: "#fff" }}>{state.success}</strong></p>
+        <p style={{ fontSize: "0.78rem", color: "rgba(255,255,255,0.42)", margin: 0 }}>Click the link in the email to confirm your account.</p>
       </div>
     );
   }
-
   return (
     <form action={formAction} style={{ display: "flex", flexDirection: "column", gap: "0.65rem", width: "100%" }}>
-      <input
-        name="email"
-        type="email"
-        placeholder="Email"
-        required
-        autoComplete="email"
-        className="k-input"
-        style={{ background: "rgba(255,255,255,0.08)", borderColor: "rgba(255,255,255,0.12)", color: "#fff" }}
-      />
+      <input name="email" type="email" placeholder="Email" required autoComplete="email" className="k-input" style={{ background: "rgba(255,255,255,0.08)", borderColor: "rgba(255,255,255,0.12)", color: "#fff" }} />
       <PasswordInput name="password" placeholder="Password (min. 8 characters)" autoComplete="new-password" />
-      {state?.error && (
-        <p role="alert" style={{ fontSize: "0.82rem", color: "#fca5a5", margin: 0 }}>{state.error}</p>
-      )}
-      <button
-        type="submit"
-        disabled={isPending}
-        style={{
-          height: "44px", borderRadius: "999px", background: "var(--teal)",
-          color: "#fff", fontWeight: 600, fontSize: "0.9rem", border: "none",
-          cursor: "pointer", fontFamily: "inherit", opacity: isPending ? 0.6 : 1,
-          width: "100%",
-        }}
-      >
+      {state?.error && <p role="alert" style={{ fontSize: "0.82rem", color: "#fca5a5", margin: 0 }}>{state.error}</p>}
+      <button type="submit" disabled={isPending} style={{ height: "44px", borderRadius: "999px", background: "var(--teal)", color: "#fff", fontWeight: 600, fontSize: "0.9rem", border: "none", cursor: "pointer", fontFamily: "inherit", opacity: isPending ? 0.6 : 1, width: "100%" }}>
         {isPending ? "Creating account…" : "Create account"}
       </button>
     </form>

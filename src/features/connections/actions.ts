@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { auth } from "@/auth";
 import { CONNECTION_LIMIT, FOLLOWING_LIMIT } from "@/lib/constants";
 import type { ConnectionStatus } from "@/lib/types/connections";
 
@@ -10,11 +11,8 @@ export type ActionResult = { error: string } | { error: null };
 const NOTE_MAX = 280;
 
 async function currentUserId(): Promise<string | null> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  return user?.id ?? null;
+  const session = await auth();
+  return session?.user?.id ?? null;
 }
 
 /** Count the current user's accepted connections (either side of the pair). */
@@ -35,7 +33,7 @@ export async function followUser(targetId: string): Promise<ActionResult> {
   if (!uid) return { error: "You must be signed in." };
   if (uid === targetId) return { error: "You can't follow yourself." };
 
-  const supabase = await createClient();
+  const supabase = createClient();
   const { error } = await supabase
     .from("follows")
     .insert({ follower_id: uid, followee_id: targetId });
@@ -56,7 +54,7 @@ export async function unfollowUser(targetId: string): Promise<ActionResult> {
   const uid = await currentUserId();
   if (!uid) return { error: "You must be signed in." };
 
-  const supabase = await createClient();
+  const supabase = createClient();
   const { error } = await supabase
     .from("follows")
     .delete()
@@ -78,7 +76,7 @@ export async function sendConnectionRequest(
 
   const trimmed = note.trim().slice(0, NOTE_MAX);
 
-  const supabase = await createClient();
+  const supabase = createClient();
 
   // Soft pre-check: no point requesting a connection you couldn't accept.
   if ((await connectionCount(supabase, uid)) >= CONNECTION_LIMIT) {
@@ -105,9 +103,10 @@ export async function respondToRequest(
   const uid = await currentUserId();
   if (!uid) return { error: "You must be signed in." };
 
-  const supabase = await createClient();
+  const supabase = createClient();
   // The RPC enforces the 150-connection cap for both parties atomically.
   const { error } = await supabase.rpc("respond_to_connection_request", {
+    p_user_id: uid,
     p_request_id: requestId,
     p_status: status,
   });
@@ -134,7 +133,7 @@ export async function disconnect(otherId: string): Promise<ActionResult> {
   const uid = await currentUserId();
   if (!uid) return { error: "You must be signed in." };
 
-  const supabase = await createClient();
+  const supabase = createClient();
   const { error } = await supabase
     .from("connection_requests")
     .delete()
@@ -156,7 +155,7 @@ export async function cancelConnectionRequest(
   const uid = await currentUserId();
   if (!uid) return { error: "You must be signed in." };
 
-  const supabase = await createClient();
+  const supabase = createClient();
   const { error } = await supabase
     .from("connection_requests")
     .delete()

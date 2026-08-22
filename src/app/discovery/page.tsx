@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { auth } from "@/auth";
 import { getPeopleWithSharedPast } from "@/features/discovery/queries";
 import { getNetworkCounts } from "@/features/connections/queries";
 import { PersonCard } from "@/features/discovery/person-card";
@@ -8,15 +8,12 @@ import { NetworkCounters } from "@/features/connections/network-counters";
 import { Navbar } from "@/components/navbar";
 
 export default async function DashboardPage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  const session = await auth();
+  if (!session?.user) redirect("/login");
 
   const [people, counts] = await Promise.all([
-    getPeopleWithSharedPast(),
-    getNetworkCounts(),
+    getPeopleWithSharedPast(session.user.id),
+    getNetworkCounts(session.user.id),
   ]);
 
   return (

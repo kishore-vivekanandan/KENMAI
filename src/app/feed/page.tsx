@@ -1,19 +1,16 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { auth } from "@/auth";
 import { getFeed } from "@/features/posts/queries";
 import { PostComposer } from "@/features/posts/post-composer";
 import { PostCard } from "@/features/posts/post-card";
 import { Navbar } from "@/components/navbar";
 
 export default async function FeedPage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  const session = await auth();
+  if (!session?.user) redirect("/login");
 
-  const posts = await getFeed();
+  const posts = await getFeed(session.user.id);
 
   return (
     <>
@@ -37,7 +34,7 @@ export default async function FeedPage() {
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem", marginTop: "1.25rem" }}>
             {posts.map((post) => (
-              <PostCard key={post.id} post={post} currentUserId={user.id} />
+              <PostCard key={post.id} post={post} currentUserId={session.user.id} />
             ))}
           </div>
         )}

@@ -1,10 +1,8 @@
 import Link from "next/link";
 import Image from "next/image";
-import { createClient } from "@/lib/supabase/server";
-import { signOut } from "@/app/auth/actions";
-import { getUnreadCount } from "@/features/notifications/queries";
+import { auth, signOut } from "@/auth";
+import { getUnreadCount, getNotifications } from "@/features/notifications/queries";
 import { getUnreadMessageCount, getConversations } from "@/features/messaging/queries";
-import { getNotifications } from "@/features/notifications/queries";
 import { BellButton } from "@/features/notifications/bell-button";
 import { MessagesButton } from "@/features/messaging/messages-button";
 import { SearchInput } from "@/features/search/search-input";
@@ -48,17 +46,15 @@ type NavbarProps = {
 };
 
 export async function Navbar({ active }: NavbarProps) {
-  // Fetch user + unread counts server-side (parallel)
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const session = await auth();
+  const userId = session?.user?.id;
 
-  // Only fetch counts if authenticated
-  const [notifCount, msgCount, notifs, convs] = user
+  const [notifCount, msgCount, notifs, convs] = userId
     ? await Promise.all([
-        getUnreadCount(),
-        getUnreadMessageCount(),
-        getNotifications(),
-        getConversations(),
+        getUnreadCount(userId),
+        getUnreadMessageCount(userId),
+        getNotifications(userId),
+        getConversations(userId),
       ])
     : [0, 0, [], []];
 
@@ -98,21 +94,21 @@ export async function Navbar({ active }: NavbarProps) {
 
         {/* Right: notification bell + messages + sign out */}
         <div className="k-nav-right">
-          {user && (
+          {userId && (
             <>
               <BellButton
                 initialCount={notifCount}
                 initialNotifs={notifs}
-                userId={user.id}
+                userId={userId}
               />
               <MessagesButton
                 initialCount={msgCount}
                 initialConversations={convs}
-                userId={user.id}
+                userId={userId}
               />
             </>
           )}
-          <form action={signOut}>
+          <form action={async () => { "use server"; await signOut({ redirectTo: "/login" }); }}>
             <button type="submit" className="k-signout-btn">
               Sign out
             </button>

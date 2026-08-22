@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { auth } from "@/auth";
 import { getConversation, getMessages } from "@/features/messaging/queries";
 import { MessageThread } from "@/features/messaging/message-thread";
 import { MessageComposer } from "@/features/messaging/message-composer";
@@ -13,13 +13,11 @@ export default async function ConversationPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  const session = await auth();
+  if (!session?.user) redirect("/login");
 
   const [conv, messages] = await Promise.all([
-    getConversation(id),
+    getConversation(id, session.user.id),
     getMessages(id),
   ]);
 
@@ -32,7 +30,6 @@ export default async function ConversationPage({
     <>
       <Navbar />
       <div className="k-page" style={{ maxWidth: 720, display: "flex", flexDirection: "column", height: "calc(100vh - 60px)" }}>
-        {/* Header */}
         <div style={{ display: "flex", alignItems: "center", gap: "0.85rem", marginBottom: "1.25rem", paddingBottom: "1.25rem", borderBottom: "1px solid var(--card-border)", flexShrink: 0 }}>
           <Link href="/messages" className="k-back" style={{ marginRight: "0.25rem" }}>←</Link>
           {other.avatar_url ? (
@@ -43,21 +40,11 @@ export default async function ConversationPage({
             </div>
           )}
           <div>
-            <Link href={`/people/${other.id}`} style={{ fontWeight: 700, color: "var(--text-primary)", textDecoration: "none", fontSize: "1rem" }}>
-              {name}
-            </Link>
-            {other.headline && (
-              <p style={{ fontSize: "0.78rem", color: "var(--text-secondary)", margin: "0.1rem 0 0" }}>{other.headline}</p>
-            )}
+            <Link href={`/people/${other.id}`} style={{ fontWeight: 700, color: "var(--text-primary)", textDecoration: "none", fontSize: "1rem" }}>{name}</Link>
+            {other.headline && <p style={{ fontSize: "0.78rem", color: "var(--text-secondary)", margin: "0.1rem 0 0" }}>{other.headline}</p>}
           </div>
         </div>
-
-        {/* Thread + composer */}
-        <MessageThread
-          conversationId={id}
-          initialMessages={messages}
-          currentUserId={user.id}
-        />
+        <MessageThread conversationId={id} initialMessages={messages} currentUserId={session.user.id} />
         <MessageComposer conversationId={id} />
       </div>
     </>

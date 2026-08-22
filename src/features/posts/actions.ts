@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { auth } from "@/auth";
 import { REACTION_KINDS, type ReactionKind } from "@/lib/types/posts";
 
 export type ActionResult = { error: string } | { error: null };
@@ -10,11 +11,8 @@ const POST_MAX = 3000;
 const COMMENT_MAX = 2000;
 
 async function currentUserId(): Promise<string | null> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  return user?.id ?? null;
+  const session = await auth();
+  return session?.user?.id ?? null;
 }
 
 export async function createPost(
@@ -27,7 +25,7 @@ export async function createPost(
   const body = String(formData.get("body") ?? "").trim();
   if (!body) return { error: "Write something first." };
 
-  const supabase = await createClient();
+  const supabase = createClient();
   const { error } = await supabase
     .from("posts")
     .insert({ author_id: uid, body: body.slice(0, POST_MAX) });
@@ -41,7 +39,7 @@ export async function deletePost(postId: string): Promise<ActionResult> {
   const uid = await currentUserId();
   if (!uid) return { error: "You must be signed in." };
 
-  const supabase = await createClient();
+  const supabase = createClient();
   const { error } = await supabase
     .from("posts")
     .delete()
@@ -63,7 +61,7 @@ export async function addComment(
   const trimmed = body.trim();
   if (!trimmed) return { error: "Write something first." };
 
-  const supabase = await createClient();
+  const supabase = createClient();
   const { error } = await supabase.from("comments").insert({
     post_id: postId,
     author_id: uid,
@@ -83,7 +81,7 @@ export async function deleteComment(
   const uid = await currentUserId();
   if (!uid) return { error: "You must be signed in." };
 
-  const supabase = await createClient();
+  const supabase = createClient();
   const { error } = await supabase
     .from("comments")
     .delete()
@@ -109,7 +107,7 @@ export async function react(
     return { error: "Unknown reaction." };
   }
 
-  const supabase = await createClient();
+  const supabase = createClient();
 
   const { data: existing } = await supabase
     .from("reactions")
