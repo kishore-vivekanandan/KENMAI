@@ -5,7 +5,7 @@
 🔗 Live: **https://kaenmai.vercel.app**
 
 Kaenmai (Tamil: கேண்மை — *enduring fellowship / a lasting bond*) is a platform
-for people who share a **affiliation** — ex-companies (SAP, Google, ISRO),
+for people who share an **affiliation** — ex-companies (SAP, Google, ISRO),
 ex-universities (IIT), ex-teams, ex-communities — to reconnect and exchange
 knowledge, mentorship, opportunities, and relationships.
 
@@ -27,24 +27,22 @@ Affiliation → Shared experience → Kaenmai → New relationships → Mentorsh
 
 V1 targets the fastest path to validation at ~€0, no credit card required.
 
-| Layer            | Choice                                      |
-| ---------------- | ------------------------------------------- |
-| Web frontend     | Next.js (App Router) + React + TypeScript   |
-| Hosting          | Vercel                                       |
-| Database         | Supabase (PostgreSQL)                        |
-| Auth             | Supabase Auth (Google / Apple / Microsoft)  |
-| Storage          | Supabase Storage (profile photos, media)    |
-| Realtime         | Supabase Realtime (notifications, messages) |
-| CDN / WAF        | Cloudflare (added in Stage 2)               |
-| Mobile           | React Native + Expo (later phase)           |
+| Layer            | Choice                                                        |
+| ---------------- | ------------------------------------------------------------- |
+| Web frontend     | Next.js 16 (App Router) + React 19 + TypeScript               |
+| Styling          | DM Sans + Inter fonts, custom `k-` CSS design system          |
+| Hosting          | Vercel                                                        |
+| Database         | Supabase (PostgreSQL)                                         |
+| Auth             | Supabase Auth — Google OAuth, LinkedIn OIDC, Email + Password |
+| Storage          | Supabase Storage (profile photos, media)                      |
+| Realtime         | Supabase Realtime (notifications, messages)                   |
+| Email            | Gmail SMTP via Supabase (kaenmai.admin@gmail.com)             |
+| CDN / WAF        | Cloudflare (added in Stage 2)                                 |
+| Mobile           | React Native + Expo (later phase)                             |
 
 See [`ARCHITECTURE.md`](./ARCHITECTURE.md) for the data model and feature plan.
 
 ### Staged evolution
-
-The stack is deliberately chosen to start free and scale only when traction
-justifies the cost. **Do not** start with microservices, Kubernetes, or
-multi-region on day one — build a modular monolith first.
 
 | Stage | Trigger        | Infrastructure                                        |
 | ----- | -------------- | ----------------------------------------------------- |
@@ -81,18 +79,48 @@ npm run dev
 Copy [`.env.example`](./.env.example) to `.env.local` and fill in the values
 from your Supabase project settings. Never commit `.env.local`.
 
+| Variable | Description |
+|----------|-------------|
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase anon key (public) |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server-only service role key (bypasses RLS) |
+| `NEXT_PUBLIC_SITE_URL` | App base URL (e.g. https://kaenmai.vercel.app) |
+
+---
+
 ## Repository status
 
+### Completed (V1)
+
 - [x] Repo structure + docs
-- [x] Next.js app scaffold
+- [x] Next.js 16 App Router scaffold with DM Sans / Inter fonts
+- [x] Custom `k-` CSS design system (navy/teal palette)
 - [x] Supabase client wiring (browser + server + session proxy)
 - [x] Supabase schema + migrations (profiles, organizations, affiliations)
-- [x] Auth (V1) — Google OAuth login, callback, protected dashboard
+- [x] Auth — Google OAuth, LinkedIn OIDC, Email + Password (signup / signin / reset)
+- [x] Email verification via Gmail SMTP (kaenmai.admin@gmail.com)
 - [x] Deployed to Vercel (https://kaenmai.vercel.app)
 - [x] Profiles + affiliations (edit profile, add/list/remove affiliations, org dedup)
-- [x] Discovery — people who share your past (feed + person detail)
-- [x] Social graph — follow (one-way) and connect (mutual request + note)
-- [x] Posts / comments / reactions (feed scoped to follows + connections)
+- [x] Discovery (`/discovery`) — people who share your past, ranked by overlap
+- [x] Social graph — follow (one-way, limit 1,000) and connect (mutual, limit 150)
+- [x] Posts / comments / typed reactions (feed scoped to follows + connections)
+- [x] **Notifications** — real-time in-app bell with Supabase Realtime
+  - Triggers: follow, connection request/accepted, post reaction, post comment, direct message
+- [x] **Direct messaging** — real-time 1:1 between accepted connections
+  - Side panel (navbar chat icon) + dedicated `/messages` and `/messages/[id]` pages
+- [x] **Search** — navbar typeahead + `/search` page
+  - Sectioned results: People, Posts, Organizations (all affiliation-gated)
+  - People: sort by most shared / recent / alphabetical; filter by org type + org name
+  - Posts: ranked by tier (own → connections/follows → affiliation peers)
+  - Organizations: inline member expansion with pagination
+- [x] Kaenmai logo (people-as-K mark) across all pages
+- [x] Favicon set (16px, 32px, 180px Apple touch, 192/512px Android)
+- [x] Google Search Console verification + SEO metadata
+
+### Planned
+
 - [ ] Communities
-- [ ] Discovery / search
-- [ ] Notifications + direct messaging
+- [ ] Groups, events, jobs
+- [ ] Recommendation engine
+- [ ] AI-powered search
+- [ ] Mobile app (React Native + Expo)

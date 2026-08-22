@@ -1,6 +1,6 @@
 # Architecture
 
-This document captures the V1 data model and feature plan for Kaenmai. It is a
+This document captures the data model and feature plan for Kaenmai. It is a
 living design doc, not a spec — expect it to change as the product is validated.
 
 ## Guiding principles
@@ -31,69 +31,131 @@ Kishore  ──affiliation──▶  IIT              ◀──affiliation──
 The overlap is the *reason to connect* — surfaced by the discovery engine
 before any explicit connection exists.
 
-## V1 data model (PostgreSQL / Supabase)
+## Data model (PostgreSQL / Supabase)
 
-Natural relational shape:
-`users → profiles → affiliations → connections → posts → comments → reactions → communities → memberships → messages → notifications`
+Full entity chain:
+`users → profiles → affiliations → organizations → follows → connection_requests → posts → comments → reactions → conversations → messages → notifications`
 
-### Entities
+### Core entities
 
 - **profiles** — 1:1 with Supabase `auth.users`. Display name, headline,
   avatar, location, bio, verification status.
 - **organizations** — canonical entities users affiliate with: companies,
-  universities, teams, communities, projects. De-duplicated so overlaps are
-  computable (e.g. everyone who put "SAP" maps to one org row).
+  universities, schools, communities, sports. De-duplicated via `find_or_create_organization()`
+  RPC so overlaps are computable (everyone who types "SAP" maps to one org row).
 - **affiliations** — the core primitive. `(profile_id, organization_id, role,
   started_on, ended_on)`. A user's history of past (and present) belonging.
-- **connections** — explicit relationship edges between profiles. Directed
-  `follow` and/or symmetric `connect` (pending/accepted). Distinct from the
-  *derived* overlap suggestions.
-- **posts** — text / image / link content authored by a profile, optionally
-  scoped to a community.
-- **comments** — threaded replies to posts.
-- **reactions** — likes / reactions on posts and comments.
-- **communities** — user-created spaces (often mapping to an organization),
-  with membership, moderators, and rules.
-- **memberships** — `(profile_id, community_id, role)`.
-- **messages** — direct 1:1 messages between profiles.
-- **notifications** — per-profile activity feed (new follower, mention, reply,
-  suggested connection).
+- **follows** — directed, instant follow edge. Capped at **1,000** per user.
+- **connection_requests** — mutual explicit requests with optional note.
+  `pending → accepted / declined`. Capped at **150 connections** per user.
+  Enforced by DB trigger with row-level locking.
+- **posts** — text content authored by a profile.
+- **comments** — replies to posts.
+- **reactions** — typed reactions on posts: like / celebrate / insightful / support.
+- **conversations** — one row per accepted-connection pair (canonical order enforced by trigger).
+- **messages** — 1:1 direct messages within a conversation.
+- **notifications** — per-profile activity feed. Types: `follow`, `connection_request`,
+  `connection_accepted`, `post_reaction`, `post_comment`, `direct_message`.
+
+### Network limits
+
+| Resource | Limit | Enforcement |
+|----------|-------|-------------|
+| Connections | 150 | `respond_to_connection_request()` RPC with row lock |
+| Following | 1,000 | `enforce_following_limit()` trigger |
 
 ### Row Level Security
 
-Supabase RLS is on for every table. The default posture: a user can read public
-content and write only their own rows. Policies are defined alongside each
-migration, not bolted on afterward.
+Supabase RLS is on for every table. Default posture: world-readable public content,
+self-write only for identity/relationships. All policies defined alongside migrations.
+
+## Key RPCs (PostgreSQL functions)
+
+| Function | Purpose |
+|----------|---------|
+| `find_or_create_organization(name, kind)` | Atomic org dedup via slug |
+| `people_with_shared_affiliations()` | Discovery feed — affiliation-overlap ranked |
+| `shared_affiliations(target_uuid)` | Shared orgs between current user and target |
+| `feed()` | Posts from self + follows + accepted connections |
+| `network_counts()` | Current user's connection + following counts |
+| `respond_to_connection_request(id, status)` | Atomic accept with limit enforcement |
+| `get_or_create_conversation(other_id)` | Find/create DM conversation (connections only) |
+| `mark_notifications_read()` | Batch mark all unread notifications as read |
+| `search_people(query, sort, org_type, org_name)` | Affiliation-gated people search |
+| `search_posts(query)` | Tiered post search (own → connections → affiliation peers) |
+| `search_orgs(query)` | Org search with peer member count |
+| `search_org_members(org_id, limit, offset)` | Paginated org member list |
+
+## UI / Design system
+
+All styling uses a custom `k-` prefixed CSS class system defined in `src/app/globals.css`.
+No Tailwind utility classes in components. Key classes:
+
+- Layout: `k-page`, `k-card`, `k-card-link`
+- Typography: `k-page-title`, `k-section-title`, `k-back`
+- Buttons: `k-btn-primary`, `k-btn-outline`, `k-btn-ghost`
+- Forms: `k-input`, `k-label`, `k-filter-bar`
+- Navigation: `k-navbar`, `k-nav-link`, `k-search-input`, `k-typeahead`
+- Engagement: `k-reaction`, `k-chip`, `k-counter`, `k-badge`
+- Messaging: `k-msg-bubble`, `k-msg-thread`, `k-side-panel`
+- Notifications: `k-panel`, `k-notif-item`
+
+Fonts: **DM Sans** (primary) + **Inter** (fallback), loaded via `next/font/google`.
+Palette: navy `#1E2A3B` (navbar), teal `#0D9488` (accents), cool-gray `#F1F4F8` (surface).
+
+## Page routes
+
+| Route | Description |
+|-------|-------------|
+| `/` | Public landing page |
+| `/login` | Sign in / Sign up (Google, LinkedIn, Email+Password) |
+| `/auth/callback` | OAuth + email verification callback |
+| `/auth/reset-password` | Request password reset |
+| `/auth/update-password` | Set new password after reset link |
+| `/feed` | Social feed (default post-login page) |
+| `/discovery` | People from your Kaenmai (affiliation-overlap) |
+| `/connections` | Connection requests + accepted connections |
+| `/profile` | Edit profile + manage affiliations |
+| `/people/[id]` | Public person profile |
+| `/messages` | Conversations list |
+| `/messages/[id]` | Single conversation thread |
+| `/search` | Search results page (People / Posts / Orgs) |
+| `/about` | About Kaenmai |
+| `/privacy` | Privacy policy |
+| `/terms` | Terms of service |
 
 ## Feature plan
 
-### V1 — the validation build
+### V1 — Completed
 
-- **Identity:** sign up / login, Google / Apple / Microsoft OAuth.
-- **Profile:** photo, location, profession / interests, verification.
-- **Affiliations:** add former companies, universities, teams, communities.
-- **Social graph:** follow / connect, followers/following, *suggested people
-  from shared affiliations* (the differentiator).
-- **Content:** posts (text / image / link), reactions, comments, hashtags.
-- **Communities:** create, join, community feed, moderators, rules.
-- **Discovery:** search people / communities / posts; overlap-based suggestions.
-- **Communication:** notifications, direct messaging.
+- **Identity:** Google OAuth, LinkedIn OIDC, Email + Password auth with verification
+- **Profile:** photo, headline, location, bio, affiliations
+- **Discovery:** `/discovery` — affiliation-overlap ranked people suggestions
+- **Social graph:** follow / connect with network limits
+- **Content:** posts, comments, typed reactions, feed
+- **Notifications:** real-time in-app bell (Supabase Realtime)
+- **Messaging:** real-time 1:1 DM, side panel + full page
+- **Search:** navbar typeahead + `/search` page with People / Posts / Orgs sections
 
 ### Later phases
 
-Groups, events, jobs, pages, creator profiles, a recommendation engine, AI
-moderation, AI-powered search, an AI community assistant, video, live streaming.
+- Communities (create, join, community feed, moderation)
+- Groups, events, jobs, creator profiles
+- Recommendation engine
+- AI-powered search and community assistant
+- Mobile app (React Native + Expo)
+- Multi-region infrastructure
 
 ### The longer-term direction
 
 Beyond "posts and likes," the defensible product is a **knowledge graph** over
 who people are, what they know, what they want to learn, and who they should
 meet — feeding a **matching engine** for mentors, jobs, and co-founders. This
-is where Kaenmai diverges from being "another social network." It is a north
-star, not V1 scope.
+is where Kaenmai diverges from being "another social network."
 
-## Deployment (V1)
+## Deployment
 
-- **App:** Next.js on Vercel (Hobby for dev; reassess before commercial use).
-- **Data / Auth / Storage / Realtime:** Supabase.
-- **CDN / WAF:** Cloudflare added in Stage 2, in front of Vercel.
+- **App:** Next.js on Vercel
+- **Data / Auth / Storage / Realtime:** Supabase
+- **Email:** Gmail SMTP (kaenmai.admin@gmail.com) via Supabase Auth
+- **CDN / WAF:** Cloudflare added in Stage 2, in front of Vercel
