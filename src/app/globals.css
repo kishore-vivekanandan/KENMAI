@@ -480,6 +480,24 @@ body {
   backdrop-filter: blur(12px);
 }
 
+/* ── Conversation list item ──────────────────────────────── */
+.k-conv-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  cursor: pointer;
+  background: transparent;
+  border-left: 3px solid transparent;
+  transition: background 0.1s;
+}
+
+.k-conv-item:hover { background: var(--surface); }
+.k-conv-item.active {
+  background: var(--teal-dim);
+  border-left-color: var(--teal);
+}
+
 /* ── Notification / message badge icons ──────────────────── */
 .k-nav-icon-btn {
   position: relative;

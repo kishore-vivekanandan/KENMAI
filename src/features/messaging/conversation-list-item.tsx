@@ -14,16 +14,7 @@ export function ConversationListItem({
 }) {
   const name = conv.other.display_name ?? "Someone";
   const content = (
-    <div style={{
-      display: "flex", alignItems: "center", gap: "0.75rem",
-      padding: "0.85rem 1rem", cursor: "pointer",
-      background: active ? "var(--teal-dim)" : "transparent",
-      borderLeft: active ? "3px solid var(--teal)" : "3px solid transparent",
-      transition: "background 0.1s",
-    }}
-    onMouseOver={(e) => { if (!active) (e.currentTarget as HTMLDivElement).style.background = "var(--surface)"; }}
-    onMouseOut={(e) => { if (!active) (e.currentTarget as HTMLDivElement).style.background = "transparent"; }}
-    >
+    <div className={`k-conv-item${active ? " active" : ""}`}>
       {conv.other.avatar_url ? (
         <Image src={conv.other.avatar_url} alt="" width={40} height={40} style={{ borderRadius: "999px", flexShrink: 0 }} />
       ) : (

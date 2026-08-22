@@ -45,6 +45,7 @@ export async function sendMessage(
     body: trimmed,
   });
   if (error) return { error: error.message };
-  revalidatePath(`/messages/${conversationId}`);
+  // Do NOT revalidatePath here — Realtime delivers the new message to all
+  // subscribers (including the sender) so the UI updates without a re-render.
   return { error: null };
 }
