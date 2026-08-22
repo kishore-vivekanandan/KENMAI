@@ -2,7 +2,7 @@
 
 **Where past connections become future possibilities.**
 
-🔗 Live: **https://joinkenmai.vercel.app**
+🔗 Live: **https://kaenmai.vercel.app**
 
 Kaenmai (Tamil: கேண்மை — *enduring fellowship / a lasting bond*) is a platform
 for people who share a **past affiliation** — ex-companies (SAP, Google, ISRO),
@@ -88,7 +88,7 @@ from your Supabase project settings. Never commit `.env.local`.
 - [x] Supabase client wiring (browser + server + session proxy)
 - [x] Supabase schema + migrations (profiles, organizations, affiliations)
 - [x] Auth (V1) — Google OAuth login, callback, protected dashboard
-- [x] Deployed to Vercel (https://joinkenmai.vercel.app)
+- [x] Deployed to Vercel (https://kaenmai.vercel.app)
 - [x] Profiles + affiliations (edit profile, add/list/remove affiliations, org dedup)
 - [x] Discovery — people who share your past (feed + person detail)
 - [x] Social graph — follow (one-way) and connect (mutual request + note)
