@@ -60,27 +60,19 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       if (session.user && user) {
         session.user.id = user.id;
 
-        // Ensure profile exists on every session (safety net for existing users)
+        // Ensure profile exists — runs on every session load as a safety net
         if (user.id) {
           try {
             const supabase = createClient(
               process.env.NEXT_PUBLIC_SUPABASE_URL!,
               process.env.SUPABASE_SERVICE_ROLE_KEY!
             );
-            const { data } = await supabase
-              .from("profiles")
-              .select("id")
-              .eq("id", user.id)
-              .single();
-            if (!data) {
-              await supabase.from("profiles").insert({
-                id: user.id,
-                display_name: user.name ?? null,
-                avatar_url: user.image ?? null,
-              });
-            }
-          } catch {
-            // Non-fatal
+            await supabase.from("profiles").upsert(
+              { id: user.id, display_name: user.name ?? null, avatar_url: user.image ?? null },
+              { onConflict: "id", ignoreDuplicates: true }
+            );
+          } catch (e) {
+            console.error("[auth] profile upsert failed:", e);
           }
         }
       }

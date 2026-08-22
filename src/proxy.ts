@@ -1,30 +1,10 @@
-import { auth } from "@/auth";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
-const PUBLIC_PATHS = ["/", "/login", "/about", "/privacy", "/terms"];
-
+// Auth checking is handled at the page level via auth() in each server component.
+// The middleware just handles static asset passthrough.
+// We cannot use Prisma/pg in Edge Runtime (middleware).
 export async function proxy(request: NextRequest) {
-  const { pathname } = request.nextUrl;
-
-  // Allow public paths, auth routes, static assets
-  if (
-    PUBLIC_PATHS.includes(pathname) ||
-    pathname.startsWith("/api/auth") ||
-    pathname.startsWith("/auth/") ||
-    pathname.startsWith("/_next") ||
-    pathname.startsWith("/favicon") ||
-    pathname.startsWith("/logo") ||
-    pathname.startsWith("/apple-icon")
-  ) {
-    return NextResponse.next();
-  }
-
-  const session = await auth();
-  if (!session?.user) {
-    return NextResponse.redirect(new URL("/login", request.url));
-  }
-
   return NextResponse.next();
 }
 
