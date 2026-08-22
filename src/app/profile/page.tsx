@@ -27,9 +27,17 @@ export default async function ProfilePage() {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-10 px-6 py-12 font-sans">
       <header className="flex items-center justify-between">
-        <Link href="/dashboard" className="text-sm text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200">
-          ← Dashboard
-        </Link>
+        <div className="flex items-center gap-4">
+          <Link href="/dashboard" className="text-sm text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200">
+            People
+          </Link>
+          <Link href="/feed" className="text-sm text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200">
+            Feed
+          </Link>
+          <Link href="/connections" className="text-sm text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200">
+            Connections
+          </Link>
+        </div>
         <form action={signOut}>
           <button
             type="submit"

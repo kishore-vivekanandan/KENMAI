@@ -19,6 +19,12 @@ export default async function DashboardPage() {
       <header className="flex items-center justify-between">
         <div className="flex items-center gap-4">
           <Link
+            href="/feed"
+            className="text-sm text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
+          >
+            Feed
+          </Link>
+          <Link
             href="/profile"
             className="text-sm text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
           >
