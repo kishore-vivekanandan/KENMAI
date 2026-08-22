@@ -1,12 +1,4 @@
-function LogoMark() {
-  return (
-    <svg width="52" height="52" viewBox="0 0 28 28" fill="none" aria-hidden>
-      <circle cx="10" cy="14" r="8" fill="none" stroke="#14B8A8" strokeWidth="2" opacity="0.9"/>
-      <circle cx="18" cy="14" r="8" fill="none" stroke="#14B8A8" strokeWidth="2" opacity="0.55"/>
-      <ellipse cx="14" cy="14" rx="3.2" ry="6.5" fill="#14B8A8" opacity="0.22"/>
-    </svg>
-  );
-}
+import Image from "next/image";
 
 export default function Home() {
   return (
@@ -15,7 +7,7 @@ export default function Home() {
         <div style={{ position: "relative", zIndex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: "2.5rem" }}>
 
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "1.1rem" }}>
-            <LogoMark />
+            <Image src="/logo.png" alt="Kaenmai" width={72} height={72} style={{ filter: "brightness(0) invert(1) sepia(1) saturate(3) hue-rotate(140deg)", opacity: 0.92 }} />
             <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "0.25rem" }}>
               <h1 style={{
                 fontFamily: "'DM Sans', sans-serif",

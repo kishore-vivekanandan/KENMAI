@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { createClient } from "@/lib/supabase/client";
+import { createClient, createRealtimeClient } from "@/lib/supabase/client";
 import { markAllRead } from "@/features/notifications/actions";
 import { ConversationListItem } from "./conversation-list-item";
 import { MessageThread } from "./message-thread";
@@ -20,38 +20,42 @@ export function MessagesButton({
   initialCount,
   initialConversations,
   userId,
-  openToConversationId,
 }: {
   initialCount: number;
   initialConversations: Conversation[];
   userId: string;
-  openToConversationId?: string;
 }) {
   const [count, setCount] = useState(initialCount);
-  const [convs, setConvs] = useState<Conversation[]>(initialConversations);
-  const [open, setOpen] = useState(!!openToConversationId);
-  const [activeConv, setActiveConv] = useState<Conversation | null>(
-    openToConversationId ? (initialConversations.find((c) => c.id === openToConversationId) ?? null) : null
-  );
+  const [convs] = useState<Conversation[]>(initialConversations);
+  const [open, setOpen] = useState(false);
+  const [activeConv, setActiveConv] = useState<Conversation | null>(null);
   const [activeMessages, setActiveMessages] = useState<Message[]>([]);
+  const [loadingMessages, setLoadingMessages] = useState(false);
   const [, startTransition] = useTransition();
   const panelRef = useRef<HTMLDivElement>(null);
 
-  // Realtime — track new messages for badge
+  // Realtime badge — new direct_message notifications
   useEffect(() => {
-    const supabase = createClient();
-    const channel = supabase
-      .channel("messages-badge")
-      .on(
-        "postgres_changes",
-        { event: "INSERT", schema: "public", table: "notifications", filter: `recipient_id=eq.${userId}` },
-        (payload) => {
-          const n = payload.new as { type: string };
-          if (n.type === "direct_message") setCount((c) => c + 1);
-        }
-      )
-      .subscribe();
-    return () => { supabase.removeChannel(channel); };
+    let instance: Awaited<ReturnType<typeof createRealtimeClient>> | null = null;
+
+    async function subscribe() {
+      const supabase = await createRealtimeClient();
+      instance = supabase;
+      supabase
+        .channel("msg-badge")
+        .on(
+          "postgres_changes",
+          { event: "INSERT", schema: "public", table: "notifications", filter: `recipient_id=eq.${userId}` },
+          (payload) => {
+            const n = payload.new as { type: string };
+            if (n.type === "direct_message") setCount((c) => c + 1);
+          }
+        )
+        .subscribe();
+    }
+
+    subscribe();
+    return () => { instance?.removeAllChannels(); };
   }, [userId]);
 
   // Close on outside click
@@ -67,10 +71,8 @@ export function MessagesButton({
   }, [open]);
 
   async function handleSelectConv(conv: Conversation) {
-    setActiveConv(conv);
-    setCount(0);
-    startTransition(async () => { await markAllRead(); });
-    // Fetch messages for this conversation
+    // Load messages FIRST, then show thread so it renders with data
+    setLoadingMessages(true);
     const supabase = createClient();
     const { data } = await supabase
       .from("messages")
@@ -78,6 +80,13 @@ export function MessagesButton({
       .eq("conversation_id", conv.id)
       .order("created_at", { ascending: true });
     setActiveMessages((data as Message[]) ?? []);
+    setActiveConv(conv);
+    setLoadingMessages(false);
+
+    if (count > 0) {
+      setCount(0);
+      startTransition(async () => { await markAllRead(); });
+    }
   }
 
   function handleOpen() {
@@ -107,7 +116,7 @@ export function MessagesButton({
         <>
           <div className="k-side-panel-overlay" onClick={() => setOpen(false)} />
           <div className="k-side-panel">
-            {/* Panel header */}
+            {/* Header */}
             <div style={{
               display: "flex", alignItems: "center", justifyContent: "space-between",
               padding: "1rem 1.1rem 0.75rem",
@@ -117,7 +126,7 @@ export function MessagesButton({
               {activeConv ? (
                 <button
                   type="button"
-                  onClick={() => setActiveConv(null)}
+                  onClick={() => { setActiveConv(null); setActiveMessages([]); }}
                   style={{ display: "flex", alignItems: "center", gap: "0.4rem", background: "none", border: "none", cursor: "pointer", color: "var(--text-secondary)", fontSize: "0.82rem", fontFamily: "inherit", padding: 0 }}
                 >
                   ← {activeConv.other.display_name ?? "Back"}
@@ -128,7 +137,7 @@ export function MessagesButton({
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                style={{ background: "none", border: "none", cursor: "pointer", color: "var(--text-muted)", fontSize: "1.2rem", lineHeight: 1, padding: "0 0.25rem", fontFamily: "inherit" }}
+                style={{ background: "none", border: "none", cursor: "pointer", color: "var(--text-muted)", fontSize: "1.4rem", lineHeight: 1, padding: "0 0.25rem", fontFamily: "inherit" }}
                 aria-label="Close"
               >
                 ×
@@ -138,11 +147,17 @@ export function MessagesButton({
             {/* Content */}
             {activeConv ? (
               <div style={{ display: "flex", flexDirection: "column", flex: 1, overflow: "hidden", padding: "0 1rem 1rem" }}>
-                <MessageThread
-                  conversationId={activeConv.id}
-                  initialMessages={activeMessages}
-                  currentUserId={userId}
-                />
+                {loadingMessages ? (
+                  <div className="k-msg-thread" style={{ justifyContent: "center", alignItems: "center" }}>
+                    <p style={{ fontSize: "0.82rem", color: "var(--text-muted)" }}>Loading…</p>
+                  </div>
+                ) : (
+                  <MessageThread
+                    conversationId={activeConv.id}
+                    initialMessages={activeMessages}
+                    currentUserId={userId}
+                  />
+                )}
                 <MessageComposer conversationId={activeConv.id} />
               </div>
             ) : (

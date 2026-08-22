@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { createClient } from "@/lib/supabase/client";
+import { createRealtimeClient } from "@/lib/supabase/client";
 import { markAllRead } from "./actions";
 import { NotificationItem } from "./notification-item";
 import type { Notification } from "@/lib/types/notifications";
@@ -32,19 +32,26 @@ export function BellButton({
 
   // Realtime — increment badge on new notification
   useEffect(() => {
-    const supabase = createClient();
-    const channel = supabase
-      .channel("notifications-bell")
-      .on(
-        "postgres_changes",
-        { event: "INSERT", schema: "public", table: "notifications", filter: `recipient_id=eq.${userId}` },
-        (payload) => {
-          setCount((c) => c + 1);
-          setNotifs((prev) => [payload.new as Notification, ...prev].slice(0, 30));
-        }
-      )
-      .subscribe();
-    return () => { supabase.removeChannel(channel); };
+    let instance: Awaited<ReturnType<typeof createRealtimeClient>> | null = null;
+
+    async function subscribe() {
+      const supabase = await createRealtimeClient();
+      instance = supabase;
+      supabase
+        .channel("notifications-bell")
+        .on(
+          "postgres_changes",
+          { event: "INSERT", schema: "public", table: "notifications", filter: `recipient_id=eq.${userId}` },
+          (payload) => {
+            setCount((c) => c + 1);
+            setNotifs((prev) => [payload.new as Notification, ...prev].slice(0, 30));
+          }
+        )
+        .subscribe();
+    }
+
+    subscribe();
+    return () => { instance?.removeAllChannels(); };
   }, [userId]);
 
   // Close panel on outside click
