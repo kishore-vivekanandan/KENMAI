@@ -91,7 +91,7 @@ from your Supabase project settings. Never commit `.env.local`.
 - [x] Deployed to Vercel (https://joinkenmai.vercel.app)
 - [x] Profiles + affiliations (edit profile, add/list/remove affiliations, org dedup)
 - [x] Discovery — people who share your past (feed + person detail)
-- [ ] Social graph (follow / connect)
+- [x] Social graph — follow (one-way) and connect (mutual request + note)
 - [ ] Posts / comments / reactions
 - [ ] Communities
 - [ ] Discovery / search
