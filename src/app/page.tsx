@@ -1,4 +1,11 @@
 import Image from "next/image";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Kaenmai — Connect with people from your shared past",
+  description:
+    "Kaenmai is a professional social network that helps you reconnect with people from your past companies, universities, teams, and communities. Follow broadly. Connect meaningfully.",
+};
 
 export default function Home() {
   return (
@@ -7,7 +14,7 @@ export default function Home() {
         <div style={{ position: "relative", zIndex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: "2.5rem" }}>
 
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "1.1rem" }}>
-            <Image src="/logo-white.png" alt="Kaenmai" width={200} height={200} />
+            <Image src="/logo-white.png" alt="Kaenmai logo" width={200} height={200} />
             <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "0.25rem" }}>
               <h1 style={{
                 fontFamily: "'DM Sans', sans-serif",
@@ -48,9 +55,9 @@ export default function Home() {
               lineHeight: 1.75,
               margin: 0,
             }}>
-              Connect with people from your companies, universities, teams, and
-              communities — and discover where Kaenmai can lead, through knowledge, mentorship, and 
-              oppurtunities.
+              Kaenmai is a social network for reconnecting with people from your
+              past companies, universities, teams, and communities — and discovering
+              opportunities through shared affiliations.
             </p>
           </div>
 

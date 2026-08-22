@@ -19,6 +19,9 @@ export const metadata: Metadata = {
   description:
     "Reconnect with people from your former companies, universities, teams, " +
     "and communities to exchange knowledge, mentorship, and opportunities.",
+  verification: {
+    google: "s1ENvNImsLNeMWAARNhQ41i-f_i-F4hdaNoHZcRaO20",
+  },
   icons: {
     icon: [
       { url: "/favicon/favicon-16x16.png", sizes: "16x16", type: "image/png" },
