@@ -4,18 +4,45 @@ import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import Google from "next-auth/providers/google";
 import LinkedIn from "next-auth/providers/linkedin";
-import bcrypt from "bcryptjs";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@supabase/supabase-js";
 
 function makePrisma() {
   const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL! });
-  return new PrismaClient({ adapter } as ConstructorParameters<typeof PrismaClient>[0]);
+  const base = new PrismaClient({ adapter } as ConstructorParameters<typeof PrismaClient>[0]);
+
+  // Hook into user creation to auto-create a profiles row in Supabase
+  return base.$extends({
+    query: {
+      user: {
+        async create({ args, query }) {
+          const result = await query(args);
+          // After Auth.js creates the user row, ensure a profiles row exists
+          if (result?.id) {
+            try {
+              const supabase = createClient(
+                process.env.NEXT_PUBLIC_SUPABASE_URL!,
+                process.env.SUPABASE_SERVICE_ROLE_KEY!
+              );
+              await supabase.from("profiles").upsert({
+                id: result.id,
+                display_name: result.name ?? null,
+                avatar_url: result.image ?? null,
+              }, { onConflict: "id", ignoreDuplicates: true });
+            } catch {
+              // Non-fatal — profile can be created on first page load
+            }
+          }
+          return result;
+        },
+      },
+    },
+  });
 }
 
 const prisma = makePrisma();
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
-  adapter: PrismaAdapter(prisma),
+  adapter: PrismaAdapter(prisma as unknown as PrismaClient),
   providers: [
     Google({
       clientId: process.env.AUTH_GOOGLE_ID!,
@@ -29,28 +56,33 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     }),
   ],
   callbacks: {
-    async signIn({ user }) {
-      if (!user?.id) return true;
-      // Ensure a profiles row exists for this user
-      const supabase = createAdminClient();
-      const { data } = await supabase
-        .from("profiles")
-        .select("id")
-        .eq("id", user.id)
-        .single();
-
-      if (!data) {
-        await supabase.from("profiles").insert({
-          id: user.id,
-          display_name: user.name ?? null,
-          avatar_url: user.image ?? null,
-        });
-      }
-      return true;
-    },
     async session({ session, user }) {
       if (session.user && user) {
         session.user.id = user.id;
+
+        // Ensure profile exists on every session (safety net for existing users)
+        if (user.id) {
+          try {
+            const supabase = createClient(
+              process.env.NEXT_PUBLIC_SUPABASE_URL!,
+              process.env.SUPABASE_SERVICE_ROLE_KEY!
+            );
+            const { data } = await supabase
+              .from("profiles")
+              .select("id")
+              .eq("id", user.id)
+              .single();
+            if (!data) {
+              await supabase.from("profiles").insert({
+                id: user.id,
+                display_name: user.name ?? null,
+                avatar_url: user.image ?? null,
+              });
+            }
+          } catch {
+            // Non-fatal
+          }
+        }
       }
       return session;
     },
