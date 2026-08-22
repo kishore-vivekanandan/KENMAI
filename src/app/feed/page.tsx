@@ -55,7 +55,7 @@ export default async function FeedPage() {
       {posts.length === 0 ? (
         <div className="flex flex-col items-center gap-4 rounded-xl border border-dashed border-black/[.12] px-6 py-12 text-center dark:border-white/[.16]">
           <p className="max-w-sm text-zinc-600 dark:text-zinc-400">
-            Your feed is quiet. Follow or connect with people you share a past
+            Your feed is quiet. Follow or connect with people you share an affiliation
             with, and their posts will show up here.
           </p>
           <Link

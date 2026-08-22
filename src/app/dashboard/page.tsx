@@ -62,7 +62,7 @@ export default async function DashboardPage() {
           People from your Kaenmai
         </h1>
         <p className="text-zinc-600 dark:text-zinc-400">
-          People you share a past with — a company, a university, a community.
+          People you share an affiliation with — a company, a university, a community.
         </p>
       </div>
 
@@ -85,7 +85,7 @@ function EmptyState() {
       <p className="max-w-sm text-zinc-600 dark:text-zinc-400">
         No shared connections yet. Add the companies, universities, and
         communities you&rsquo;ve been part of — that&rsquo;s how Kaenmai finds
-        people you share a past with.
+        people you share an affiliation with.
       </p>
       <Link
         href="/profile"

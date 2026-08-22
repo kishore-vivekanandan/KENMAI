@@ -29,7 +29,7 @@ export default function PrivacyPage() {
       <h2>How we use it</h2>
       <p>
         We use your data to operate the service: to create and display your
-        profile, and to identify people you share a past affiliation with so we
+        profile, and to identify people you share an affiliation with so we
         can suggest reconnections. We do not sell your personal data.
       </p>
 

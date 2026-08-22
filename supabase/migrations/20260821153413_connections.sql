@@ -1,6 +1,6 @@
 -- Relationships between people: one-way follows and mutual connections.
 --
--- Discovery surfaces people you share a past with; these tables let you act on
+-- Discovery surfaces people you share an affiliation with; these tables let you act on
 -- it. A follow is instant and directed. A connection is a mutual handshake — a
 -- request the other person accepts, carrying a short first-touch note.
 

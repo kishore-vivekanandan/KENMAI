@@ -64,7 +64,7 @@ export default async function ConnectionsPage() {
         <h2 className="text-lg font-semibold">Your connections</h2>
         {connections.length === 0 ? (
           <p className="text-sm text-zinc-500 dark:text-zinc-400">
-            No connections yet. Find people you share a past with on your{" "}
+            No connections yet. Find people you share an affiliation with on your{" "}
             <Link href="/dashboard" className="underline">
               feed
             </Link>

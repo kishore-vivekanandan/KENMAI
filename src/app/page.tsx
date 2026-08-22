@@ -15,14 +15,12 @@ export default function Home() {
             </span>
           </div>
           <p className="max-w-xl text-lg text-zinc-600 dark:text-zinc-400">
-            Where past connections become future possibilities.
+            Follow broadly. Connect meaningfully.
           </p>
         </div>
 
         <p className="max-w-2xl text-pretty text-zinc-600 dark:text-zinc-400">
-          Reconnect with people from your former companies, universities, teams,
-          and communities — and turn a shared past into knowledge, mentorship,
-          and opportunities.
+          Connect with people across your companies, universities, teams, and communities — and discover where Kaenmai can lead, through knowledge, mentorship, and opportunities.
         </p>
 
         <div className="mt-4 flex flex-col gap-4 text-base font-medium sm:flex-row">

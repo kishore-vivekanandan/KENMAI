@@ -79,7 +79,7 @@ export default function TermsPage() {
         This may include displaying your profile and relevant information to
         other members in accordance with Kaenmai&rsquo;s features and privacy
         settings, including helping people discover members with whom they share
-        a past affiliation.
+        an affiliation.
       </p>
       <p>
         You are responsible for ensuring that the content you provide does not
