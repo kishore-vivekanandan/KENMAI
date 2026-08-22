@@ -2,18 +2,18 @@ import type { Metadata } from "next";
 import { LegalPage } from "../legal-page";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy — KENMAI",
-  description: "How KENMAI collects, uses, and protects your data.",
+  title: "Privacy Policy — Kaenmai",
+  description: "How Kaenmai collects, uses, and protects your data.",
 };
 
 export default function PrivacyPage() {
   return (
     <LegalPage title="Privacy Policy" lastUpdated="21 August 2026">
       <p>
-        KENMAI (&ldquo;we&rdquo;, &ldquo;us&rdquo;) is a platform for
+        Kaenmai (&ldquo;we&rdquo;, &ldquo;us&rdquo;) is a platform for
         reconnecting with people from your former organizations — companies,
         universities, teams, and communities. This policy explains what data we
-        collect and how we use it. KENMAI is currently an early-stage product
+        collect and how we use it. Kaenmai is currently an early-stage product
         under active development.
       </p>
 
@@ -21,7 +21,7 @@ export default function PrivacyPage() {
       <p>
         When you sign in with Google, we receive your name, email address, and
         profile photo from your Google account. We do not receive your Google
-        password. We also store the information you choose to add to KENMAI:
+        password. We also store the information you choose to add to Kaenmai:
         your profile details (headline, location, bio) and your affiliations
         (the organizations you have belonged to and when).
       </p>

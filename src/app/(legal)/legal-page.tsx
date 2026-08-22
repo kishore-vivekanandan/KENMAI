@@ -22,7 +22,7 @@ export function LegalPage({
           href="/"
           className="text-sm text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
         >
-          ← KENMAI
+          ← Kaenmai
         </Link>
         <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
         <p className="text-sm text-zinc-500">Last updated: {lastUpdated}</p>

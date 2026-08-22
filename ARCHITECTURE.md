@@ -1,6 +1,6 @@
 # Architecture
 
-This document captures the V1 data model and feature plan for KENMAI. It is a
+This document captures the V1 data model and feature plan for Kaenmai. It is a
 living design doc, not a spec — expect it to change as the product is validated.
 
 ## Guiding principles
@@ -16,7 +16,7 @@ living design doc, not a spec — expect it to change as the product is validate
 
 ## The core insight, modeled
 
-A generic network stores a symmetric `friendship(user_a, user_b)` edge. KENMAI
+A generic network stores a symmetric `friendship(user_a, user_b)` edge. Kaenmai
 instead stores each user's affiliations, then *derives* potential connections
 from overlaps:
 
@@ -89,7 +89,7 @@ moderation, AI-powered search, an AI community assistant, video, live streaming.
 Beyond "posts and likes," the defensible product is a **knowledge graph** over
 who people are, what they know, what they want to learn, and who they should
 meet — feeding a **matching engine** for mentors, jobs, and co-founders. This
-is where KENMAI diverges from being "another social network." It is a north
+is where Kaenmai diverges from being "another social network." It is a north
 star, not V1 scope.
 
 ## Deployment (V1)

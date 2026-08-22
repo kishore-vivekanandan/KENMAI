@@ -45,7 +45,7 @@ export function ProfileForm({
         <input
           name="headline"
           defaultValue={headline ?? ""}
-          placeholder="e.g. Building KENMAI · ex-SAP"
+          placeholder="e.g. Building Kaenmai · ex-SAP"
           className={inputClass}
         />
       </label>

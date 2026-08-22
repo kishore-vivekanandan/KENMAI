@@ -3,9 +3,17 @@ export default function Home() {
     <>
       <main className="flex flex-1 flex-col items-center justify-center gap-8 bg-zinc-50 px-6 py-24 text-center font-sans dark:bg-black">
         <div className="flex flex-col items-center gap-4">
-          <h1 className="text-5xl font-semibold tracking-tight text-black sm:text-6xl dark:text-zinc-50">
-            KENMAI
-          </h1>
+          <div className="flex flex-col items-center gap-1">
+            <h1 className="text-5xl font-semibold tracking-tight text-black sm:text-6xl dark:text-zinc-50">
+              Kaenmai
+            </h1>
+            <span
+              lang="ta"
+              className="text-xl text-zinc-500 dark:text-zinc-400"
+            >
+              கேண்மை
+            </span>
+          </div>
           <p className="max-w-xl text-lg text-zinc-600 dark:text-zinc-400">
             Where past connections become future possibilities.
           </p>

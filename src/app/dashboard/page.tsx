@@ -43,7 +43,7 @@ export default async function DashboardPage() {
 
       <div className="flex flex-col gap-1">
         <h1 className="text-2xl font-semibold tracking-tight">
-          People from your KENMAI
+          People from your Kaenmai
         </h1>
         <p className="text-zinc-600 dark:text-zinc-400">
           People you share a past with — a company, a university, a community.
@@ -68,7 +68,7 @@ function EmptyState() {
     <div className="flex flex-col items-center gap-4 rounded-xl border border-dashed border-black/[.12] px-6 py-12 text-center dark:border-white/[.16]">
       <p className="max-w-sm text-zinc-600 dark:text-zinc-400">
         No shared connections yet. Add the companies, universities, and
-        communities you&rsquo;ve been part of — that&rsquo;s how KENMAI finds
+        communities you&rsquo;ve been part of — that&rsquo;s how Kaenmai finds
         people you share a past with.
       </p>
       <Link

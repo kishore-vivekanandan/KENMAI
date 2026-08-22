@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "KENMAI — Where past connections become future possibilities",
+  title: "Kaenmai — Where past connections become future possibilities",
   description:
     "Reconnect with people from your former companies, universities, teams, " +
     "and communities to exchange knowledge, mentorship, and opportunities.",

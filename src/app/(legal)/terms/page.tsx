@@ -2,25 +2,25 @@ import type { Metadata } from "next";
 import { LegalPage } from "../legal-page";
 
 export const metadata: Metadata = {
-  title: "Terms of Service — KENMAI",
-  description: "The terms governing your use of KENMAI.",
+  title: "Terms of Service — Kaenmai",
+  description: "The terms governing your use of Kaenmai.",
 };
 
 export default function TermsPage() {
   return (
     <LegalPage title="Terms of Service" lastUpdated="21 August 2026">
       <p>
-        These terms govern your use of KENMAI. By signing in and using the
-        service, you agree to them. KENMAI is an early-stage product offered
+        These terms govern your use of Kaenmai. By signing in and using the
+        service, you agree to them. Kaenmai is an early-stage product offered
         as-is while we develop and validate it.
       </p>
 
-      <h2>Using KENMAI</h2>
+      <h2>Using Kaenmai</h2>
       <p>
         You must sign in with a valid Google account and provide accurate
         information about yourself and your affiliations. You are responsible
         for the content you post and for keeping your account secure. Do not
-        use KENMAI to harass others, impersonate people, or post unlawful
+        use Kaenmai to harass others, impersonate people, or post unlawful
         content.
       </p>
 

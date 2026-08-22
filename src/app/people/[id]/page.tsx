@@ -43,7 +43,7 @@ export default async function PersonPage({
         href="/dashboard"
         className="text-sm text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
       >
-        ← People from your KENMAI
+        ← People from your Kaenmai
       </Link>
 
       <section className="flex items-center gap-4">

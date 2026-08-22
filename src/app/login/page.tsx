@@ -34,7 +34,7 @@ export default function LoginPage() {
     <main className="flex flex-1 flex-col items-center justify-center gap-8 bg-zinc-50 px-6 py-24 text-center font-sans dark:bg-black">
       <div className="flex flex-col items-center gap-2">
         <h1 className="text-3xl font-semibold tracking-tight text-black dark:text-zinc-50">
-          Welcome to KENMAI
+          Welcome to Kaenmai <span lang="ta" className="text-zinc-500 dark:text-zinc-400">கேண்மை</span>
         </h1>
         <p className="max-w-sm text-zinc-600 dark:text-zinc-400">
           Sign in to reconnect with people from your past.

@@ -1,10 +1,10 @@
-# KENMAI
+# Kaenmai
 
 **Where past connections become future possibilities.**
 
 🔗 Live: **https://joinkenmai.vercel.app**
 
-KENMAI (Tamil: கேண்மை — *enduring fellowship / a lasting bond*) is a platform
+Kaenmai (Tamil: கேண்மை — *enduring fellowship / a lasting bond*) is a platform
 for people who share a **past affiliation** — ex-companies (SAP, Google, ISRO),
 ex-universities (IIT), ex-teams, ex-communities — to reconnect and exchange
 knowledge, mentorship, opportunities, and relationships.
@@ -15,10 +15,10 @@ alumni network (which restricts to universities). The distinctive insight:
 > A shared past becomes the starting point for a new relationship.
 
 You may have left the institution, but the relationship you formed there still
-matters. KENMAI turns a former affiliation into the seed of a continuing bond:
+matters. Kaenmai turns a former affiliation into the seed of a continuing bond:
 
 ```
-Past affiliation → Shared experience → KENMAI → New relationships → Mentorship / ideas / opportunities
+Past affiliation → Shared experience → Kaenmai → New relationships → Mentorship / ideas / opportunities
 ```
 
 ---
@@ -58,7 +58,7 @@ multi-region on day one — build a modular monolith first.
 - **Supabase Free** pauses a project after ~1 week of inactivity. Fine for
   active MVP development; not for a live product with real users.
 - **Vercel Hobby** is for personal / non-commercial use per its terms. Reassess
-  the hosting plan before operating KENMAI as a commercial startup.
+  the hosting plan before operating Kaenmai as a commercial startup.
 
 ---
 
