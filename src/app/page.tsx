@@ -7,7 +7,7 @@ export default function Home() {
         <div style={{ position: "relative", zIndex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: "2.5rem" }}>
 
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "1.1rem" }}>
-            <Image src="/logo.png" alt="Kaenmai" width={120} height={120} style={{ filter: "brightness(0) invert(1) sepia(1) saturate(3) hue-rotate(140deg)", opacity: 0.92 }} />
+            <Image src="/logo-white.png" alt="Kaenmai" width={200} height={200} />
             <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "0.25rem" }}>
               <h1 style={{
                 fontFamily: "'DM Sans', sans-serif",

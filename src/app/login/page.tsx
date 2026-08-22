@@ -36,7 +36,7 @@ export default function LoginPage() {
       <div className="k-login-card">
         {/* Logo */}
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "0.75rem" }}>
-          <Image src="/logo.png" alt="Kaenmai" width={52} height={52} style={{ filter: "brightness(0) invert(1) sepia(1) saturate(3) hue-rotate(140deg)", opacity: 0.92 }} />
+          <Image src="/logo-white.png" alt="Kaenmai" width={60} height={60} />
           <div style={{ textAlign: "center" }}>
             <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: "1.4rem", fontWeight: 700, color: "#fff", letterSpacing: "-0.02em", margin: 0 }}>
               Kaenmai

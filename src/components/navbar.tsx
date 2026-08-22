@@ -66,7 +66,7 @@ export async function Navbar({ active }: NavbarProps) {
       <div className="k-navbar-inner">
         {/* Logo */}
         <Link href="/dashboard" className="k-logo">
-          <Image src="/logo.png" alt="Kaenmai" width={32} height={32} style={{ flexShrink: 0 }} />
+          <Image src="/logo-white.png" alt="Kaenmai" width={60} height={60} style={{ flexShrink: 0 }} />
           <span>
             <span className="k-logo-text">Kaenmai</span>
             <span className="k-logo-ta" lang="ta">கேண்மை</span>

@@ -18,7 +18,7 @@ export default function AboutPage() {
         justifyContent: "space-between",
       }}>
         <Link href="/" style={{ display: "flex", alignItems: "center", gap: "0.55rem", textDecoration: "none" }}>
-          <Image src="/logo.png" alt="" width={28} height={28} style={{ filter: "brightness(0) invert(1) sepia(1) saturate(3) hue-rotate(140deg)", opacity: 0.92 }} />
+          <Image src="/logo-white.png" alt="" width={50} height={50} />
           <span style={{ fontFamily: "'DM Sans', sans-serif", fontWeight: 700, color: "#fff", fontSize: "1.05rem", letterSpacing: "-0.02em" }}>
             Kaenmai
           </span>
