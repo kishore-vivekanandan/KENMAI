@@ -16,11 +16,7 @@ export default function LoginPage() {
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
-        // Explicit absolute URL so Google's redirect goes to our Next.js handler
-        // (kaenmai.vercel.app) rather than the default Supabase callback URL.
-        // This makes the Google consent screen show "kaenmai.vercel.app" instead
-        // of the Supabase project URL.
-        redirectTo: "https://kaenmai.vercel.app/auth/callback",
+        redirectTo: `${window.location.origin}/auth/callback`,
       },
     });
 
