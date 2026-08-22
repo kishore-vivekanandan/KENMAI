@@ -42,7 +42,7 @@ export default function LoginPage() {
               Kaenmai
             </p>
             <p style={{ fontSize: "0.82rem", color: "rgba(255,255,255,0.42)", margin: "0.25rem 0 0" }}>
-              Sign in to reconnect with people from your past
+              Sign in to connect with people from your affiliations
             </p>
           </div>
         </div>
