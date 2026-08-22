@@ -19,14 +19,13 @@ export function DeletePostButton({ postId }: { postId: string }) {
             if (result.error) setError(result.error);
           });
         }}
-        className="text-xs text-zinc-400 hover:text-red-600 disabled:opacity-50 dark:hover:text-red-400"
+        className="k-btn-ghost"
+        style={{ color: "var(--text-muted)", fontSize: "0.75rem" }}
       >
-        {isPending ? "Deleting…" : "Delete"}
+        {isPending ? "…" : "Delete"}
       </button>
       {error && (
-        <span role="alert" className="text-xs text-red-600 dark:text-red-400">
-          {error}
-        </span>
+        <span role="alert" style={{ fontSize: "0.72rem", color: "#dc2626" }}>{error}</span>
       )}
     </>
   );

@@ -25,7 +25,7 @@ export function ReactionBar({
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.4rem" }}>
       {REACTION_KINDS.map((r) => {
         const active = myReaction === r.kind;
         return (
@@ -36,11 +36,7 @@ export function ReactionBar({
             onClick={() => toggle(r.kind)}
             aria-pressed={active}
             title={r.label}
-            className={`flex items-center gap-1 rounded-full border px-3 py-1 text-sm transition-colors disabled:opacity-50 ${
-              active
-                ? "border-transparent bg-foreground text-background"
-                : "border-black/[.12] hover:bg-black/[.04] dark:border-white/[.16] dark:hover:bg-white/[.08]"
-            }`}
+            className={`k-reaction${active ? " active" : ""}`}
           >
             <span aria-hidden>{r.emoji}</span>
             <span>{r.label}</span>
@@ -48,12 +44,12 @@ export function ReactionBar({
         );
       })}
       {reactionCount > 0 && (
-        <span className="text-sm text-zinc-500">{reactionCount}</span>
+        <span style={{ fontSize: "0.8rem", color: "var(--text-muted)", marginLeft: "0.15rem" }}>
+          {reactionCount}
+        </span>
       )}
       {error && (
-        <span role="alert" className="text-sm text-red-600 dark:text-red-400">
-          {error}
-        </span>
+        <span role="alert" style={{ fontSize: "0.78rem", color: "#dc2626" }}>{error}</span>
       )}
     </div>
   );

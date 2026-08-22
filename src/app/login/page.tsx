@@ -31,31 +31,56 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="flex flex-1 flex-col items-center justify-center gap-8 bg-zinc-50 px-6 py-24 text-center font-sans dark:bg-black">
-      <div className="flex flex-col items-center gap-2">
-        <h1 className="text-3xl font-semibold tracking-tight text-black dark:text-zinc-50">
-          Welcome to Kaenmai <span lang="ta" className="text-zinc-500 dark:text-zinc-400">கேண்மை</span>
-        </h1>
-        <p className="max-w-sm text-zinc-600 dark:text-zinc-400">
-          Sign in to reconnect with people from your past.
+    <div className="k-login">
+      <div className="k-login-card">
+        {/* Logo */}
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "0.75rem" }}>
+          <svg width="40" height="40" viewBox="0 0 28 28" fill="none" aria-hidden>
+            <circle cx="10" cy="14" r="8" fill="none" stroke="#14B8A8" strokeWidth="2" opacity="0.9"/>
+            <circle cx="18" cy="14" r="8" fill="none" stroke="#14B8A8" strokeWidth="2" opacity="0.55"/>
+            <ellipse cx="14" cy="14" rx="3.2" ry="6.5" fill="#14B8A8" opacity="0.22"/>
+          </svg>
+          <div style={{ textAlign: "center" }}>
+            <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: "1.4rem", fontWeight: 700, color: "#fff", letterSpacing: "-0.02em", margin: 0 }}>
+              Kaenmai
+            </p>
+            <p style={{ fontSize: "0.82rem", color: "rgba(255,255,255,0.42)", margin: "0.25rem 0 0" }}>
+              Sign in to reconnect with people from your past
+            </p>
+          </div>
+        </div>
+
+        {/* Google button */}
+        <button
+          onClick={signInWithGoogle}
+          disabled={isRedirecting}
+          style={{
+            display: "flex", alignItems: "center", justifyContent: "center",
+            gap: "0.75rem", width: "100%", height: "48px",
+            borderRadius: "999px", background: "#fff", color: "#1a1a1a",
+            fontWeight: 600, fontSize: "0.9rem", border: "none", cursor: "pointer",
+            transition: "opacity 0.15s", fontFamily: "inherit",
+            opacity: isRedirecting ? 0.6 : 1,
+          }}
+        >
+          <GoogleMark />
+          {isRedirecting ? "Redirecting…" : "Continue with Google"}
+        </button>
+
+        {error && (
+          <p role="alert" style={{ fontSize: "0.82rem", color: "#fca5a5", textAlign: "center", margin: 0 }}>
+            {error}
+          </p>
+        )}
+
+        <p style={{ fontSize: "0.72rem", color: "rgba(255,255,255,0.28)", textAlign: "center", margin: 0 }}>
+          By continuing you agree to our{" "}
+          <a href="/terms" style={{ color: "rgba(255,255,255,0.45)", textDecoration: "underline" }}>Terms</a>
+          {" "}and{" "}
+          <a href="/privacy" style={{ color: "rgba(255,255,255,0.45)", textDecoration: "underline" }}>Privacy</a>
         </p>
       </div>
-
-      <button
-        onClick={signInWithGoogle}
-        disabled={isRedirecting}
-        className="flex h-12 items-center justify-center gap-3 rounded-full border border-solid border-black/[.08] bg-white px-6 font-medium text-black transition-colors hover:bg-black/[.04] disabled:opacity-60 dark:border-white/[.145] dark:bg-transparent dark:text-zinc-50 dark:hover:bg-[#1a1a1a]"
-      >
-        <GoogleMark />
-        {isRedirecting ? "Redirecting…" : "Continue with Google"}
-      </button>
-
-      {error && (
-        <p role="alert" className="max-w-sm text-sm text-red-600 dark:text-red-400">
-          {error}
-        </p>
-      )}
-    </main>
+    </div>
   );
 }
 

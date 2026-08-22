@@ -6,11 +6,7 @@ import { createPost, type ActionResult } from "./actions";
 const initialState: ActionResult | undefined = undefined;
 
 export function PostComposer() {
-  const [state, formAction, isPending] = useActionState(
-    createPost,
-    initialState,
-  );
-  // Remount the textarea after a successful post to clear it.
+  const [state, formAction, isPending] = useActionState(createPost, initialState);
   const [clearKey, setClearKey] = useState(0);
   useEffect(() => {
     if (state?.error === null) {
@@ -22,7 +18,8 @@ export function PostComposer() {
   return (
     <form
       action={formAction}
-      className="flex flex-col gap-3 rounded-xl border border-black/[.08] p-4 dark:border-white/[.12]"
+      className="k-card"
+      style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}
     >
       <textarea
         key={clearKey}
@@ -30,18 +27,20 @@ export function PostComposer() {
         rows={3}
         maxLength={3000}
         placeholder="Share something with your Kaenmai…"
-        className="w-full resize-none rounded-lg border border-black/[.12] bg-white px-3 py-2 text-sm outline-none focus:border-black/40 dark:border-white/[.16] dark:bg-transparent dark:focus:border-white/40"
+        className="k-input"
+        style={{ resize: "none" }}
       />
-      <div className="flex items-center gap-3 self-end">
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: "0.75rem" }}>
         {state?.error && (
-          <span role="alert" className="text-sm text-red-600 dark:text-red-400">
+          <span role="alert" style={{ fontSize: "0.82rem", color: "#dc2626" }}>
             {state.error}
           </span>
         )}
         <button
           type="submit"
           disabled={isPending}
-          className="flex h-10 items-center rounded-full bg-foreground px-5 text-sm font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-60"
+          className="k-btn-primary"
+          style={{ height: "38px", fontSize: "0.85rem" }}
         >
           {isPending ? "Posting…" : "Post"}
         </button>

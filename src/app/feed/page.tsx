@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { signOut } from "@/app/auth/actions";
 import { getFeed } from "@/features/posts/queries";
 import { PostComposer } from "@/features/posts/post-composer";
 import { PostCard } from "@/features/posts/post-card";
+import { Navbar } from "@/components/navbar";
 
 export default async function FeedPage() {
   const supabase = await createClient();
@@ -16,62 +16,32 @@ export default async function FeedPage() {
   const posts = await getFeed();
 
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-6 py-12 font-sans">
-      <header className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <Link
-            href="/dashboard"
-            className="text-sm text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
-          >
-            People
-          </Link>
-          <Link
-            href="/connections"
-            className="text-sm text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
-          >
-            Connections
-          </Link>
-          <Link
-            href="/profile"
-            className="text-sm text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
-          >
-            Profile
-          </Link>
-        </div>
-        <form action={signOut}>
-          <button
-            type="submit"
-            className="text-sm text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
-          >
-            Sign out
-          </button>
-        </form>
-      </header>
+    <>
+      <Navbar active="feed" />
+      <div className="k-page">
+        <h1 className="k-page-title" style={{ marginBottom: "1.5rem" }}>Your feed</h1>
 
-      <h1 className="text-2xl font-semibold tracking-tight">Your feed</h1>
+        <PostComposer />
 
-      <PostComposer />
-
-      {posts.length === 0 ? (
-        <div className="flex flex-col items-center gap-4 rounded-xl border border-dashed border-black/[.12] px-6 py-12 text-center dark:border-white/[.16]">
-          <p className="max-w-sm text-zinc-600 dark:text-zinc-400">
-            Your feed is quiet. Follow or connect with people you share an affiliation
-            with, and their posts will show up here.
-          </p>
-          <Link
-            href="/dashboard"
-            className="flex h-10 items-center rounded-full bg-foreground px-5 text-sm font-medium text-background transition-opacity hover:opacity-90"
-          >
-            Find people →
-          </Link>
-        </div>
-      ) : (
-        <div className="flex flex-col gap-4">
-          {posts.map((post) => (
-            <PostCard key={post.id} post={post} currentUserId={user.id} />
-          ))}
-        </div>
-      )}
-    </main>
+        {posts.length === 0 ? (
+          <div className="k-empty" style={{ marginTop: "1.5rem" }}>
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--teal)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/>
+            </svg>
+            <p>
+              Your feed is quiet. Follow or connect with people you share an affiliation
+              with, and their posts will show up here.
+            </p>
+            <Link href="/dashboard" className="k-btn-primary">Find people →</Link>
+          </div>
+        ) : (
+          <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem", marginTop: "1.25rem" }}>
+            {posts.map((post) => (
+              <PostCard key={post.id} post={post} currentUserId={user.id} />
+            ))}
+          </div>
+        )}
+      </div>
+    </>
   );
 }

@@ -9,7 +9,8 @@ export function PersonCard({ person }: { person: SharedPerson }) {
   return (
     <Link
       href={`/people/${person.profile_id}`}
-      className="flex items-start gap-4 rounded-xl border border-black/[.08] p-4 transition-colors hover:bg-black/[.02] dark:border-white/[.12] dark:hover:bg-white/[.04]"
+      className="k-card k-card-link"
+      style={{ display: "flex", alignItems: "flex-start", gap: "0.85rem", textDecoration: "none" }}
     >
       {person.avatar_url ? (
         <Image
@@ -17,29 +18,34 @@ export function PersonCard({ person }: { person: SharedPerson }) {
           alt=""
           width={48}
           height={48}
-          className="rounded-full"
+          style={{ borderRadius: "999px", flexShrink: 0 }}
         />
       ) : (
-        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-black/[.06] text-lg font-medium dark:bg-white/[.10]">
+        <div className="k-avatar-fallback" style={{ width: 48, height: 48, fontSize: "1.1rem", flexShrink: 0 }}>
           {name.charAt(0).toUpperCase()}
         </div>
       )}
 
-      <div className="flex flex-1 flex-col gap-2">
-        <div className="flex flex-col">
-          <span className="font-semibold">{name}</span>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ marginBottom: "0.4rem" }}>
+          <span style={{ fontWeight: 600, color: "var(--text-primary)", fontSize: "0.95rem" }}>{name}</span>
           {person.headline && (
-            <span className="text-sm text-zinc-500 dark:text-zinc-400">
+            <p style={{ fontSize: "0.82rem", color: "var(--text-secondary)", margin: "0.1rem 0 0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
               {person.headline}
-            </span>
+            </p>
           )}
         </div>
-        <div className="flex flex-wrap gap-1.5">
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem" }}>
           {person.shared_org_names.map((orgName) => (
             <OrgChip key={orgName} name={orgName} />
           ))}
         </div>
       </div>
+
+      {/* Arrow hint */}
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, marginTop: "0.2rem" }} aria-hidden>
+        <path d="M9 18l6-6-6-6"/>
+      </svg>
     </Link>
   );
 }

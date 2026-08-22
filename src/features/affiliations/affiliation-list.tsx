@@ -15,7 +15,6 @@ const KIND_ICON: Record<OrganizationKind, string> = {
   sport: "🏅",
 };
 
-/** Formats a start/end date pair as "2017 – 2021" or "2019 – Present". */
 function formatRange(startedOn: string | null, endedOn: string | null): string {
   const year = (d: string | null) => (d ? d.slice(0, 4) : null);
   const start = year(startedOn);
@@ -32,16 +31,20 @@ export function AffiliationList({
 }) {
   if (affiliations.length === 0) {
     return (
-      <p className="text-sm text-zinc-500 dark:text-zinc-400">
+      <p style={{ fontSize: "0.875rem", color: "var(--text-muted)" }}>
         No affiliations yet. Add your first below.
       </p>
     );
   }
 
   return (
-    <ul className="flex flex-col divide-y divide-black/[.06] dark:divide-white/[.08]">
-      {affiliations.map((a) => (
-        <AffiliationRow key={a.id} affiliation={a} />
+    <ul style={{ display: "flex", flexDirection: "column", listStyle: "none", padding: 0, margin: 0 }}>
+      {affiliations.map((a, i) => (
+        <AffiliationRow
+          key={a.id}
+          affiliation={a}
+          isLast={i === affiliations.length - 1}
+        />
       ))}
     </ul>
   );
@@ -49,14 +52,18 @@ export function AffiliationList({
 
 function AffiliationRow({
   affiliation,
+  isLast,
 }: {
   affiliation: AffiliationWithOrganization;
+  isLast: boolean;
 }) {
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
   const org = affiliation.organizations;
   const icon = org ? KIND_ICON[org.kind] : "•";
+  const range = formatRange(affiliation.started_on, affiliation.ended_on);
+  const isCurrent = affiliation.ended_on === null;
 
   function handleRemove() {
     setError(null);
@@ -67,28 +74,38 @@ function AffiliationRow({
   }
 
   return (
-    <li className="flex items-center gap-3 py-3">
-      <span aria-hidden className="text-lg">
-        {icon}
-      </span>
-      <div className="flex flex-1 flex-col">
-        <span className="font-medium">{org?.name ?? "Unknown organization"}</span>
-        <span className="text-sm text-zinc-500 dark:text-zinc-400">
-          {[affiliation.role, formatRange(affiliation.started_on, affiliation.ended_on)]
-            .filter(Boolean)
-            .join(" · ")}
+    <li style={{
+      display: "flex", alignItems: "center", gap: "0.75rem",
+      padding: "0.85rem 0",
+      borderBottom: isLast ? "none" : "1px solid var(--card-border)",
+    }}>
+      <span style={{ fontSize: "1.2rem", flexShrink: 0 }} aria-hidden>{icon}</span>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <span style={{ fontWeight: 600, color: "var(--text-primary)", fontSize: "0.9rem" }}>
+          {org?.name ?? "Unknown organization"}
         </span>
+        <p style={{ fontSize: "0.78rem", color: "var(--text-secondary)", margin: "0.1rem 0 0" }}>
+          {[affiliation.role, range].filter(Boolean).join(" · ")}
+          {isCurrent && (
+            <span style={{
+              marginLeft: "0.4rem", padding: "0.1rem 0.45rem",
+              borderRadius: "999px", background: "var(--teal-dim)",
+              color: "var(--teal)", fontSize: "0.68rem", fontWeight: 600,
+            }}>
+              Current
+            </span>
+          )}
+        </p>
         {error && (
-          <span role="alert" className="text-sm text-red-600 dark:text-red-400">
-            {error}
-          </span>
+          <span role="alert" style={{ fontSize: "0.75rem", color: "#dc2626" }}>{error}</span>
         )}
       </div>
       <button
         onClick={handleRemove}
         disabled={isPending}
         aria-label={`Remove ${org?.name ?? "affiliation"}`}
-        className="rounded-full px-3 py-1 text-sm text-zinc-500 transition-colors hover:bg-black/[.05] hover:text-red-600 disabled:opacity-50 dark:hover:bg-white/[.08]"
+        className="k-btn-ghost"
+        style={{ flexShrink: 0 }}
       >
         {isPending ? "…" : "Remove"}
       </button>

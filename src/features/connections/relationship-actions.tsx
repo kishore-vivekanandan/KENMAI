@@ -11,11 +11,6 @@ import {
 } from "./actions";
 import type { Relationship } from "@/lib/types/connections";
 
-const btnPrimary =
-  "flex h-10 items-center justify-center rounded-full bg-foreground px-5 text-sm font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-60";
-const btnOutline =
-  "flex h-10 items-center justify-center rounded-full border border-solid border-black/[.12] px-5 text-sm font-medium transition-colors hover:bg-black/[.04] disabled:opacity-60 dark:border-white/[.16] dark:hover:bg-white/[.08]";
-
 export function RelationshipActions({
   targetId,
   targetName,
@@ -45,12 +40,12 @@ export function RelationshipActions({
   const { isFollowing, connection } = initial;
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-3">
+    <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.6rem" }}>
         {/* Follow toggle */}
         {isFollowing ? (
           <button
-            className={btnOutline}
+            className="k-btn-outline"
             disabled={isPending}
             onClick={() => run(() => unfollowUser(targetId))}
           >
@@ -58,13 +53,9 @@ export function RelationshipActions({
           </button>
         ) : (
           <button
-            className={btnOutline}
+            className="k-btn-outline"
             disabled={isPending || atFollowingLimit}
-            title={
-              atFollowingLimit
-                ? "You've reached your following limit. Unfollow someone to make room."
-                : undefined
-            }
+            title={atFollowingLimit ? "You've reached your following limit. Unfollow someone to make room." : undefined}
             onClick={() => run(() => followUser(targetId))}
           >
             Follow
@@ -74,13 +65,9 @@ export function RelationshipActions({
         {/* Connection states */}
         {!connection && !showNote && (
           <button
-            className={btnPrimary}
+            className="k-btn-primary"
             disabled={isPending || atConnectionLimit}
-            title={
-              atConnectionLimit
-                ? "You've reached your 150 connections. Disconnect someone to make room."
-                : undefined
-            }
+            title={atConnectionLimit ? "You've reached your 150 connections. Disconnect someone to make room." : undefined}
             onClick={() => setShowNote(true)}
           >
             Connect
@@ -89,11 +76,18 @@ export function RelationshipActions({
 
         {connection?.status === "accepted" && (
           <>
-            <span className="text-sm font-medium text-green-600 dark:text-green-400">
-              ✓ Connected
+            <span style={{
+              display: "inline-flex", alignItems: "center", gap: "0.3rem",
+              fontSize: "0.85rem", fontWeight: 600, color: "var(--teal)",
+              padding: "0 0.25rem",
+            }}>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <polyline points="20 6 9 17 4 12"/>
+              </svg>
+              Connected
             </span>
             <button
-              className={btnOutline}
+              className="k-btn-outline"
               disabled={isPending}
               onClick={() => run(() => disconnect(targetId))}
             >
@@ -102,68 +96,63 @@ export function RelationshipActions({
           </>
         )}
 
-        {connection?.status === "pending" &&
-          connection.direction === "outgoing" && (
-            <>
-              <span className="text-sm text-zinc-500">Request sent</span>
-              <button
-                className={btnOutline}
-                disabled={isPending}
-                onClick={() =>
-                  run(() => cancelConnectionRequest(connection.id, targetId))
-                }
-              >
-                Cancel
-              </button>
-            </>
-          )}
+        {connection?.status === "pending" && connection.direction === "outgoing" && (
+          <>
+            <span style={{ fontSize: "0.85rem", color: "var(--text-muted)", padding: "0 0.25rem" }}>
+              Request sent
+            </span>
+            <button
+              className="k-btn-outline"
+              disabled={isPending}
+              onClick={() => run(() => cancelConnectionRequest(connection.id, targetId))}
+            >
+              Cancel
+            </button>
+          </>
+        )}
 
-        {connection?.status === "pending" &&
-          connection.direction === "incoming" && (
-            <>
-              <button
-                className={btnPrimary}
-                disabled={isPending}
-                onClick={() =>
-                  run(() => respondToRequest(connection.id, "accepted"))
-                }
-              >
-                Accept
-              </button>
-              <button
-                className={btnOutline}
-                disabled={isPending}
-                onClick={() =>
-                  run(() => respondToRequest(connection.id, "declined"))
-                }
-              >
-                Decline
-              </button>
-            </>
-          )}
+        {connection?.status === "pending" && connection.direction === "incoming" && (
+          <>
+            <button
+              className="k-btn-primary"
+              disabled={isPending}
+              onClick={() => run(() => respondToRequest(connection.id, "accepted"))}
+            >
+              Accept
+            </button>
+            <button
+              className="k-btn-outline"
+              disabled={isPending}
+              onClick={() => run(() => respondToRequest(connection.id, "declined"))}
+            >
+              Decline
+            </button>
+          </>
+        )}
 
         {connection?.status === "declined" && (
-          <span className="text-sm text-zinc-500">Connection declined</span>
+          <span style={{ fontSize: "0.85rem", color: "var(--text-muted)" }}>Connection declined</span>
         )}
       </div>
 
       {/* Connect note composer */}
       {showNote && !connection && (
-        <div className="flex flex-col gap-2 rounded-xl border border-black/[.08] p-4 dark:border-white/[.12]">
-          <label className="text-sm font-medium">
+        <div className="k-card" style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
+          <label className="k-label" style={{ textTransform: "none", fontSize: "0.875rem" }}>
             Add a note to {targetName}
             <textarea
               value={note}
               onChange={(e) => setNote(e.target.value)}
               maxLength={280}
               rows={3}
-              placeholder="Hi — we both spent time at SAP. I'd love to connect."
-              className="mt-1 w-full rounded-lg border border-black/[.12] bg-white px-3 py-2 text-sm outline-none focus:border-black/40 dark:border-white/[.16] dark:bg-transparent dark:focus:border-white/40"
+              placeholder={`Hi — we both spent time at the same company. I'd love to connect.`}
+              className="k-input"
+              style={{ marginTop: "0.4rem", resize: "none" }}
             />
           </label>
-          <div className="flex items-center gap-3">
+          <div style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
             <button
-              className={btnPrimary}
+              className="k-btn-primary"
               disabled={isPending || atConnectionLimit}
               onClick={() =>
                 run(async () => {
@@ -176,7 +165,7 @@ export function RelationshipActions({
               {isPending ? "Sending…" : "Send request"}
             </button>
             <button
-              className="text-sm text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
+              className="k-btn-ghost"
               onClick={() => setShowNote(false)}
               disabled={isPending}
             >
@@ -187,9 +176,7 @@ export function RelationshipActions({
       )}
 
       {error && (
-        <span role="alert" className="text-sm text-red-600 dark:text-red-400">
-          {error}
-        </span>
+        <span role="alert" style={{ fontSize: "0.82rem", color: "#dc2626" }}>{error}</span>
       )}
     </div>
   );

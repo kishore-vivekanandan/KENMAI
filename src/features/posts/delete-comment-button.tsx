@@ -21,7 +21,8 @@ export function DeleteCommentButton({
           await deleteComment(commentId, postId);
         })
       }
-      className="text-xs text-zinc-400 hover:text-red-600 disabled:opacity-50 dark:hover:text-red-400"
+      className="k-btn-ghost"
+      style={{ fontSize: "0.72rem", padding: "0.15rem 0.45rem" }}
     >
       {isPending ? "…" : "Delete"}
     </button>

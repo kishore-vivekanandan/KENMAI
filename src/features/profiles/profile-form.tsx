@@ -10,82 +10,76 @@ type ProfileFormProps = {
   bio: string | null;
 };
 
-// `undefined` distinguishes "not yet submitted" from a submit that returned
-// no error, so the "Saved" note only appears after an actual save.
 const initialState: ActionResult | undefined = undefined;
 
-const inputClass =
-  "rounded-lg border border-black/[.12] bg-white px-3 py-2 text-sm text-black outline-none focus:border-black/40 dark:border-white/[.16] dark:bg-transparent dark:text-zinc-100 dark:focus:border-white/40";
-
-export function ProfileForm({
-  displayName,
-  headline,
-  location,
-  bio,
-}: ProfileFormProps) {
-  const [state, formAction, isPending] = useActionState(
-    updateProfile,
-    initialState,
-  );
+export function ProfileForm({ displayName, headline, location, bio }: ProfileFormProps) {
+  const [state, formAction, isPending] = useActionState(updateProfile, initialState);
 
   return (
-    <form action={formAction} className="flex flex-col gap-4">
-      <label className="flex flex-col gap-1 text-sm font-medium">
-        Name
-        <input
-          name="display_name"
-          defaultValue={displayName ?? ""}
-          placeholder="Your name"
-          className={inputClass}
-        />
-      </label>
+    <form action={formAction} style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+      <div style={{ display: "grid", gap: "1rem", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))" }}>
+        <label className="k-label">
+          Name
+          <input
+            name="display_name"
+            defaultValue={displayName ?? ""}
+            placeholder="Your name"
+            className="k-input"
+            style={{ marginTop: "0.35rem", textTransform: "none", letterSpacing: "normal", fontWeight: 400 }}
+          />
+        </label>
 
-      <label className="flex flex-col gap-1 text-sm font-medium">
+        <label className="k-label">
+          Location
+          <input
+            name="location"
+            defaultValue={location ?? ""}
+            placeholder="e.g. Frankfurt, Germany"
+            className="k-input"
+            style={{ marginTop: "0.35rem", textTransform: "none", letterSpacing: "normal", fontWeight: 400 }}
+          />
+        </label>
+      </div>
+
+      <label className="k-label">
         Headline
         <input
           name="headline"
           defaultValue={headline ?? ""}
           placeholder="e.g. Building Kaenmai · ex-SAP"
-          className={inputClass}
+          className="k-input"
+          style={{ marginTop: "0.35rem", textTransform: "none", letterSpacing: "normal", fontWeight: 400 }}
         />
       </label>
 
-      <label className="flex flex-col gap-1 text-sm font-medium">
-        Location
-        <input
-          name="location"
-          defaultValue={location ?? ""}
-          placeholder="e.g. Frankfurt, Germany"
-          className={inputClass}
-        />
-      </label>
-
-      <label className="flex flex-col gap-1 text-sm font-medium">
+      <label className="k-label">
         Bio
         <textarea
           name="bio"
           defaultValue={bio ?? ""}
           placeholder="A sentence about you."
           rows={3}
-          className={inputClass}
+          className="k-input"
+          style={{ marginTop: "0.35rem", resize: "none", textTransform: "none", letterSpacing: "normal", fontWeight: 400 }}
         />
       </label>
 
-      <div className="flex items-center gap-3">
+      <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
         <button
           type="submit"
           disabled={isPending}
-          className="flex h-10 items-center justify-center rounded-full bg-foreground px-5 text-sm font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-60"
+          className="k-btn-primary"
+          style={{ height: "38px", fontSize: "0.85rem" }}
         >
           {isPending ? "Saving…" : "Save profile"}
         </button>
         {state?.error === null && !isPending && (
-          <span className="text-sm text-green-600 dark:text-green-400">
-            Saved
+          <span style={{ fontSize: "0.82rem", color: "var(--teal)", fontWeight: 500 }}>
+            ✓ Saved
           </span>
         )}
         {state?.error && (
-          <span role="alert" className="text-sm text-red-600 dark:text-red-400">
+          <span role="alert" style={{ fontSize: "0.82rem", color: "#dc2626" }}>
             {state.error}
           </span>
         )}

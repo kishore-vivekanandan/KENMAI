@@ -19,26 +19,26 @@ export function CommentComposer({ postId }: { postId: string }) {
   }
 
   return (
-    <div className="flex flex-col gap-2">
+    <div style={{ display: "flex", flexDirection: "column", gap: "0.6rem" }}>
       <textarea
         value={body}
         onChange={(e) => setBody(e.target.value)}
         rows={2}
         maxLength={2000}
         placeholder="Add a comment…"
-        className="w-full resize-none rounded-lg border border-black/[.12] bg-white px-3 py-2 text-sm outline-none focus:border-black/40 dark:border-white/[.16] dark:bg-transparent dark:focus:border-white/40"
+        className="k-input"
+        style={{ resize: "none" }}
       />
-      <div className="flex items-center gap-3 self-end">
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: "0.6rem" }}>
         {error && (
-          <span role="alert" className="text-sm text-red-600 dark:text-red-400">
-            {error}
-          </span>
+          <span role="alert" style={{ fontSize: "0.78rem", color: "#dc2626" }}>{error}</span>
         )}
         <button
           type="button"
           onClick={submit}
           disabled={isPending || !body.trim()}
-          className="flex h-9 items-center rounded-full bg-foreground px-4 text-sm font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-50"
+          className="k-btn-primary"
+          style={{ height: "36px", fontSize: "0.82rem" }}
         >
           {isPending ? "Posting…" : "Comment"}
         </button>

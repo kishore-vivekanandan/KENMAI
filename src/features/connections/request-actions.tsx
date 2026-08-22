@@ -3,7 +3,6 @@
 import { useState, useTransition } from "react";
 import { respondToRequest } from "./actions";
 
-/** Accept/Decline buttons for one incoming request. */
 export function RequestActions({ requestId }: { requestId: string }) {
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -17,25 +16,25 @@ export function RequestActions({ requestId }: { requestId: string }) {
   }
 
   return (
-    <div className="flex items-center gap-2">
+    <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
       <button
         disabled={isPending}
         onClick={() => respond("accepted")}
-        className="flex h-9 items-center rounded-full bg-foreground px-4 text-sm font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-60"
+        className="k-btn-primary"
+        style={{ height: "36px", fontSize: "0.82rem" }}
       >
         Accept
       </button>
       <button
         disabled={isPending}
         onClick={() => respond("declined")}
-        className="flex h-9 items-center rounded-full border border-black/[.12] px-4 text-sm font-medium transition-colors hover:bg-black/[.04] disabled:opacity-60 dark:border-white/[.16] dark:hover:bg-white/[.08]"
+        className="k-btn-outline"
+        style={{ height: "36px", fontSize: "0.82rem" }}
       >
         Decline
       </button>
       {error && (
-        <span role="alert" className="text-sm text-red-600 dark:text-red-400">
-          {error}
-        </span>
+        <span role="alert" style={{ fontSize: "0.78rem", color: "#dc2626" }}>{error}</span>
       )}
     </div>
   );

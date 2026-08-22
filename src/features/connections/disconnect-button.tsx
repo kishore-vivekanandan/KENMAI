@@ -3,13 +3,12 @@
 import { useState, useTransition } from "react";
 import { disconnect } from "./actions";
 
-/** Removes an accepted connection. Used in the connections list. */
 export function DisconnectButton({ otherId }: { otherId: string }) {
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
   return (
-    <span className="flex items-center gap-2">
+    <span style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
       <button
         type="button"
         disabled={isPending}
@@ -20,14 +19,28 @@ export function DisconnectButton({ otherId }: { otherId: string }) {
             if (result.error) setError(result.error);
           });
         }}
-        className="rounded-full border border-black/[.12] px-3 py-1 text-sm text-zinc-500 transition-colors hover:bg-black/[.04] hover:text-red-600 disabled:opacity-50 dark:border-white/[.16] dark:hover:bg-white/[.08]"
+        style={{
+          padding: "0.3rem 0.8rem", borderRadius: "999px",
+          border: "1.5px solid rgba(0,0,0,0.10)", background: "transparent",
+          fontSize: "0.78rem", fontWeight: 500, color: "var(--text-muted)",
+          cursor: "pointer", transition: "all 0.15s", fontFamily: "inherit",
+          opacity: isPending ? 0.5 : 1,
+        }}
+        onMouseOver={(e) => {
+          (e.currentTarget as HTMLButtonElement).style.borderColor = "#e11d48";
+          (e.currentTarget as HTMLButtonElement).style.color = "#e11d48";
+          (e.currentTarget as HTMLButtonElement).style.background = "rgba(225,29,72,0.06)";
+        }}
+        onMouseOut={(e) => {
+          (e.currentTarget as HTMLButtonElement).style.borderColor = "rgba(0,0,0,0.10)";
+          (e.currentTarget as HTMLButtonElement).style.color = "var(--text-muted)";
+          (e.currentTarget as HTMLButtonElement).style.background = "transparent";
+        }}
       >
         {isPending ? "…" : "Disconnect"}
       </button>
       {error && (
-        <span role="alert" className="text-xs text-red-600 dark:text-red-400">
-          {error}
-        </span>
+        <span role="alert" style={{ fontSize: "0.75rem", color: "#dc2626" }}>{error}</span>
       )}
     </span>
   );

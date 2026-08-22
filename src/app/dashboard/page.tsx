@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { signOut } from "@/app/auth/actions";
 import { getPeopleWithSharedPast } from "@/features/discovery/queries";
 import { getNetworkCounts } from "@/features/connections/queries";
 import { PersonCard } from "@/features/discovery/person-card";
 import { NetworkCounters } from "@/features/connections/network-counters";
+import { Navbar } from "@/components/navbar";
 
 export default async function DashboardPage() {
   const supabase = await createClient();
@@ -20,77 +20,49 @@ export default async function DashboardPage() {
   ]);
 
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-8 px-6 py-12 font-sans">
-      <header className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <Link
-            href="/feed"
-            className="text-sm text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
-          >
-            Feed
-          </Link>
-          <Link
-            href="/profile"
-            className="text-sm text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
-          >
-            Your profile
-          </Link>
-          <Link
-            href="/connections"
-            className="text-sm text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
-          >
-            Connections
-          </Link>
+    <>
+      <Navbar active="discover" />
+      <div className="k-page">
+        <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: "1.75rem", flexWrap: "wrap", gap: "1rem" }}>
+          <div>
+            <h1 className="k-page-title">People from your Kaenmai</h1>
+            <p style={{ marginTop: "0.35rem", fontSize: "0.88rem", color: "var(--text-secondary)" }}>
+              People you share an affiliation with — a company, a university, a community.
+            </p>
+          </div>
+          <NetworkCounters
+            connectionCount={counts.connectionCount}
+            followingCount={counts.followingCount}
+          />
         </div>
-        <form action={signOut}>
-          <button
-            type="submit"
-            className="text-sm text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
-          >
-            Sign out
-          </button>
-        </form>
-      </header>
 
-      <NetworkCounters
-        connectionCount={counts.connectionCount}
-        followingCount={counts.followingCount}
-      />
-
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight">
-          People from your Kaenmai
-        </h1>
-        <p className="text-zinc-600 dark:text-zinc-400">
-          People you share an affiliation with — a company, a university, a community.
-        </p>
+        {people.length === 0 ? (
+          <EmptyState />
+        ) : (
+          <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
+            {people.map((person) => (
+              <PersonCard key={person.profile_id} person={person} />
+            ))}
+          </div>
+        )}
       </div>
-
-      {people.length === 0 ? (
-        <EmptyState />
-      ) : (
-        <div className="flex flex-col gap-3">
-          {people.map((person) => (
-            <PersonCard key={person.profile_id} person={person} />
-          ))}
-        </div>
-      )}
-    </main>
+    </>
   );
 }
 
 function EmptyState() {
   return (
-    <div className="flex flex-col items-center gap-4 rounded-xl border border-dashed border-black/[.12] px-6 py-12 text-center dark:border-white/[.16]">
-      <p className="max-w-sm text-zinc-600 dark:text-zinc-400">
+    <div className="k-empty">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--teal)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
+        <path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+      </svg>
+      <p>
         No shared connections yet. Add the companies, universities, and
         communities you&rsquo;ve been part of — that&rsquo;s how Kaenmai finds
         people you share an affiliation with.
       </p>
-      <Link
-        href="/profile"
-        className="flex h-10 items-center justify-center rounded-full bg-foreground px-5 text-sm font-medium text-background transition-opacity hover:opacity-90"
-      >
+      <Link href="/profile" className="k-btn-primary">
         Add your affiliations →
       </Link>
     </div>

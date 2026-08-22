@@ -13,6 +13,7 @@ import {
 import { RelationshipActions } from "@/features/connections/relationship-actions";
 import { OrgChip } from "@/features/discovery/org-chip";
 import { CONNECTION_LIMIT, FOLLOWING_LIMIT } from "@/lib/constants";
+import { Navbar } from "@/components/navbar";
 
 export default async function PersonPage({
   params,
@@ -27,7 +28,6 @@ export default async function PersonPage({
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  // Viewing your own page from here isn't meaningful — send to your profile.
   if (id === user.id) redirect("/profile");
 
   const [profile, shared, relationship, counts] = await Promise.all([
@@ -45,76 +45,86 @@ export default async function PersonPage({
   const atFollowingLimit = counts.followingCount >= FOLLOWING_LIMIT;
 
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-8 px-6 py-12 font-sans">
-      <Link
-        href="/dashboard"
-        className="text-sm text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
-      >
-        ← People from your Kaenmai
-      </Link>
+    <>
+      <Navbar />
+      <div className="k-page">
+        <Link href="/dashboard" className="k-back" style={{ marginBottom: "1.5rem", display: "inline-flex" }}>
+          ← People from your Kaenmai
+        </Link>
 
-      <section className="flex items-center gap-4">
-        {profile.avatar_url ? (
-          <Image
-            src={profile.avatar_url}
-            alt=""
-            width={64}
-            height={64}
-            className="rounded-full"
-          />
-        ) : (
-          <div className="flex h-16 w-16 items-center justify-center rounded-full bg-black/[.06] text-2xl font-medium dark:bg-white/[.10]">
-            {name.charAt(0).toUpperCase()}
+        {/* Profile header card */}
+        <div className="k-card" style={{ marginBottom: "1.25rem" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "1rem", marginBottom: "1rem" }}>
+            {profile.avatar_url ? (
+              <Image
+                src={profile.avatar_url}
+                alt=""
+                width={72}
+                height={72}
+                style={{ borderRadius: "999px", border: "3px solid rgba(13,148,136,0.18)" }}
+              />
+            ) : (
+              <div className="k-avatar-fallback" style={{ width: 72, height: 72, fontSize: "1.6rem" }}>
+                {name.charAt(0).toUpperCase()}
+              </div>
+            )}
+            <div>
+              <h1 style={{ fontSize: "1.3rem", fontWeight: 700, color: "var(--text-primary)", letterSpacing: "-0.02em", margin: 0 }}>
+                {name}
+              </h1>
+              {profile.headline && (
+                <p style={{ fontSize: "0.9rem", color: "var(--text-secondary)", margin: "0.2rem 0 0" }}>
+                  {profile.headline}
+                </p>
+              )}
+              {profile.location && (
+                <p style={{ fontSize: "0.82rem", color: "var(--text-muted)", margin: "0.15rem 0 0" }}>
+                  📍 {profile.location}
+                </p>
+              )}
+            </div>
           </div>
-        )}
-        <div className="flex flex-col">
-          <h1 className="text-2xl font-semibold tracking-tight">{name}</h1>
-          {profile.headline && (
-            <span className="text-zinc-500 dark:text-zinc-400">
-              {profile.headline}
-            </span>
-          )}
-          {profile.location && (
-            <span className="text-sm text-zinc-500 dark:text-zinc-400">
-              {profile.location}
-            </span>
+
+          {profile.bio && (
+            <p style={{ fontSize: "0.9rem", color: "var(--text-secondary)", lineHeight: 1.65, paddingTop: "0.75rem", borderTop: "1px solid var(--card-border)" }}>
+              {profile.bio}
+            </p>
           )}
         </div>
-      </section>
 
-      {profile.bio && (
-        <p className="text-zinc-700 dark:text-zinc-300">{profile.bio}</p>
-      )}
+        {/* Relationship actions */}
+        <div style={{ marginBottom: "1.25rem" }}>
+          <RelationshipActions
+            targetId={id}
+            targetName={name}
+            initial={relationship}
+            atConnectionLimit={atConnectionLimit}
+            atFollowingLimit={atFollowingLimit}
+          />
+        </div>
 
-      <RelationshipActions
-        targetId={id}
-        targetName={name}
-        initial={relationship}
-        atConnectionLimit={atConnectionLimit}
-        atFollowingLimit={atFollowingLimit}
-      />
-
-      <section className="flex flex-col gap-3 rounded-xl border border-black/[.08] p-5 dark:border-white/[.12]">
-        <h2 className="text-lg font-semibold">What you share</h2>
-        {shared.length === 0 ? (
-          <p className="text-sm text-zinc-500 dark:text-zinc-400">
-            You don&rsquo;t share an affiliation with {name} yet.
-          </p>
-        ) : (
-          <>
-            <div className="flex flex-wrap gap-2">
-              {shared.map((s) => (
-                <OrgChip key={s.organization_id} name={s.organization_name} />
-              ))}
-            </div>
-            <p className="text-sm text-zinc-600 dark:text-zinc-400">
-              A shared past is a reason to connect — even if you were never there
-              at the same time.
-              {anyOverlap && " You were even there during the same period."}
+        {/* Shared affiliations */}
+        <section className="k-card">
+          <h2 className="k-section-title" style={{ marginBottom: "0.85rem" }}>What you share</h2>
+          {shared.length === 0 ? (
+            <p style={{ fontSize: "0.875rem", color: "var(--text-muted)" }}>
+              You don&rsquo;t share an affiliation with {name} yet.
             </p>
-          </>
-        )}
-      </section>
-    </main>
+          ) : (
+            <>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem", marginBottom: "0.85rem" }}>
+                {shared.map((s) => (
+                  <OrgChip key={s.organization_id} name={s.organization_name} />
+                ))}
+              </div>
+              <p style={{ fontSize: "0.82rem", color: "var(--text-secondary)", lineHeight: 1.6 }}>
+                A shared past is a reason to connect — even if you were never there at the same time.
+                {anyOverlap && " You were even there during the same period."}
+              </p>
+            </>
+          )}
+        </section>
+      </div>
+    </>
   );
 }

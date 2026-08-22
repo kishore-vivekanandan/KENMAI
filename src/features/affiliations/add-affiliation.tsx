@@ -17,32 +17,18 @@ const KIND_LABEL: Record<OrganizationKind, string> = {
   sport: "Sport",
 };
 
-// The stored column is `role`, but what it means depends on the kind — a
-// "degree" at a university, a "club" in a sport, etc. Adapt the label and
-// placeholder so the field reads naturally.
 const ROLE_FIELD: Record<OrganizationKind, { label: string; placeholder: string }> = {
-  company: { label: "Role", placeholder: "e.g. Software Engineer" },
+  company:    { label: "Role",   placeholder: "e.g. Software Engineer" },
   university: { label: "Degree", placeholder: "e.g. M.Sc. Computer Science" },
-  school: { label: "Major", placeholder: "e.g. Science stream" },
-  community: { label: "Role", placeholder: "e.g. Organizer" },
-  sport: { label: "Club", placeholder: "e.g. City Football Club" },
+  school:     { label: "Major",  placeholder: "e.g. Science stream" },
+  community:  { label: "Role",   placeholder: "e.g. Organizer" },
+  sport:      { label: "Club",   placeholder: "e.g. City Football Club" },
 };
 
 const initialState: ActionResult | undefined = undefined;
 
-const inputClass =
-  "rounded-lg border border-black/[.12] bg-white px-3 py-2 text-sm text-black outline-none focus:border-black/40 dark:border-white/[.16] dark:bg-transparent dark:text-zinc-100 dark:focus:border-white/40";
-
 export function AddAffiliation() {
-  const [state, formAction, isPending] = useActionState(
-    addAffiliation,
-    initialState,
-  );
-
-  // Remount the fields on each successful add so they reset to blank. There is
-  // no completion callback on useActionState, so we watch the result and bump a
-  // key; the disabled rule is the documented "reset state on result change"
-  // case, which has no cleaner expression with this hook.
+  const [state, formAction, isPending] = useActionState(addAffiliation, initialState);
   const [successKey, setSuccessKey] = useState(0);
   useEffect(() => {
     if (state?.error === null) {
@@ -76,15 +62,11 @@ function AddAffiliationFields({
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [isCurrent, setIsCurrent] = useState(false);
 
-  // Debounced autocomplete against existing organizations of this kind.
   useEffect(() => {
     const q = orgName.trim();
     const controller = new AbortController();
     const timer = setTimeout(async () => {
-      if (q.length < 2) {
-        setSuggestions([]);
-        return;
-      }
+      if (q.length < 2) { setSuggestions([]); return; }
       try {
         const res = await fetch(
           `/api/organizations/search?q=${encodeURIComponent(q)}&kind=${kind}`,
@@ -92,63 +74,71 @@ function AddAffiliationFields({
         );
         const data = await res.json();
         setSuggestions(data.organizations ?? []);
-      } catch {
-        // Aborted or failed — leave suggestions as-is.
-      }
+      } catch { /* aborted */ }
     }, 250);
-    return () => {
-      clearTimeout(timer);
-      controller.abort();
-    };
+    return () => { clearTimeout(timer); controller.abort(); };
   }, [orgName, kind]);
 
   return (
-    <form action={formAction} className="flex flex-col gap-4">
-      <div className="grid gap-4 sm:grid-cols-2">
-        <label className="flex flex-col gap-1 text-sm font-medium">
+    <form action={formAction} style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+      <div style={{ display: "grid", gap: "1rem", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))" }}>
+        {/* Type */}
+        <label className="k-label">
           Type
           <select
             name="kind"
             value={kind}
             onChange={(e) => setKind(e.target.value as OrganizationKind)}
-            className={inputClass}
+            className="k-input"
+            style={{ marginTop: "0.35rem", textTransform: "none", letterSpacing: "normal", fontWeight: 400 }}
           >
             {ORGANIZATION_KINDS.map((k) => (
-              <option key={k} value={k}>
-                {KIND_LABEL[k]}
-              </option>
+              <option key={k} value={k}>{KIND_LABEL[k]}</option>
             ))}
           </select>
         </label>
 
-        <label className="relative flex flex-col gap-1 text-sm font-medium">
+        {/* Organization with autocomplete */}
+        <label className="k-label" style={{ position: "relative" }}>
           Organization
           <input
             name="org_name"
             value={orgName}
-            onChange={(e) => {
-              setOrgName(e.target.value);
-              setShowSuggestions(true);
-            }}
+            onChange={(e) => { setOrgName(e.target.value); setShowSuggestions(true); }}
             onFocus={() => setShowSuggestions(true)}
             onBlur={() => setTimeout(() => setShowSuggestions(false), 150)}
             placeholder="e.g. SAP"
             autoComplete="off"
-            className={inputClass}
+            className="k-input"
+            style={{ marginTop: "0.35rem", textTransform: "none", letterSpacing: "normal", fontWeight: 400 }}
           />
           {showSuggestions && suggestions.length > 0 && (
-            <ul className="absolute top-full z-10 mt-1 w-full overflow-hidden rounded-lg border border-black/[.12] bg-white shadow-lg dark:border-white/[.16] dark:bg-zinc-900">
+            <ul style={{
+              position: "absolute", top: "100%", left: 0, right: 0,
+              zIndex: 20, marginTop: "0.25rem",
+              background: "#fff", border: "1.5px solid rgba(0,0,0,0.10)",
+              borderRadius: "10px", boxShadow: "0 8px 24px rgba(0,0,0,0.10)",
+              listStyle: "none", padding: "0.25rem", overflow: "hidden",
+            }}>
               {suggestions.map((s) => (
                 <li key={s.id}>
                   <button
                     type="button"
                     onMouseDown={(e) => {
-                      // onMouseDown fires before the input's onBlur.
                       e.preventDefault();
                       setOrgName(s.name);
                       setShowSuggestions(false);
                     }}
-                    className="flex w-full items-center px-3 py-2 text-left text-sm hover:bg-black/[.05] dark:hover:bg-white/[.08]"
+                    style={{
+                      display: "flex", width: "100%", alignItems: "center",
+                      padding: "0.5rem 0.75rem", textAlign: "left",
+                      fontSize: "0.875rem", borderRadius: "7px",
+                      background: "none", border: "none", cursor: "pointer",
+                      color: "var(--text-primary)", fontFamily: "inherit",
+                      transition: "background 0.1s",
+                    }}
+                    onMouseOver={(e) => (e.currentTarget.style.background = "var(--surface)")}
+                    onMouseOut={(e) => (e.currentTarget.style.background = "none")}
                   >
                     {s.name}
                   </button>
@@ -159,54 +149,58 @@ function AddAffiliationFields({
         </label>
       </div>
 
-      <label className="flex flex-col gap-1 text-sm font-medium">
+      {/* Role / Degree */}
+      <label className="k-label">
         {ROLE_FIELD[kind].label}{" "}
-        <span className="font-normal text-zinc-400">(optional)</span>
+        <span style={{ fontWeight: 400, textTransform: "none", letterSpacing: "normal", color: "var(--text-muted)", fontSize: "0.75rem" }}>(optional)</span>
         <input
           name="role"
           placeholder={ROLE_FIELD[kind].placeholder}
-          className={inputClass}
+          className="k-input"
+          style={{ marginTop: "0.35rem", textTransform: "none", letterSpacing: "normal", fontWeight: 400 }}
         />
       </label>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <label className="flex flex-col gap-1 text-sm font-medium">
-          From <span className="font-normal text-zinc-400">(optional)</span>
-          <input type="date" name="started_on" className={inputClass} />
+      {/* Date range */}
+      <div style={{ display: "grid", gap: "1rem", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))" }}>
+        <label className="k-label">
+          From <span style={{ fontWeight: 400, textTransform: "none", letterSpacing: "normal", color: "var(--text-muted)", fontSize: "0.75rem" }}>(optional)</span>
+          <input type="date" name="started_on" className="k-input" style={{ marginTop: "0.35rem", fontWeight: 400, textTransform: "none", letterSpacing: "normal" }} />
         </label>
-        <label className="flex flex-col gap-1 text-sm font-medium">
+        <label className="k-label">
           To
           <input
-            type="date"
-            name="ended_on"
+            type="date" name="ended_on"
             disabled={isCurrent}
-            className={`${inputClass} disabled:opacity-50`}
+            className="k-input"
+            style={{ marginTop: "0.35rem", fontWeight: 400, textTransform: "none", letterSpacing: "normal", opacity: isCurrent ? 0.45 : 1 }}
           />
         </label>
       </div>
 
-      <label className="flex items-center gap-2 text-sm">
+      {/* Currently here checkbox */}
+      <label style={{ display: "flex", alignItems: "center", gap: "0.5rem", fontSize: "0.875rem", cursor: "pointer", color: "var(--text-secondary)" }}>
         <input
           type="checkbox"
           name="is_current"
           checked={isCurrent}
           onChange={(e) => setIsCurrent(e.target.checked)}
+          style={{ width: "15px", height: "15px", accentColor: "var(--teal)", cursor: "pointer" }}
         />
         I&rsquo;m currently here
       </label>
 
-      <div className="flex items-center gap-3">
+      <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
         <button
           type="submit"
           disabled={isPending}
-          className="flex h-10 items-center justify-center rounded-full bg-foreground px-5 text-sm font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-60"
+          className="k-btn-primary"
+          style={{ height: "38px", fontSize: "0.85rem" }}
         >
           {isPending ? "Adding…" : "Add affiliation"}
         </button>
         {error && (
-          <span role="alert" className="text-sm text-red-600 dark:text-red-400">
-            {error}
-          </span>
+          <span role="alert" style={{ fontSize: "0.82rem", color: "#dc2626" }}>{error}</span>
         )}
       </div>
     </form>

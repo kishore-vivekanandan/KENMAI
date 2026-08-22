@@ -10,6 +10,7 @@ import {
 import { RequestActions } from "@/features/connections/request-actions";
 import { DisconnectButton } from "@/features/connections/disconnect-button";
 import { NetworkCounters } from "@/features/connections/network-counters";
+import { Navbar } from "@/components/navbar";
 import type {
   ConnectionPerson,
   IncomingRequest,
@@ -29,82 +30,97 @@ export default async function ConnectionsPage() {
   ]);
 
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-8 px-6 py-12 font-sans">
-      <div className="flex flex-col gap-3">
-        <Link
-          href="/dashboard"
-          className="text-sm text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
-        >
-          ← People from your Kaenmai
-        </Link>
-        <NetworkCounters
-          connectionCount={counts.connectionCount}
-          followingCount={counts.followingCount}
-        />
+    <>
+      <Navbar active="connections" />
+      <div className="k-page">
+        {/* Header */}
+        <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: "2rem", flexWrap: "wrap", gap: "1rem" }}>
+          <h1 className="k-page-title">Connections</h1>
+          <NetworkCounters
+            connectionCount={counts.connectionCount}
+            followingCount={counts.followingCount}
+          />
+        </div>
+
+        {/* Pending requests */}
+        <section style={{ marginBottom: "2rem" }}>
+          <h2 className="k-section-title" style={{ marginBottom: "1rem" }}>
+            Connection requests
+            {requests.length > 0 && (
+              <span style={{
+                marginLeft: "0.5rem", display: "inline-flex", alignItems: "center",
+                justifyContent: "center", width: "20px", height: "20px",
+                borderRadius: "999px", background: "var(--teal)", color: "#fff",
+                fontSize: "0.7rem", fontWeight: 700, verticalAlign: "middle",
+              }}>
+                {requests.length}
+              </span>
+            )}
+          </h2>
+          {requests.length === 0 ? (
+            <p style={{ fontSize: "0.875rem", color: "var(--text-muted)" }}>No pending requests.</p>
+          ) : (
+            <ul style={{ display: "flex", flexDirection: "column", gap: "0.75rem", listStyle: "none", padding: 0 }}>
+              {requests.map((req) => (
+                <RequestRow key={req.id} request={req} />
+              ))}
+            </ul>
+          )}
+        </section>
+
+        {/* Accepted connections */}
+        <section>
+          <h2 className="k-section-title" style={{ marginBottom: "1rem" }}>
+            Your connections
+          </h2>
+          {connections.length === 0 ? (
+            <p style={{ fontSize: "0.875rem", color: "var(--text-muted)" }}>
+              No connections yet. Find people you share an affiliation with on your{" "}
+              <Link href="/dashboard" style={{ color: "var(--teal)", textDecoration: "none", fontWeight: 500 }}>
+                Discover
+              </Link>{" "}
+              page.
+            </p>
+          ) : (
+            <ul style={{ display: "flex", flexDirection: "column", gap: "0.6rem", listStyle: "none", padding: 0 }}>
+              {connections.map((person) => (
+                <ConnectionRow key={person.profile_id} person={person} />
+              ))}
+            </ul>
+          )}
+        </section>
       </div>
-
-      <section className="flex flex-col gap-4">
-        <h1 className="text-2xl font-semibold tracking-tight">
-          Connection requests
-        </h1>
-        {requests.length === 0 ? (
-          <p className="text-sm text-zinc-500 dark:text-zinc-400">
-            No pending requests.
-          </p>
-        ) : (
-          <ul className="flex flex-col gap-3">
-            {requests.map((req) => (
-              <RequestRow key={req.id} request={req} />
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <section className="flex flex-col gap-4">
-        <h2 className="text-lg font-semibold">Your connections</h2>
-        {connections.length === 0 ? (
-          <p className="text-sm text-zinc-500 dark:text-zinc-400">
-            No connections yet. Find people you share an affiliation with on your{" "}
-            <Link href="/dashboard" className="underline">
-              feed
-            </Link>
-            .
-          </p>
-        ) : (
-          <ul className="flex flex-col gap-3">
-            {connections.map((person) => (
-              <ConnectionRow key={person.profile_id} person={person} />
-            ))}
-          </ul>
-        )}
-      </section>
-    </main>
+    </>
   );
 }
 
 function RequestRow({ request }: { request: IncomingRequest }) {
   const name = request.requester.display_name ?? "Someone";
   return (
-    <li className="flex flex-col gap-3 rounded-xl border border-black/[.08] p-4 dark:border-white/[.12]">
-      <div className="flex items-center gap-3">
-        <Avatar url={request.requester.avatar_url} name={name} />
-        <div className="flex flex-col">
+    <li className="k-card">
+      <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", marginBottom: "0.75rem" }}>
+        <Avatar url={request.requester.avatar_url} name={name} size={44} />
+        <div>
           <Link
             href={`/people/${request.requester.profile_id}`}
-            className="font-semibold hover:underline"
+            style={{ fontWeight: 600, color: "var(--text-primary)", textDecoration: "none" }}
           >
             {name}
           </Link>
           {request.requester.headline && (
-            <span className="text-sm text-zinc-500 dark:text-zinc-400">
+            <p style={{ fontSize: "0.82rem", color: "var(--text-secondary)", margin: "0.1rem 0 0" }}>
               {request.requester.headline}
-            </span>
+            </p>
           )}
         </div>
       </div>
       {request.note && (
-        <p className="rounded-lg bg-black/[.04] px-3 py-2 text-sm text-zinc-700 dark:bg-white/[.06] dark:text-zinc-300">
-          “{request.note}”
+        <p style={{
+          borderRadius: "8px", background: "var(--surface)", padding: "0.6rem 0.85rem",
+          fontSize: "0.85rem", color: "var(--text-secondary)", fontStyle: "italic",
+          marginBottom: "0.75rem", borderLeft: "3px solid var(--teal)",
+        }}>
+          &ldquo;{request.note}&rdquo;
         </p>
       )}
       <RequestActions requestId={request.id} />
@@ -115,18 +131,18 @@ function RequestRow({ request }: { request: IncomingRequest }) {
 function ConnectionRow({ person }: { person: ConnectionPerson }) {
   const name = person.display_name ?? "Someone";
   return (
-    <li className="flex items-center gap-3 rounded-xl border border-black/[.08] p-4 dark:border-white/[.12]">
+    <li className="k-card" style={{ display: "flex", alignItems: "center", gap: "0.75rem", padding: "0.9rem 1rem" }}>
       <Link
         href={`/people/${person.profile_id}`}
-        className="flex flex-1 items-center gap-3"
+        style={{ display: "flex", flex: 1, alignItems: "center", gap: "0.75rem", textDecoration: "none" }}
       >
-        <Avatar url={person.avatar_url} name={name} />
-        <div className="flex flex-col">
-          <span className="font-semibold">{name}</span>
+        <Avatar url={person.avatar_url} name={name} size={40} />
+        <div>
+          <span style={{ fontWeight: 600, color: "var(--text-primary)", fontSize: "0.9rem" }}>{name}</span>
           {person.headline && (
-            <span className="text-sm text-zinc-500 dark:text-zinc-400">
+            <p style={{ fontSize: "0.8rem", color: "var(--text-secondary)", margin: "0.1rem 0 0" }}>
               {person.headline}
-            </span>
+            </p>
           )}
         </div>
       </Link>
@@ -135,14 +151,12 @@ function ConnectionRow({ person }: { person: ConnectionPerson }) {
   );
 }
 
-function Avatar({ url, name }: { url: string | null; name: string }) {
+function Avatar({ url, name, size }: { url: string | null; name: string; size: number }) {
   if (url) {
-    return (
-      <Image src={url} alt="" width={44} height={44} className="rounded-full" />
-    );
+    return <Image src={url} alt="" width={size} height={size} style={{ borderRadius: "999px" }} />;
   }
   return (
-    <div className="flex h-11 w-11 items-center justify-center rounded-full bg-black/[.06] font-medium dark:bg-white/[.10]">
+    <div className="k-avatar-fallback" style={{ width: size, height: size, fontSize: size * 0.4 }}>
       {name.charAt(0).toUpperCase()}
     </div>
   );

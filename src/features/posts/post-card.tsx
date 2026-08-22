@@ -17,55 +17,70 @@ export function PostCard({
   const isMine = post.author_id === currentUserId;
 
   return (
-    <article className="flex flex-col gap-3 rounded-xl border border-black/[.08] p-4 dark:border-white/[.12]">
-      <div className="flex items-center gap-3">
-        <Link href={`/people/${post.author_id}`} className="shrink-0">
+    <article className="k-card" style={{ display: "flex", flexDirection: "column", gap: "0.85rem" }}>
+      {/* Author row */}
+      <div style={{ display: "flex", alignItems: "center", gap: "0.65rem" }}>
+        <Link href={`/people/${post.author_id}`} style={{ flexShrink: 0 }}>
           {post.author_avatar ? (
             <Image
               src={post.author_avatar}
               alt=""
               width={40}
               height={40}
-              className="rounded-full"
+              style={{ borderRadius: "999px" }}
             />
           ) : (
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-black/[.06] font-medium dark:bg-white/[.10]">
+            <div className="k-avatar-fallback" style={{ width: 40, height: 40, fontSize: "0.95rem" }}>
               {name.charAt(0).toUpperCase()}
             </div>
           )}
         </Link>
-        <div className="flex flex-1 flex-col">
+        <div style={{ flex: 1 }}>
           <Link
             href={`/people/${post.author_id}`}
-            className="font-semibold hover:underline"
+            style={{ fontWeight: 600, color: "var(--text-primary)", textDecoration: "none", fontSize: "0.9rem" }}
           >
             {name}
           </Link>
-          <span className="text-xs text-zinc-500">
+          <p style={{ fontSize: "0.72rem", color: "var(--text-muted)", margin: "0.05rem 0 0" }}>
             {timeAgo(post.created_at)}
-          </span>
+          </p>
         </div>
         {isMine && <DeletePostButton postId={post.id} />}
       </div>
 
-      <p className="whitespace-pre-wrap text-[15px] leading-6 text-zinc-800 dark:text-zinc-200">
+      {/* Body */}
+      <p style={{
+        whiteSpace: "pre-wrap", fontSize: "0.925rem", lineHeight: 1.7,
+        color: "var(--text-primary)", margin: 0,
+      }}>
         {linkify(post.body)}
       </p>
 
-      <ReactionBar
-        postId={post.id}
-        reactionCount={post.reaction_count}
-        myReaction={post.my_reaction}
-      />
+      {/* Divider */}
+      <hr className="k-divider" />
 
-      <Link
-        href={`/feed/${post.id}`}
-        className="text-sm text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-300"
-      >
-        {post.comment_count === 0
-          ? "Comment"
-          : `${post.comment_count} comment${post.comment_count === 1 ? "" : "s"}`}
-      </Link>
+      {/* Reactions + comment link */}
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "0.5rem" }}>
+        <ReactionBar
+          postId={post.id}
+          reactionCount={post.reaction_count}
+          myReaction={post.my_reaction}
+        />
+        <Link
+          href={`/feed/${post.id}`}
+          style={{
+            fontSize: "0.78rem", fontWeight: 500, color: "var(--text-muted)",
+            textDecoration: "none", transition: "color 0.15s",
+          }}
+          onMouseOver={(e) => (e.currentTarget.style.color = "var(--teal)")}
+          onMouseOut={(e) => (e.currentTarget.style.color = "var(--text-muted)")}
+        >
+          {post.comment_count === 0
+            ? "Comment"
+            : `${post.comment_count} comment${post.comment_count === 1 ? "" : "s"}`}
+        </Link>
+      </div>
     </article>
   );
 }
