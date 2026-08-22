@@ -14,6 +14,7 @@ import { RelationshipActions } from "@/features/connections/relationship-actions
 import { OrgChip } from "@/features/discovery/org-chip";
 import { CONNECTION_LIMIT, FOLLOWING_LIMIT } from "@/lib/constants";
 import { Navbar } from "@/components/navbar";
+import { MessageButton } from "@/features/messaging/message-button";
 
 export default async function PersonPage({
   params,
@@ -93,7 +94,7 @@ export default async function PersonPage({
         </div>
 
         {/* Relationship actions */}
-        <div style={{ marginBottom: "1.25rem" }}>
+        <div style={{ marginBottom: "1.25rem", display: "flex", flexWrap: "wrap", alignItems: "flex-start", gap: "0.75rem" }}>
           <RelationshipActions
             targetId={id}
             targetName={name}
@@ -101,6 +102,9 @@ export default async function PersonPage({
             atConnectionLimit={atConnectionLimit}
             atFollowingLimit={atFollowingLimit}
           />
+          {relationship.connection?.status === "accepted" && (
+            <MessageButton otherId={id} />
+          )}
         </div>
 
         {/* Shared affiliations */}

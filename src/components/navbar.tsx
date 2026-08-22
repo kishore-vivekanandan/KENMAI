@@ -1,7 +1,12 @@
 import Link from "next/link";
+import { createClient } from "@/lib/supabase/server";
 import { signOut } from "@/app/auth/actions";
+import { getUnreadCount } from "@/features/notifications/queries";
+import { getUnreadMessageCount, getConversations } from "@/features/messaging/queries";
+import { getNotifications } from "@/features/notifications/queries";
+import { BellButton } from "@/features/notifications/bell-button";
+import { MessagesButton } from "@/features/messaging/messages-button";
 
-// SVG icons inline — no extra dependency
 function IconCompass() {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -36,7 +41,6 @@ function IconUser() {
   );
 }
 
-// Two overlapping circles — the Kaenmai logo mark
 function LogoMark() {
   return (
     <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden>
@@ -51,7 +55,21 @@ type NavbarProps = {
   active?: "discover" | "feed" | "connections" | "profile";
 };
 
-export function Navbar({ active }: NavbarProps) {
+export async function Navbar({ active }: NavbarProps) {
+  // Fetch user + unread counts server-side (parallel)
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+
+  // Only fetch counts if authenticated
+  const [notifCount, msgCount, notifs, convs] = user
+    ? await Promise.all([
+        getUnreadCount(),
+        getUnreadMessageCount(),
+        getNotifications(),
+        getConversations(),
+      ])
+    : [0, 0, [], []];
+
   return (
     <nav className="k-navbar">
       <div className="k-navbar-inner">
@@ -66,38 +84,40 @@ export function Navbar({ active }: NavbarProps) {
 
         {/* Nav links */}
         <div className="k-nav-links">
-          <Link
-            href="/dashboard"
-            className={`k-nav-link${active === "discover" ? " active" : ""}`}
-          >
+          <Link href="/dashboard" className={`k-nav-link${active === "discover" ? " active" : ""}`}>
             <IconCompass />
             Discover
           </Link>
-          <Link
-            href="/feed"
-            className={`k-nav-link${active === "feed" ? " active" : ""}`}
-          >
+          <Link href="/feed" className={`k-nav-link${active === "feed" ? " active" : ""}`}>
             <IconFeed />
             Feed
           </Link>
-          <Link
-            href="/connections"
-            className={`k-nav-link${active === "connections" ? " active" : ""}`}
-          >
+          <Link href="/connections" className={`k-nav-link${active === "connections" ? " active" : ""}`}>
             <IconUsers />
             Connections
           </Link>
-          <Link
-            href="/profile"
-            className={`k-nav-link${active === "profile" ? " active" : ""}`}
-          >
+          <Link href="/profile" className={`k-nav-link${active === "profile" ? " active" : ""}`}>
             <IconUser />
             Profile
           </Link>
         </div>
 
-        {/* Sign out */}
+        {/* Right: notification bell + messages + sign out */}
         <div className="k-nav-right">
+          {user && (
+            <>
+              <BellButton
+                initialCount={notifCount}
+                initialNotifs={notifs}
+                userId={user.id}
+              />
+              <MessagesButton
+                initialCount={msgCount}
+                initialConversations={convs}
+                userId={user.id}
+              />
+            </>
+          )}
           <form action={signOut}>
             <button type="submit" className="k-signout-btn">
               Sign out

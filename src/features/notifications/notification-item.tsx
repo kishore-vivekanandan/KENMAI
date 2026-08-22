@@ -1,0 +1,61 @@
+import Image from "next/image";
+import Link from "next/link";
+import { timeAgo } from "@/lib/time";
+import type { Notification, NotificationType } from "@/lib/types/notifications";
+
+const NOTIF_LABELS: Record<NotificationType, (name: string) => string> = {
+  follow:               (n) => `${n} started following you`,
+  connection_request:   (n) => `${n} sent you a connection request`,
+  connection_accepted:  (n) => `${n} accepted your connection request`,
+  post_reaction:        (n) => `${n} reacted to your post`,
+  post_comment:         (n) => `${n} commented on your post`,
+  direct_message:       (n) => `${n} sent you a message`,
+};
+
+const NOTIF_HREF: Record<NotificationType, (entityId: string | null) => string> = {
+  follow:               ()  => "/connections",
+  connection_request:   ()  => "/connections",
+  connection_accepted:  ()  => "/connections",
+  post_reaction:        (id) => id ? `/feed/${id}` : "/feed",
+  post_comment:         (id) => id ? `/feed/${id}` : "/feed",
+  direct_message:       (id) => id ? `/messages` : "/messages",
+};
+
+export function NotificationItem({ notif }: { notif: Notification }) {
+  const name = notif.actor?.display_name ?? "Someone";
+  const label = NOTIF_LABELS[notif.type]?.(name) ?? `${name} interacted with you`;
+  const href = NOTIF_HREF[notif.type]?.(notif.entity_id) ?? "/";
+  const isUnread = !notif.read_at;
+
+  return (
+    <Link href={href} className={`k-notif-item${isUnread ? " unread" : ""}`}>
+      {notif.actor?.avatar_url ? (
+        <Image
+          src={notif.actor.avatar_url}
+          alt=""
+          width={36}
+          height={36}
+          style={{ borderRadius: "999px", flexShrink: 0 }}
+        />
+      ) : (
+        <div className="k-avatar-fallback" style={{ width: 36, height: 36, fontSize: "0.85rem", flexShrink: 0 }}>
+          {name.charAt(0).toUpperCase()}
+        </div>
+      )}
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <p style={{ fontSize: "0.82rem", color: "var(--text-primary)", margin: 0, lineHeight: 1.45 }}>
+          {label}
+        </p>
+        <p style={{ fontSize: "0.72rem", color: "var(--text-muted)", margin: "0.2rem 0 0" }}>
+          {timeAgo(notif.created_at)}
+        </p>
+      </div>
+      {isUnread && (
+        <span style={{
+          width: 7, height: 7, borderRadius: "999px",
+          background: "var(--teal)", flexShrink: 0, marginTop: 4,
+        }} />
+      )}
+    </Link>
+  );
+}

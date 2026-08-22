@@ -1,0 +1,22 @@
+export type NotificationType =
+  | "follow"
+  | "connection_request"
+  | "connection_accepted"
+  | "post_reaction"
+  | "post_comment"
+  | "direct_message";
+
+export type Notification = {
+  id: string;
+  recipient_id: string;
+  actor_id: string | null;
+  type: NotificationType;
+  entity_id: string | null;
+  entity_type: "post" | "comment" | "connection_request" | "message" | null;
+  read_at: string | null;
+  created_at: string;
+  actor: {
+    display_name: string | null;
+    avatar_url: string | null;
+  } | null;
+};
