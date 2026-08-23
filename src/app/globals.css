@@ -135,6 +135,9 @@ body {
 }
 
 .k-signout-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
   font-size: 0.78rem;
   font-weight: 500;
   color: rgba(255,255,255,0.42);
@@ -145,6 +148,12 @@ body {
   border-radius: 6px;
   transition: color 0.15s, background 0.15s;
   font-family: inherit;
+}
+
+.k-signout-btn svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
 }
 
 .k-signout-btn:hover {
