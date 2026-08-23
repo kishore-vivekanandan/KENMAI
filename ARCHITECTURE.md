@@ -265,14 +265,14 @@ match, so they continue through the unchanged `linkify()` render path. No migrat
 | `/auth/reset-password` | Request password reset |
 | `/auth/update-password` | Set new password after reset link |
 | `/feed` | Social feed with time-based greeting (default post-login page) |
-| `/discovery` | People from your Kaenmai (affiliation-overlap) |
+| `/discovery` | People from your Affiliations (affiliation-overlap ranked) |
 | `/connections` | Connection requests + accepted connections + following list |
 | `/profile` | Edit profile + avatar upload + manage affiliations |
 | `/people/[id]` | Public person profile |
 | `/messages` | Conversations list |
 | `/messages/[id]` | Single conversation thread |
 | `/search` | Search results page (People / Posts / Orgs) |
-| `/about` | About Kaenmai |
+| `/p/[id]` | Public (unauthenticated) post view — share link target |
 | `/privacy` | Privacy policy |
 | `/terms` | Terms of service |
 
@@ -364,6 +364,7 @@ on mobile so the absolute form anchors to `k-navbar-inner`, not the 34px wrap el
 - **Messaging:** polling via `/api/messages` every 5s while a conversation is open
 - **Search:** navbar typeahead + `/search` page with People / Posts / Orgs sections
 - **Mobile:** full responsive layout — bottom tab bar, search takeover, safe-area handling
+- **Public sharing:** `/p/[id]` unauthenticated post view with share button, OG tags, join banner
 
 ### Later phases
 
@@ -380,6 +381,15 @@ Beyond "posts and likes," the defensible product is a **knowledge graph** over
 who people are, what they know, what they want to learn, and who they should
 meet — feeding a **matching engine** for mentors, jobs, and co-founders. This
 is where Kaenmai diverges from being "another social network."
+
+### Public sharing: separate route vs ungating existing page
+**Decision:** Created `/p/[id]` as a new public route rather than making `/feed/[id]` conditionally render based on auth state.
+**Why:** Keeping the two concerns separate avoids conditional logic branching throughout the existing page (reaction bar, comment composer, delete button all depend on auth). The public page is a clean read-only view; the authenticated page retains full interactivity. No shared component needed beyond the post body renderer.
+**`getPublicPost()` vs `getPost()`:** A separate query function omits the `my_reaction` sub-query entirely — no need to handle a nullable userId in the existing query. Clean separation at the data layer too.
+
+### Share button: client component in a server component file
+**Problem:** `post-card.tsx` is a Server Component (no `"use client"`). The share button needs `navigator.clipboard` (browser API) and `useState` for the "Copied!" feedback.
+**Solution:** Extract as `share-button.tsx` — a minimal `"use client"` component. The server component imports and renders it. This follows the same pattern as `ReactionBar`, `DeletePostButton` etc. — the card is server-rendered, interactive islands are client components.
 
 ---
 

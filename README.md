@@ -135,6 +135,12 @@ Copy [`.env.example`](./.env.example) to `.env.local` and fill in the values. Ne
   - People: sort by most shared / recent / alphabetical; filter by org type + org name
   - Posts: ranked by tier (own → connections/follows → affiliation peers)
   - Organizations: inline member expansion with pagination
+- [x] **Public post sharing** — share any post via `/p/{id}` without requiring login
+  - Share button on every post card copies the direct link to clipboard
+  - Public view shows post body, author, read-only reaction counts, comment count
+  - "Join Kaenmai" banner below the post for non-member conversion
+  - Open Graph meta tags for rich link previews in Slack, WhatsApp, iMessage
+  - `/feed/[id]` remains auth-gated with full interactive features unchanged
 - [x] **Full mobile responsiveness**
   - Bottom tab bar (Feed / Discover / Connect / Profile) on mobile — desktop keeps top navbar
   - Instagram-style full-width search takeover on mobile
