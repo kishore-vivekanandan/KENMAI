@@ -608,6 +608,7 @@ body {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  padding-bottom: env(safe-area-inset-bottom);
 }
 
 /* ── Message thread ──────────────────────────────────────── */
@@ -1028,11 +1029,32 @@ body {
     right: 0;
     height: 52px;
     background: var(--navy);
-    z-index: 10;
+    z-index: 20;
     padding: 0 0.75rem;
     display: flex;
     align-items: center;
     gap: 0.5rem;
+  }
+
+  /* Ensure the close (✕) button in the takeover is visible */
+  .k-search-form.expanded .k-search-clear {
+    flex-shrink: 0;
+    font-size: 1.1rem;
+    color: rgba(255,255,255,0.65);
+  }
+
+  /* On mobile the search takeover is positioned relative to k-navbar-inner,
+     not k-search-wrap — remove wrap's position so it doesn't intercept */
+  .k-search-wrap {
+    position: static;
+  }
+
+  /* When search expands, the wrap itself shouldn't reserve space in the flex row —
+     the absolute-positioned form covers the full navbar width */
+  .k-search-wrap:has(.k-search-form.expanded) {
+    position: static;
+    width: 0;
+    overflow: visible;
   }
 
   /* Input fills available width in expanded takeover */
@@ -1100,11 +1122,24 @@ body {
     gap: 0.6rem;
   }
 
-  /* ── Typeahead: don't overflow viewport ───────────────── */
+  /* ── Affiliation form: stack Type/Org and From/To grids ── */
+  .k-affil-grid,
+  .k-affil-dates {
+    grid-template-columns: 1fr !important;
+  }
+
+  /* ── Message thread page: no extra bottom padding, correct height for 52px navbar ── */
+  .k-page-chat {
+    padding-bottom: 1rem !important;
+    height: calc(100dvh - 52px) !important;
+  }
+
+  /* ── Typeahead: don't overflow viewport, anchor to navbar on mobile ── */
   .k-typeahead {
     min-width: 0;
     width: calc(100vw - 1.5rem);
-    left: 0;
+    left: 0.75rem;
+    top: 52px;
   }
 
   /* ── Message thread page: tighter padding so chat fills screen ── */

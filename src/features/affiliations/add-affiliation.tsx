@@ -81,7 +81,7 @@ function AddAffiliationFields({
 
   return (
     <form action={formAction} style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
-      <div style={{ display: "grid", gap: "1rem", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))" }}>
+      <div style={{ display: "grid", gap: "1rem", gridTemplateColumns: "1fr 1fr" }} className="k-affil-grid">
         {/* Type */}
         <label className="k-label">
           Type
@@ -162,9 +162,10 @@ function AddAffiliationFields({
       </label>
 
       {/* Date range */}
-      <div style={{ display: "grid", gap: "1rem", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))" }}>
+      <div style={{ display: "grid", gap: "1rem", gridTemplateColumns: "1fr 1fr" }} className="k-affil-dates">
         <label className="k-label">
-          From <span style={{ fontWeight: 400, textTransform: "none", letterSpacing: "normal", color: "var(--text-muted)", fontSize: "0.75rem" }}>(optional)</span>
+          From
+          <span style={{ fontWeight: 400, textTransform: "none", letterSpacing: "normal", color: "var(--text-muted)", fontSize: "0.75rem", marginLeft: "0.3rem" }}>(optional)</span>
           <input type="date" name="started_on" className="k-input" style={{ marginTop: "0.35rem", fontWeight: 400, textTransform: "none", letterSpacing: "normal" }} />
         </label>
         <label className="k-label">
