@@ -4,6 +4,7 @@ import { sanitizePostHtml, HTML_RE } from "@/lib/sanitize";
 import { linkify } from "./linkify";
 import { ReactionBar } from "./reaction-bar";
 import { DeletePostButton } from "./delete-post-button";
+import { ShareButton } from "./share-button";
 import { timeAgo } from "@/lib/time";
 import type { FeedItem } from "@/lib/types/posts";
 
@@ -68,21 +69,21 @@ export function PostCard({
       {/* Divider */}
       <hr className="k-divider" />
 
-      {/* Reactions + comment link */}
+      {/* Reactions + comment link + share */}
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "0.5rem" }}>
         <ReactionBar
           postId={post.id}
           reactionCount={post.reaction_count}
           myReaction={post.my_reaction}
         />
-        <Link
-          href={`/feed/${post.id}`}
-          className="k-comment-link"
-        >
-          {post.comment_count === 0
-            ? "Comment"
-            : `${post.comment_count} comment${post.comment_count === 1 ? "" : "s"}`}
-        </Link>
+        <div style={{ display: "flex", alignItems: "center", gap: "0.85rem" }}>
+          <Link href={`/feed/${post.id}`} className="k-comment-link">
+            {post.comment_count === 0
+              ? "Comment"
+              : `${post.comment_count} comment${post.comment_count === 1 ? "" : "s"}`}
+          </Link>
+          <ShareButton postId={post.id} />
+        </div>
       </div>
     </article>
   );

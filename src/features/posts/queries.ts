@@ -41,6 +41,55 @@ export async function getPost(id: string, userId: string): Promise<FeedItem | nu
   };
 }
 
+export type PublicPost = {
+  id: string;
+  author_id: string;
+  author_name: string | null;
+  author_avatar: string | null;
+  body: string;
+  created_at: string;
+  comment_count: number;
+  reaction_count: number;
+  reaction_summary: ReactionSummary;
+};
+
+export async function getPublicPost(id: string): Promise<PublicPost | null> {
+  const supabase = createClient();
+  const { data: post, error } = await supabase
+    .from("posts")
+    .select("id, author_id, body, created_at, author:profiles!posts_author_id_fkey (display_name, avatar_url)")
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw error;
+  if (!post) return null;
+
+  const [{ count: commentCount }, reactions] = await Promise.all([
+    supabase.from("comments").select("id", { count: "exact", head: true }).eq("post_id", id),
+    supabase.from("reactions").select("kind").eq("post_id", id),
+  ]);
+
+  const authorRaw = post.author as unknown;
+  const author = (Array.isArray(authorRaw) ? authorRaw[0] : authorRaw) as { display_name: string | null; avatar_url: string | null } | null | undefined;
+
+  const summary: ReactionSummary = {};
+  for (const row of reactions.data ?? []) {
+    const kind = (row as { kind: ReactionKind }).kind;
+    summary[kind] = (summary[kind] ?? 0) + 1;
+  }
+
+  return {
+    id: post.id as string,
+    author_id: post.author_id as string,
+    author_name: author?.display_name ?? null,
+    author_avatar: author?.avatar_url ?? null,
+    body: post.body as string,
+    created_at: post.created_at as string,
+    comment_count: commentCount ?? 0,
+    reaction_count: Object.values(summary).reduce((a, b) => a + b, 0),
+    reaction_summary: summary,
+  };
+}
+
 export async function getComments(postId: string): Promise<Comment[]> {
   const supabase = createClient();
   const { data, error } = await supabase

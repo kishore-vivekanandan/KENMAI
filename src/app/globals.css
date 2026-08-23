@@ -1299,3 +1299,61 @@ body {
 .k-post-body em { font-style: italic; }
 .k-post-body u { text-decoration: underline; text-underline-offset: 2px; }
 .k-post-body a { color: var(--teal); text-decoration: underline; text-underline-offset: 2px; word-break: break-all; }
+
+/* ── Public post page ────────────────────────────────────── */
+.k-public-navbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: var(--navy);
+  border-bottom: 1px solid var(--navy-border);
+}
+
+.k-public-navbar-inner {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 0 1.5rem;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.k-join-banner {
+  margin-top: 1.5rem;
+  padding: 1.5rem;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(13,148,136,0.08), rgba(13,148,136,0.03));
+  border: 1.5px solid rgba(13,148,136,0.18);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.k-join-banner p {
+  font-size: 0.925rem;
+  color: var(--text-secondary);
+  margin: 0;
+  line-height: 1.6;
+}
+
+.k-join-banner strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+/* Read-only reaction pills for public view */
+.k-reaction-readonly {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.28rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  border: 1.5px solid rgba(0,0,0,0.09);
+  background: transparent;
+  color: var(--text-secondary);
+}
