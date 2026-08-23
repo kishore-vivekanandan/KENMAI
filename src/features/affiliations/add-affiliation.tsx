@@ -153,7 +153,7 @@ function AddAffiliationFields({
       <label className="k-label">
         <span style={{ display: "flex", alignItems: "baseline", gap: "0.3rem" }}>
           {ROLE_FIELD[kind].label}
-          <span style={{ fontWeight: 400, textTransform: "none", letterSpacing: "normal", color: "var(--text-muted)", fontSize: "0.75rem" }}>(optional)</span>
+          <span className="k-label-hint">(optional)</span>
         </span>
         <input
           name="role"
@@ -168,20 +168,20 @@ function AddAffiliationFields({
         <label className="k-label">
           <span style={{ display: "flex", alignItems: "baseline", gap: "0.3rem" }}>
             From
-            <span style={{ fontWeight: 400, textTransform: "none", letterSpacing: "normal", color: "var(--text-muted)", fontSize: "0.75rem" }}>(optional)</span>
+            <span className="k-label-hint">(optional)</span>
           </span>
-          <input type="month" name="started_on" className="k-input" style={{ marginTop: "0.35rem", fontWeight: 400, textTransform: "none", letterSpacing: "normal" }} />
+          <input type="month" name="started_on" className="k-input" style={{ marginTop: "0.35rem", fontWeight: 400, textTransform: "none", letterSpacing: "normal", height: "38px" }} />
         </label>
         <label className="k-label">
           <span style={{ display: "flex", alignItems: "baseline", gap: "0.3rem" }}>
             To
-            <span style={{ fontWeight: 400, textTransform: "none", letterSpacing: "normal", color: "var(--text-muted)", fontSize: "0.75rem" }}>(optional)</span>
+            <span className="k-label-hint">(optional)</span>
           </span>
           <input
             type="month" name="ended_on"
             disabled={isCurrent}
             className="k-input"
-            style={{ marginTop: "0.35rem", fontWeight: 400, textTransform: "none", letterSpacing: "normal", opacity: isCurrent ? 0.45 : 1 }}
+            style={{ marginTop: "0.35rem", fontWeight: 400, textTransform: "none", letterSpacing: "normal", opacity: isCurrent ? 0.45 : 1, height: "38px" }}
           />
         </label>
       </div>

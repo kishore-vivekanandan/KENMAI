@@ -294,6 +294,15 @@ body {
   text-transform: uppercase;
 }
 
+/* Opt-out of label text-transform for inline helper spans */
+.k-label-hint {
+  text-transform: none;
+  letter-spacing: normal;
+  font-weight: 400;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
 /* ── Chips / tags ────────────────────────────────────────── */
 .k-chip {
   display: inline-flex;
