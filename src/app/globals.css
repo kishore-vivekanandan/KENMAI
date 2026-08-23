@@ -160,6 +160,12 @@ body {
   width: 100%;
 }
 
+/* Chat page: fixed height so thread scrolls and composer sticks to bottom */
+.k-page-chat {
+  height: calc(100dvh - 60px);
+  padding-bottom: 1rem;
+}
+
 /* ── Cards ───────────────────────────────────────────────── */
 .k-card {
   background: var(--card);
@@ -1128,10 +1134,10 @@ body {
     grid-template-columns: 1fr !important;
   }
 
-  /* ── Message thread page: no extra bottom padding, correct height for 52px navbar ── */
+  /* ── Message thread page: correct height for 52px mobile navbar ── */
   .k-page-chat {
-    padding-bottom: 1rem !important;
-    height: calc(100dvh - 52px) !important;
+    height: calc(100dvh - 52px);
+    padding-bottom: 1rem;
   }
 
   /* ── Typeahead: don't overflow viewport, anchor to navbar on mobile ── */
@@ -1142,17 +1148,4 @@ body {
     top: 52px;
   }
 
-  /* ── Message thread page: tighter padding so chat fills screen ── */
-  .k-msg-thread-page {
-    padding-left: 0.85rem !important;
-    padding-right: 0.85rem !important;
-    padding-top: 1rem !important;
-    height: calc(100dvh - 52px) !important;
-  }
-
-  /* ── Message thread: use dynamic viewport height ──────── */
-  /* Applied via inline style on page, but support the class too */
-  .k-msg-thread-page-legacy {
-    height: calc(100dvh - 52px);
-  }
 }

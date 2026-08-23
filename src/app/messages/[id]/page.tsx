@@ -29,7 +29,7 @@ export default async function ConversationPage({
   return (
     <>
       <Navbar />
-      <div className="k-page k-page-chat" style={{ maxWidth: 720, display: "flex", flexDirection: "column", height: "calc(100dvh - 60px)" }}>
+      <div className="k-page k-page-chat" style={{ maxWidth: 720, display: "flex", flexDirection: "column" }}>
         <div style={{ display: "flex", alignItems: "center", gap: "0.85rem", marginBottom: "1.25rem", paddingBottom: "1.25rem", borderBottom: "1px solid var(--card-border)", flexShrink: 0 }}>
           <Link href="/messages" className="k-back" style={{ marginRight: "0.25rem" }}>←</Link>
           {other.avatar_url ? (

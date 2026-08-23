@@ -151,8 +151,10 @@ function AddAffiliationFields({
 
       {/* Role / Degree */}
       <label className="k-label">
-        {ROLE_FIELD[kind].label}{" "}
-        <span style={{ fontWeight: 400, textTransform: "none", letterSpacing: "normal", color: "var(--text-muted)", fontSize: "0.75rem" }}>(optional)</span>
+        <span style={{ display: "flex", alignItems: "baseline", gap: "0.3rem" }}>
+          {ROLE_FIELD[kind].label}
+          <span style={{ fontWeight: 400, textTransform: "none", letterSpacing: "normal", color: "var(--text-muted)", fontSize: "0.75rem" }}>(optional)</span>
+        </span>
         <input
           name="role"
           placeholder={ROLE_FIELD[kind].placeholder}
@@ -164,12 +166,17 @@ function AddAffiliationFields({
       {/* Date range */}
       <div style={{ display: "grid", gap: "1rem", gridTemplateColumns: "1fr 1fr" }} className="k-affil-dates">
         <label className="k-label">
-          From
-          <span style={{ fontWeight: 400, textTransform: "none", letterSpacing: "normal", color: "var(--text-muted)", fontSize: "0.75rem", marginLeft: "0.3rem" }}>(optional)</span>
+          <span style={{ display: "flex", alignItems: "baseline", gap: "0.3rem" }}>
+            From
+            <span style={{ fontWeight: 400, textTransform: "none", letterSpacing: "normal", color: "var(--text-muted)", fontSize: "0.75rem" }}>(optional)</span>
+          </span>
           <input type="date" name="started_on" className="k-input" style={{ marginTop: "0.35rem", fontWeight: 400, textTransform: "none", letterSpacing: "normal" }} />
         </label>
         <label className="k-label">
-          To
+          <span style={{ display: "flex", alignItems: "baseline", gap: "0.3rem" }}>
+            To
+            <span style={{ fontWeight: 400, textTransform: "none", letterSpacing: "normal", color: "var(--text-muted)", fontSize: "0.75rem" }}>(optional)</span>
+          </span>
           <input
             type="date" name="ended_on"
             disabled={isCurrent}
