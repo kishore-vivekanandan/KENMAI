@@ -33,11 +33,14 @@ V1 targets the fastest path to validation at ~€0, no credit card required.
 | Styling          | DM Sans + Inter fonts, custom `k-` CSS design system                |
 | Hosting          | Vercel                                                              |
 | Database         | Supabase (PostgreSQL) — data + storage                              |
+| File storage     | Supabase Storage (`avatars` bucket, public)                         |
 | Auth             | **Auth.js (NextAuth v5)** — Google OAuth, LinkedIn OIDC             |
 | Auth sessions    | Prisma + `@auth/prisma-adapter` → stored in Supabase Postgres       |
 | Email/password   | Supabase Auth (email verification via Gmail SMTP)                   |
 | Notifications    | Polling via `/api/notifications/count` (20s interval)               |
 | Messaging        | Polling via `/api/messages` (5s interval while conversation open)   |
+| Rich text        | TipTap (headless) — Bold, Italic, Underline, Hyperlinks             |
+| HTML sanitization| Custom allowlist sanitizer (`src/lib/sanitize.ts`) — zero deps      |
 | Email            | Gmail SMTP via Supabase (kaenmai.admin@gmail.com)                   |
 | CDN / WAF        | Cloudflare (added in Stage 2)                                       |
 | Mobile           | React Native + Expo (later phase)                                   |
@@ -98,7 +101,7 @@ Copy [`.env.example`](./.env.example) to `.env.local` and fill in the values. Ne
 
 ## Repository status
 
-### Completed (V1)
+### Completed (V1 + Beta polish)
 
 - [x] Repo structure + docs
 - [x] Next.js 16 App Router scaffold with DM Sans / Inter fonts
@@ -111,9 +114,16 @@ Copy [`.env.example`](./.env.example) to `.env.local` and fill in the values. Ne
 - [x] Email + Password auth (signup / signin / reset) via Supabase Auth + Gmail SMTP
 - [x] Deployed to Vercel (https://kaenmai.vercel.app)
 - [x] Profiles + affiliations (edit profile, add/list/remove affiliations, org dedup)
+- [x] **Profile picture upload** — camera overlay on avatar, uploads via `/api/profile/avatar`, stored in Supabase Storage (`avatars` bucket), no direct browser→Supabase calls
 - [x] Discovery (`/discovery`) — people who share your past, ranked by overlap
 - [x] Social graph — follow (one-way, limit 1,000) and connect (mutual, limit 150)
+- [x] **Rich text post composer** — TipTap editor with Bold / Italic / Underline / Hyperlink toolbar
+  - HTML stored in existing `body text` column, sanitized server-side and client-side
+  - Backward-compatible: existing plain-text posts render unchanged
+  - Custom zero-dependency HTML sanitizer (`src/lib/sanitize.ts`) — no `jsdom` runtime dep
 - [x] Posts / comments / typed reactions (feed scoped to follows + connections)
+- [x] **Time-based greeting on feed** — "Good morning/afternoon/evening, [name]" replacing plain "Your feed" heading
+- [x] **Connections page redesigned** — sections for Your Connections (with count) and Following (with count + Unfollow)
 - [x] **Notifications** — polling-based in-app bell (every 20s via `/api/notifications/count`)
   - Triggers: follow, connection request/accepted, post reaction, post comment
   - Direct messages excluded from bell — shown in messages badge only
@@ -125,6 +135,12 @@ Copy [`.env.example`](./.env.example) to `.env.local` and fill in the values. Ne
   - People: sort by most shared / recent / alphabetical; filter by org type + org name
   - Posts: ranked by tier (own → connections/follows → affiliation peers)
   - Organizations: inline member expansion with pagination
+- [x] **Full mobile responsiveness**
+  - Bottom tab bar (Feed / Discover / Connect / Profile) on mobile — desktop keeps top navbar
+  - Instagram-style full-width search takeover on mobile
+  - Sign-out moved to Profile page header on mobile
+  - All panels, dropdowns, and inputs constrained to viewport width
+  - `100dvh` for message thread (accounts for mobile browser chrome)
 - [x] Kaenmai logo (people-as-K mark) across all pages
 - [x] Favicon set (16px, 32px, 180px Apple touch, 192/512px Android)
 - [x] Google Search Console verification + SEO metadata
