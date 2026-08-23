@@ -120,13 +120,13 @@ export default async function PublicPostPage({ params }: Props) {
         {/* Join banner */}
         <div className="k-join-banner">
           <p>
-            <strong>Join Kaenmai</strong> to connect with {authorName} and people from your shared past.
+            <strong>Join Kaenmai</strong> to connect with {authorName} and people from your affiliations.
           </p>
           <p style={{ fontSize: "0.82rem" }}>
-            React, comment, and build meaningful connections with people who share your history.
+            Build meaningful connections with people aroud you.
           </p>
           <Link href="/login" className="k-btn-primary" style={{ height: 44, fontSize: "0.9rem", padding: "0 1.75rem" }}>
-            Get started — it&rsquo;s free
+            Get started — it&rsquo;s limited
           </Link>
           <p style={{ fontSize: "0.75rem", color: "var(--text-muted)", margin: 0 }}>
             Already a member?{" "}

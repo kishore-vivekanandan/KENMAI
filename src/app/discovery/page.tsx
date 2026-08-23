@@ -23,7 +23,7 @@ export default async function DashboardPage() {
       <div className="k-page">
         <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: "1.75rem", flexWrap: "wrap", gap: "1rem" }}>
           <div>
-            <h1 className="k-page-title">People from your Kaenmai</h1>
+            <h1 className="k-page-title">People from your Affiliations</h1>
             <p style={{ marginTop: "0.35rem", fontSize: "0.88rem", color: "var(--text-secondary)" }}>
               People you share an affiliation with — a company, a university, a community.
             </p>

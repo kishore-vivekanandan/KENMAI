@@ -1,0 +1,31 @@
+- generic [active] [ref=f3e1]:
+  - generic [ref=f3e3]:
+    - generic [ref=f3e4]:
+      - img "Kaenmai" [ref=f3e5]
+      - generic [ref=f3e6]:
+        - paragraph [ref=f3e7]: Kaenmai
+        - paragraph [ref=f3e8]: Sign in to connect with people from your affiliations
+    - generic [ref=f3e9]:
+      - button "Continue with Google" [ref=f3e10] [cursor=pointer]
+      - button "Continue with LinkedIn" [ref=f3e16] [cursor=pointer]
+    - generic [ref=f3e19]: or use email
+    - generic [ref=f3e23]:
+      - button "Sign in" [ref=f3e24] [cursor=pointer]
+      - button "Sign up" [ref=f3e25] [cursor=pointer]
+    - generic [ref=f3e26]:
+      - textbox "Email" [ref=f3e27]
+      - generic [ref=f3e28]:
+        - textbox "Password" [ref=f3e29]
+        - button "Show password" [ref=f3e30] [cursor=pointer]
+      - link "Forgot password?" [ref=f3e35] [cursor=pointer]:
+        - /url: /auth/reset-password
+      - button "Sign in" [ref=f3e36] [cursor=pointer]
+    - paragraph [ref=f3e37]:
+      - text: By continuing you agree to our
+      - link "Terms" [ref=f3e38] [cursor=pointer]:
+        - /url: /terms
+      - text: and
+      - link "Privacy" [ref=f3e39] [cursor=pointer]:
+        - /url: /privacy
+  - button "Open Next.js Dev Tools" [ref=f3e45] [cursor=pointer]
+  - alert [ref=f3e49]

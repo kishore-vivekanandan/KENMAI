@@ -41,7 +41,7 @@ export default async function PersonPage({
       <Navbar />
       <div className="k-page">
         <Link href="/discovery" className="k-back" style={{ marginBottom: "1.5rem", display: "inline-flex" }}>
-          ← People from your Kaenmai
+          ← People from your Affiliations
         </Link>
 
         <div className="k-card" style={{ marginBottom: "1.25rem" }}>

@@ -1,0 +1,29 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e2]:
+    - main [ref=e3]:
+      - generic [ref=e4]:
+        - generic [ref=e5]:
+          - img "Kaenmai logo" [ref=e6]
+          - generic [ref=e7]:
+            - heading "Kaenmai" [level=1] [ref=e8]
+            - generic [ref=e9]: கேண்மை
+        - generic [ref=e10]:
+          - paragraph [ref=e11]: Follow broadly. Connect meaningfully.
+          - paragraph [ref=e12]: Kaenmai is a place where meaningful connections happen. Connect with people across your companies, universities, teams, and communities — and discover where those connections can lead through knowledge, mentorship, and opportunity.
+        - generic [ref=e13]:
+          - link "Get started" [ref=e14] [cursor=pointer]:
+            - /url: /login
+          - link "About" [ref=e15] [cursor=pointer]:
+            - /url: /about
+        - generic [ref=e16]:
+          - generic [ref=e17]: Shared affiliations
+          - generic [ref=e18]: 150 meaningful connections
+          - generic [ref=e19]: Follow up to 1,000
+    - contentinfo [ref=e20]:
+      - link "About" [ref=e21] [cursor=pointer]:
+        - /url: /about
+      - link "Privacy" [ref=e22] [cursor=pointer]:
+        - /url: /privacy
+      - link "Terms" [ref=e23] [cursor=pointer]:
+        - /url: /terms
+  - alert [ref=e24]

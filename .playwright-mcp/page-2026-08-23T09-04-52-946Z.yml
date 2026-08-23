@@ -1,0 +1,12 @@
+- generic [active] [ref=e1]:
+  - navigation [ref=e50]:
+    - generic [ref=e51]:
+      - link "Kaenmai" [ref=e52] [cursor=pointer]:
+        - /url: "#"
+      - generic [ref=e55]:
+        - searchbox "Search people, posts, orgs…" [ref=e57]
+        - button "✕" [ref=e58] [cursor=pointer]
+      - button [ref=e60] [cursor=pointer]
+  - generic [ref=e64]:
+    - heading "Your feed" [level=1] [ref=e65]
+    - paragraph [ref=e66]: Content below navbar...
