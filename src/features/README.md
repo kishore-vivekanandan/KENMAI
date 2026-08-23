@@ -11,7 +11,7 @@ something to `src/components` or `src/lib` only once a second feature needs it.
 | `connections`    | ✅     | Follow / connect edges, network counters, relationship actions.       |
 | `posts`          | ✅     | Posts, comments, typed reactions (like/celebrate/insightful/support). |
 | `discovery`      | ✅     | Affiliation-overlap people suggestions (`/discovery` page).           |
-| `notifications`  | ✅     | Real-time in-app bell with Supabase Realtime.                         |
-| `messaging`      | ✅     | Real-time 1:1 DM — side panel + `/messages` + `/messages/[id]`.       |
+| `notifications`  | ✅     | Polling-based bell badge (20s). Bell excludes DMs — those go to messaging badge. |
+| `messaging`      | ✅     | Polling-based 1:1 DM (5s) — side panel + `/messages` + `/messages/[id]`.        |
 | `search`         | ✅     | Navbar typeahead + `/search` page (People / Posts / Orgs).            |
 | `communities`    | 🔜     | Community creation, membership, feed, moderation.                     |

@@ -32,11 +32,12 @@ V1 targets the fastest path to validation at ~€0, no credit card required.
 | Web frontend     | Next.js 16 (App Router) + React 19 + TypeScript                     |
 | Styling          | DM Sans + Inter fonts, custom `k-` CSS design system                |
 | Hosting          | Vercel                                                              |
-| Database         | Supabase (PostgreSQL) — data + storage + realtime                   |
+| Database         | Supabase (PostgreSQL) — data + storage                              |
 | Auth             | **Auth.js (NextAuth v5)** — Google OAuth, LinkedIn OIDC             |
-| Auth sessions    | Prisma + `@prisma/adapter-pg` → stored in Supabase Postgres         |
+| Auth sessions    | Prisma + `@auth/prisma-adapter` → stored in Supabase Postgres       |
 | Email/password   | Supabase Auth (email verification via Gmail SMTP)                   |
-| Realtime         | Supabase Realtime (notifications, messages)                         |
+| Notifications    | Polling via `/api/notifications/count` (20s interval)               |
+| Messaging        | Polling via `/api/messages` (5s interval while conversation open)   |
 | Email            | Gmail SMTP via Supabase (kaenmai.admin@gmail.com)                   |
 | CDN / WAF        | Cloudflare (added in Stage 2)                                       |
 | Mobile           | React Native + Expo (later phase)                                   |
@@ -82,7 +83,7 @@ Copy [`.env.example`](./.env.example) to `.env.local` and fill in the values. Ne
 | Variable | Description |
 |----------|-------------|
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase anon key (public, used for Realtime) |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase anon key (public — only used server-side now) |
 | `SUPABASE_SERVICE_ROLE_KEY` | Server-only service role key (bypasses RLS — all DB queries) |
 | `DATABASE_URL` | Supabase Postgres connection string (pgbouncer transaction mode, port 6543) |
 | `AUTH_SECRET` | Random 32-char secret for Auth.js session signing (`openssl rand -base64 32`) |
@@ -113,10 +114,12 @@ Copy [`.env.example`](./.env.example) to `.env.local` and fill in the values. Ne
 - [x] Discovery (`/discovery`) — people who share your past, ranked by overlap
 - [x] Social graph — follow (one-way, limit 1,000) and connect (mutual, limit 150)
 - [x] Posts / comments / typed reactions (feed scoped to follows + connections)
-- [x] **Notifications** — real-time in-app bell with Supabase Realtime
-  - Triggers: follow, connection request/accepted, post reaction, post comment, direct message
-- [x] **Direct messaging** — real-time 1:1 between accepted connections
+- [x] **Notifications** — polling-based in-app bell (every 20s via `/api/notifications/count`)
+  - Triggers: follow, connection request/accepted, post reaction, post comment
+  - Direct messages excluded from bell — shown in messages badge only
+- [x] **Direct messaging** — polling-based 1:1 between accepted connections (5s when conversation open)
   - Side panel (navbar chat icon) + dedicated `/messages` and `/messages/[id]` pages
+- [x] **No direct browser → Supabase calls** — all client-side fetching proxied through `/api/*` routes
 - [x] **Search** — navbar typeahead + `/search` page
   - Sectioned results: People, Posts, Organizations (all affiliation-gated)
   - People: sort by most shared / recent / alphabetical; filter by org type + org name

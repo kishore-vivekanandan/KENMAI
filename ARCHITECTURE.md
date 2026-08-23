@@ -13,6 +13,43 @@ living design doc, not a spec — expect it to change as the product is validate
 3. **Validate before you scale.** Every infrastructure choice is the cheapest
    one that answers "will people use this?" (see the staged evolution in the
    README).
+4. **No direct browser → Supabase calls. Ever.** All client-side data fetching
+   must go through Next.js API routes on `kaenmai.vercel.app`. See the
+   [Browser data fetching rule](#browser-data-fetching-rule) section below.
+
+---
+
+## ⚠️ Browser data fetching rule
+
+> **Mandatory:** Client Components (`"use client"`) must NEVER import from
+> `@/lib/supabase/client` or call `supabase.co` directly.
+
+**Why:** Corporate networks (and some ISPs) use DNS security filters (e.g. Cisco
+Umbrella) that intercept or block connections to `*.supabase.co`. This breaks
+any browser-to-Supabase call. It also leaks implementation details (Supabase
+project URL) to users.
+
+**The rule:**
+- ✅ Server Components, Server Actions, API routes → use `createClient()` from `@/lib/supabase/server`
+- ✅ Client Components → use `fetch("/api/...")` to call your own Next.js API routes
+- ❌ Client Components → never `import { createClient } from "@/lib/supabase/client"`
+- ❌ Client Components → never call `supabase.from(...)`, `supabase.rpc(...)` etc. directly
+
+**Current browser-safe API routes (all go through `kaenmai.vercel.app`):**
+
+| Route | Purpose |
+|-------|---------|
+| `GET /api/notifications/count` | Unread bell + message badge counts (polled every 20s) |
+| `GET /api/notifications` | Full notification list for bell panel |
+| `GET /api/messages?conversation_id=` | Message thread polling (every 5s) + side panel load |
+| `GET /api/search/typeahead?q=` | Navbar search dropdown |
+| `GET /api/search/org-members?org_id=` | Org member expansion in search results |
+| `GET /api/organizations/search?q=&kind=` | Affiliation autocomplete |
+
+When adding new client-side data fetching, always add a new `/api/*` route
+rather than importing the Supabase client into a Client Component.
+
+---
 
 ## The core insight, modeled
 
@@ -177,8 +214,8 @@ Palette: navy `#1E2A3B` (navbar), teal `#0D9488` (accents), cool-gray `#F1F4F8` 
 - **Discovery:** `/discovery` — affiliation-overlap ranked people suggestions
 - **Social graph:** follow / connect with network limits (150 connections, 1,000 follows)
 - **Content:** posts, comments, typed reactions, feed
-- **Notifications:** real-time in-app bell (Supabase Realtime)
-- **Messaging:** real-time 1:1 DM, side panel + full page
+- **Notifications:** polling via `/api/notifications/count` every 20s. Bell badge excludes `direct_message` type (shown in messages badge only).
+- **Messaging:** polling via `/api/messages` every 5s while a conversation is open. Messages badge polls same count endpoint.
 - **Search:** navbar typeahead + `/search` page with People / Posts / Orgs sections
 
 ### Later phases
