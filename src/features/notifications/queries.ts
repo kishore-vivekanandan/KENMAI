@@ -20,6 +20,7 @@ export async function getUnreadCount(userId: string): Promise<number> {
     .from("notifications")
     .select("id", { count: "exact", head: true })
     .eq("recipient_id", userId)
-    .is("read_at", null);
+    .is("read_at", null)
+    .neq("type", "direct_message"); // direct_message shown in messages badge only
   return count ?? 0;
 }

@@ -14,11 +14,14 @@ export async function GET() {
   const userId = session.user.id;
 
   const [{ count: unread }, { count: messages }] = await Promise.all([
+    // Bell: all unread notifications EXCEPT direct_message (those show in messages badge)
     supabase
       .from("notifications")
       .select("id", { count: "exact", head: true })
       .eq("recipient_id", userId)
-      .is("read_at", null),
+      .is("read_at", null)
+      .neq("type", "direct_message"),
+    // Messages badge: only direct_message notifications
     supabase
       .from("notifications")
       .select("id", { count: "exact", head: true })
