@@ -6,18 +6,26 @@ import { PostComposer } from "@/features/posts/post-composer";
 import { PostCard } from "@/features/posts/post-card";
 import { Navbar } from "@/components/navbar";
 import { BottomNav } from "@/components/bottom-nav";
+import { Greeting } from "@/components/greeting";
+import { createClient } from "@/lib/supabase/server";
 
 export default async function FeedPage() {
   const session = await auth();
   if (!session?.user) redirect("/login");
 
-  const posts = await getFeed(session.user.id);
+  const supabase = createClient();
+  const [posts, { data: profile }] = await Promise.all([
+    getFeed(session.user.id),
+    supabase.from("profiles").select("display_name").eq("id", session.user.id).single(),
+  ]);
+
+  const name = profile?.display_name ?? session.user.name ?? session.user.email ?? "there";
 
   return (
     <>
       <Navbar active="feed" />
       <div className="k-page">
-        <h1 className="k-page-title" style={{ marginBottom: "1.5rem" }}>Your feed</h1>
+        <Greeting name={name} />
 
         <PostComposer />
 
