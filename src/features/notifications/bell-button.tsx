@@ -54,9 +54,7 @@ export function BellButton({
           setNotifs((prev) => [enriched, ...prev].slice(0, 30));
         }
       )
-      .subscribe((status) => {
-        console.log("[bell] realtime status:", status);
-      });
+      .subscribe();
 
     return () => { supabase.removeChannel(channel); };
   }, [userId]);

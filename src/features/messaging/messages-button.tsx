@@ -49,9 +49,7 @@ export function MessagesButton({
           }
         }
       )
-      .subscribe((status) => {
-        console.log("[msg-badge] realtime status:", status);
-      });
+      .subscribe();
 
     return () => { supabase.removeChannel(channel); };
   }, [userId]);
