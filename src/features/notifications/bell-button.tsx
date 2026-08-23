@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { createClient } from "@/lib/supabase/client";
 import { markAllRead } from "./actions";
 import { NotificationItem } from "./notification-item";
 import type { Notification } from "@/lib/types/notifications";
@@ -45,14 +44,11 @@ export function BellButton({
           setCount(unread);
           // If count went up, fetch latest notifications to populate the panel
           if (unread > 0) {
-            const supabase = createClient();
-            const { data } = await supabase
-              .from("notifications")
-              .select("id, recipient_id, actor_id, type, entity_id, entity_type, read_at, created_at, actor:profiles!notifications_actor_id_fkey (display_name, avatar_url)")
-              .eq("recipient_id", userId)
-              .order("created_at", { ascending: false })
-              .limit(30);
-            if (data) setNotifs(data as unknown as Notification[]);
+            const res2 = await fetch("/api/notifications");
+            if (res2.ok) {
+              const data = await res2.json();
+              setNotifs(data as Notification[]);
+            }
           }
         }
       } catch { /* non-fatal */ }
