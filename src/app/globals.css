@@ -729,6 +729,15 @@ body {
 @media (min-width: 640px) {
   .k-search-form { display: flex; }
   .k-search-icon-btn { display: none; }
+
+  /* Restore normal (non-takeover) search input sizing on desktop */
+  .k-search-input {
+    width: 220px;
+  }
+
+  .k-search-input:focus {
+    width: 280px;
+  }
 }
 
 .k-search-form.expanded {
@@ -863,4 +872,252 @@ body {
   border: 1px solid var(--card-border);
   border-radius: 10px;
   box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+}
+
+/* ── Mobile-only sign-out on profile page ────────────────── */
+.k-mobile-signout {
+  display: none;
+}
+
+@media (max-width: 639px) {
+  .k-mobile-signout {
+    display: block;
+    flex-shrink: 0;
+  }
+
+  .k-mobile-signout-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    background: none;
+    border: 1.5px solid rgba(0,0,0,0.09);
+    cursor: pointer;
+    color: var(--text-muted);
+    transition: color 0.15s, border-color 0.15s, background 0.15s;
+  }
+
+  .k-mobile-signout-btn:hover {
+    color: #e11d48;
+    border-color: rgba(225,29,72,0.25);
+    background: rgba(225,29,72,0.05);
+  }
+}
+
+/* ── Bottom tab bar (mobile only) ────────────────────────── */
+.k-bottom-nav {
+  display: none;
+}
+
+@media (max-width: 639px) {
+  .k-bottom-nav {
+    display: flex;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 50;
+    background: var(--navy);
+    border-top: 1px solid var(--navy-border);
+    height: 56px;
+    align-items: stretch;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .k-bottom-nav-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.2rem;
+    text-decoration: none;
+    color: rgba(255,255,255,0.48);
+    font-size: 0.6rem;
+    font-weight: 500;
+    transition: color 0.15s;
+    padding: 0.3rem 0 0.2rem;
+    position: relative;
+  }
+
+  .k-bottom-nav-item svg {
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+  }
+
+  .k-bottom-nav-item.active {
+    color: var(--teal-light);
+  }
+
+  .k-bottom-nav-item.active::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 24px;
+    height: 2px;
+    border-radius: 0 0 2px 2px;
+    background: var(--teal);
+  }
+
+  .k-bottom-nav-badge {
+    position: absolute;
+    top: 4px;
+    left: calc(50% + 6px);
+    min-width: 15px;
+    height: 15px;
+    padding: 0 3px;
+    border-radius: 999px;
+    background: #ef4444;
+    color: #fff;
+    font-size: 0.58rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1.5px solid var(--navy);
+    pointer-events: none;
+  }
+
+  /* Extra bottom padding on all pages so content isn't hidden behind tab bar */
+  .k-page {
+    padding-bottom: calc(4rem + 56px + env(safe-area-inset-bottom));
+  }
+
+  /* ── Navbar on mobile ──────────────────────────────────── */
+  .k-navbar-inner {
+    height: 52px;
+    padding: 0 0.85rem;
+    gap: 0.6rem;
+    position: relative; /* positioning context for search takeover */
+  }
+
+  /* Hide desktop nav links */
+  .k-nav-links {
+    display: none;
+  }
+
+  /* Hide sign-out — moved to profile page on mobile */
+  .k-signout-btn {
+    display: none;
+  }
+
+  /* Logo: shrink image to 36px, hide Tamil subtitle */
+  .k-logo img {
+    width: 36px !important;
+    height: 36px !important;
+  }
+
+  .k-logo-ta {
+    display: none;
+  }
+
+  .k-logo-text {
+    font-size: 1rem;
+  }
+
+  /* ── Instagram-style search takeover ──────────────────── */
+  .k-search-form.expanded {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 52px;
+    background: var(--navy);
+    z-index: 10;
+    padding: 0 0.75rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  /* Input fills available width in expanded takeover */
+  .k-search-form.expanded .k-search-input {
+    width: 100% !important;
+    flex: 1;
+  }
+
+  /* Normal (non-expanded) search input on mobile: fixed width */
+  .k-search-input {
+    width: 160px;
+  }
+
+  .k-search-input:focus {
+    width: 160px;
+  }
+
+  /* ── Panels constrained to viewport ───────────────────── */
+  .k-panel {
+    width: calc(100vw - 1rem);
+    max-width: 360px;
+    right: -0.5rem;
+  }
+
+  .k-side-panel {
+    width: 100vw;
+    border-left: none;
+    border-radius: 0;
+  }
+
+  /* ── Message bubbles: wider on small screens ──────────── */
+  .k-msg-bubble {
+    max-width: 86%;
+  }
+
+  /* ── Buttons: minimum 44px touch target ───────────────── */
+  .k-btn-primary,
+  .k-btn-outline {
+    height: 44px;
+  }
+
+  /* ── Page title: slightly smaller ─────────────────────── */
+  .k-page-title {
+    font-size: 1.3rem;
+  }
+
+  /* ── Empty state: less padding ────────────────────────── */
+  .k-empty {
+    padding: 2rem 1.25rem;
+  }
+
+  /* ── Landing hero: tighter on small screens ───────────── */
+  .k-landing-hero {
+    padding: 3rem 1.25rem 2rem;
+  }
+
+  /* ── Login card: fit the screen ───────────────────────── */
+  .k-login-card {
+    padding: 2rem 1.25rem;
+    border-radius: 16px;
+  }
+
+  /* ── Filter bar: tighter gap ──────────────────────────── */
+  .k-filter-bar {
+    gap: 0.6rem;
+  }
+
+  /* ── Typeahead: don't overflow viewport ───────────────── */
+  .k-typeahead {
+    min-width: 0;
+    width: calc(100vw - 1.5rem);
+    left: 0;
+  }
+
+  /* ── Message thread page: tighter padding so chat fills screen ── */
+  .k-msg-thread-page {
+    padding-left: 0.85rem !important;
+    padding-right: 0.85rem !important;
+    padding-top: 1rem !important;
+    height: calc(100dvh - 52px) !important;
+  }
+
+  /* ── Message thread: use dynamic viewport height ──────── */
+  /* Applied via inline style on page, but support the class too */
+  .k-msg-thread-page-legacy {
+    height: calc(100dvh - 52px);
+  }
 }

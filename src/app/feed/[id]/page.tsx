@@ -10,6 +10,7 @@ import { DeleteCommentButton } from "@/features/posts/delete-comment-button";
 import { timeAgo } from "@/lib/time";
 import { REACTION_KINDS } from "@/lib/types/posts";
 import { Navbar } from "@/components/navbar";
+import { BottomNav } from "@/components/bottom-nav";
 
 export default async function PostPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -88,6 +89,7 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
           </ul>
         </section>
       </div>
+      <BottomNav active="feed" />
     </>
   );
 }

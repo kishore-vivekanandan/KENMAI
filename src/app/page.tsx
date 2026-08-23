@@ -14,11 +14,11 @@ export default function Home() {
         <div style={{ position: "relative", zIndex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: "2.5rem" }}>
 
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "1.1rem" }}>
-            <Image src="/logo-white.png" alt="Kaenmai logo" width={200} height={200} />
+            <Image src="/logo-white.png" alt="Kaenmai logo" width={200} height={200} style={{ width: "clamp(100px, 40vw, 200px)", height: "auto" }} />
             <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "0.25rem" }}>
               <h1 style={{
                 fontFamily: "'DM Sans', sans-serif",
-                fontSize: "clamp(2.6rem, 6vw, 3.6rem)",
+                fontSize: "clamp(1.8rem, 6vw, 3.6rem)",
                 fontWeight: 700,
                 color: "#fff",
                 letterSpacing: "-0.03em",

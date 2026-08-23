@@ -1,12 +1,13 @@
 import Image from "next/image";
 import { redirect } from "next/navigation";
-import { auth } from "@/auth";
+import { auth, signOut } from "@/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getMyAffiliations } from "@/features/affiliations/queries";
 import { ProfileForm } from "@/features/profiles/profile-form";
 import { AffiliationList } from "@/features/affiliations/affiliation-list";
 import { AddAffiliation } from "@/features/affiliations/add-affiliation";
 import { Navbar } from "@/components/navbar";
+import { BottomNav } from "@/components/bottom-nav";
 
 export default async function ProfilePage() {
   const session = await auth();
@@ -35,13 +36,26 @@ export default async function ProfilePage() {
               {(profile?.display_name ?? session.user.email ?? "?").charAt(0).toUpperCase()}
             </div>
           )}
-          <div>
+          <div style={{ flex: 1, minWidth: 0 }}>
             <h1 style={{ fontWeight: 700, fontSize: "1.25rem", color: "var(--text-primary)", letterSpacing: "-0.01em", margin: 0 }}>
               {profile?.display_name ?? session.user.email}
             </h1>
             {profile?.headline && <p style={{ fontSize: "0.875rem", color: "var(--text-secondary)", margin: "0.15rem 0 0" }}>{profile.headline}</p>}
             <p style={{ fontSize: "0.78rem", color: "var(--text-muted)", margin: "0.1rem 0 0" }}>{session.user.email}</p>
           </div>
+          {/* Sign out — visible on mobile only (hidden on desktop, lives in navbar there) */}
+          <form
+            action={async () => { "use server"; await signOut({ redirectTo: "/login" }); }}
+            className="k-mobile-signout"
+          >
+            <button type="submit" className="k-mobile-signout-btn" aria-label="Sign out">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                <polyline points="16 17 21 12 16 7"/>
+                <line x1="21" y1="12" x2="9" y2="12"/>
+              </svg>
+            </button>
+          </form>
         </div>
 
         <section className="k-card" style={{ marginBottom: "1.25rem" }}>
@@ -64,6 +78,7 @@ export default async function ProfilePage() {
           <AddAffiliation />
         </section>
       </div>
+      <BottomNav active="profile" />
     </>
   );
 }

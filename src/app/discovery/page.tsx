@@ -6,6 +6,7 @@ import { getNetworkCounts } from "@/features/connections/queries";
 import { PersonCard } from "@/features/discovery/person-card";
 import { NetworkCounters } from "@/features/connections/network-counters";
 import { Navbar } from "@/components/navbar";
+import { BottomNav } from "@/components/bottom-nav";
 
 export default async function DashboardPage() {
   const session = await auth();
@@ -43,6 +44,7 @@ export default async function DashboardPage() {
           </div>
         )}
       </div>
+      <BottomNav active="discover" />
     </>
   );
 }

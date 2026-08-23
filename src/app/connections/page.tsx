@@ -11,6 +11,7 @@ import { RequestActions } from "@/features/connections/request-actions";
 import { DisconnectButton } from "@/features/connections/disconnect-button";
 import { NetworkCounters } from "@/features/connections/network-counters";
 import { Navbar } from "@/components/navbar";
+import { BottomNav } from "@/components/bottom-nav";
 import type { ConnectionPerson, IncomingRequest } from "@/lib/types/connections";
 
 export default async function ConnectionsPage() {
@@ -65,6 +66,7 @@ export default async function ConnectionsPage() {
           )}
         </section>
       </div>
+      <BottomNav active="connections" />
     </>
   );
 }

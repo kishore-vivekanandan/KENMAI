@@ -5,6 +5,7 @@ import { getFeed } from "@/features/posts/queries";
 import { PostComposer } from "@/features/posts/post-composer";
 import { PostCard } from "@/features/posts/post-card";
 import { Navbar } from "@/components/navbar";
+import { BottomNav } from "@/components/bottom-nav";
 
 export default async function FeedPage() {
   const session = await auth();
@@ -39,6 +40,7 @@ export default async function FeedPage() {
           </div>
         )}
       </div>
+      <BottomNav active="feed" />
     </>
   );
 }
