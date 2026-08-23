@@ -1,4 +1,3 @@
-import Image from "next/image";
 import { redirect } from "next/navigation";
 import { auth, signOut } from "@/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -6,6 +5,7 @@ import { getMyAffiliations } from "@/features/affiliations/queries";
 import { ProfileForm } from "@/features/profiles/profile-form";
 import { AffiliationList } from "@/features/affiliations/affiliation-list";
 import { AddAffiliation } from "@/features/affiliations/add-affiliation";
+import { AvatarUpload } from "@/features/profiles/avatar-upload";
 import { Navbar } from "@/components/navbar";
 import { BottomNav } from "@/components/bottom-nav";
 
@@ -29,13 +29,10 @@ export default async function ProfilePage() {
       <Navbar active="profile" />
       <div className="k-page">
         <div style={{ display: "flex", alignItems: "center", gap: "1rem", marginBottom: "2.5rem" }}>
-          {profile?.avatar_url ? (
-            <Image src={profile.avatar_url} alt="" width={72} height={72} style={{ borderRadius: "999px", border: "3px solid rgba(13,148,136,0.20)" }} />
-          ) : (
-            <div className="k-avatar-fallback" style={{ width: 72, height: 72, fontSize: "1.6rem" }}>
-              {(profile?.display_name ?? session.user.email ?? "?").charAt(0).toUpperCase()}
-            </div>
-          )}
+          <AvatarUpload
+            currentUrl={profile?.avatar_url ?? null}
+            displayName={profile?.display_name ?? null}
+          />
           <div style={{ flex: 1, minWidth: 0 }}>
             <h1 style={{ fontWeight: 700, fontSize: "1.25rem", color: "var(--text-primary)", letterSpacing: "-0.01em", margin: 0 }}>
               {profile?.display_name ?? session.user.email}
