@@ -77,3 +77,23 @@ export async function getNetworkCounts(userId: string): Promise<{ connectionCoun
   const row = (data?.[0] ?? {}) as { connection_count?: number; following_count?: number };
   return { connectionCount: row.connection_count ?? 0, followingCount: row.following_count ?? 0 };
 }
+
+export async function getFollowing(userId: string): Promise<ConnectionPerson[]> {
+  const supabase = createClient();
+  const { data, error } = await supabase
+    .from("follows")
+    .select("followee:profiles!follows_followee_id_fkey (id, display_name, headline, avatar_url)")
+    .eq("follower_id", userId)
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+
+  return (data ?? []).map((row: Record<string, unknown>) => {
+    const p = row.followee as Record<string, unknown>;
+    return {
+      profile_id: p.id as string,
+      display_name: (p.display_name as string | null) ?? null,
+      headline: (p.headline as string | null) ?? null,
+      avatar_url: (p.avatar_url as string | null) ?? null,
+    };
+  });
+}

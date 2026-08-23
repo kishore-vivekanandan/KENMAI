@@ -6,10 +6,11 @@ import {
   getMyConnections,
   getNetworkCounts,
   getPendingRequests,
+  getFollowing,
 } from "@/features/connections/queries";
 import { RequestActions } from "@/features/connections/request-actions";
 import { DisconnectButton } from "@/features/connections/disconnect-button";
-import { NetworkCounters } from "@/features/connections/network-counters";
+import { UnfollowButton } from "@/features/connections/unfollow-button";
 import { Navbar } from "@/components/navbar";
 import { BottomNav } from "@/components/bottom-nav";
 import type { ConnectionPerson, IncomingRequest } from "@/lib/types/connections";
@@ -19,21 +20,20 @@ export default async function ConnectionsPage() {
   if (!session?.user) redirect("/login");
   const userId = session.user.id;
 
-  const [requests, connections, counts] = await Promise.all([
+  const [requests, connections, counts, following] = await Promise.all([
     getPendingRequests(userId),
     getMyConnections(userId),
     getNetworkCounts(userId),
+    getFollowing(userId),
   ]);
 
   return (
     <>
       <Navbar active="connections" />
       <div className="k-page">
-        <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: "2rem", flexWrap: "wrap", gap: "1rem" }}>
-          <h1 className="k-page-title">Connections</h1>
-          <NetworkCounters connectionCount={counts.connectionCount} followingCount={counts.followingCount} />
-        </div>
+        <h1 className="k-page-title" style={{ marginBottom: "2rem" }}>Connections</h1>
 
+        {/* Connection requests */}
         <section style={{ marginBottom: "2rem" }}>
           <h2 className="k-section-title" style={{ marginBottom: "1rem" }}>
             Connection requests
@@ -52,8 +52,14 @@ export default async function ConnectionsPage() {
           )}
         </section>
 
-        <section>
-          <h2 className="k-section-title" style={{ marginBottom: "1rem" }}>Your connections</h2>
+        {/* Your connections */}
+        <section style={{ marginBottom: "2rem" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", marginBottom: "1rem" }}>
+            <h2 className="k-section-title">Your connections</h2>
+            <span style={{ fontSize: "0.8rem", fontWeight: 600, color: "var(--text-muted)", background: "var(--surface)", border: "1.5px solid var(--card-border)", borderRadius: "999px", padding: "0.15rem 0.6rem" }}>
+              {counts.connectionCount} / 150
+            </span>
+          </div>
           {connections.length === 0 ? (
             <p style={{ fontSize: "0.875rem", color: "var(--text-muted)" }}>
               No connections yet. Find people you share an affiliation with on your{" "}
@@ -61,7 +67,35 @@ export default async function ConnectionsPage() {
             </p>
           ) : (
             <ul style={{ display: "flex", flexDirection: "column", gap: "0.6rem", listStyle: "none", padding: 0 }}>
-              {connections.map((person) => <ConnectionRow key={person.profile_id} person={person} />)}
+              {connections.map((person) => (
+                <PersonRow key={person.profile_id} person={person}>
+                  <DisconnectButton otherId={person.profile_id} />
+                </PersonRow>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        {/* Following */}
+        <section>
+          <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", marginBottom: "1rem" }}>
+            <h2 className="k-section-title">Following</h2>
+            <span style={{ fontSize: "0.8rem", fontWeight: 600, color: "var(--text-muted)", background: "var(--surface)", border: "1.5px solid var(--card-border)", borderRadius: "999px", padding: "0.15rem 0.6rem" }}>
+              {counts.followingCount} / 1,000
+            </span>
+          </div>
+          {following.length === 0 ? (
+            <p style={{ fontSize: "0.875rem", color: "var(--text-muted)" }}>
+              You&rsquo;re not following anyone yet. Follow people on the{" "}
+              <Link href="/discovery" style={{ color: "var(--teal)", textDecoration: "none", fontWeight: 500 }}>Discover</Link> page.
+            </p>
+          ) : (
+            <ul style={{ display: "flex", flexDirection: "column", gap: "0.6rem", listStyle: "none", padding: 0 }}>
+              {following.map((person) => (
+                <PersonRow key={person.profile_id} person={person}>
+                  <UnfollowButton targetId={person.profile_id} />
+                </PersonRow>
+              ))}
             </ul>
           )}
         </section>
@@ -92,7 +126,7 @@ function RequestRow({ request }: { request: IncomingRequest }) {
   );
 }
 
-function ConnectionRow({ person }: { person: ConnectionPerson }) {
+function PersonRow({ person, children }: { person: ConnectionPerson; children: React.ReactNode }) {
   const name = person.display_name ?? "Someone";
   return (
     <li className="k-card" style={{ display: "flex", alignItems: "center", gap: "0.75rem", padding: "0.9rem 1rem" }}>
@@ -103,7 +137,7 @@ function ConnectionRow({ person }: { person: ConnectionPerson }) {
           {person.headline && <p style={{ fontSize: "0.8rem", color: "var(--text-secondary)", margin: "0.1rem 0 0" }}>{person.headline}</p>}
         </div>
       </Link>
-      <DisconnectButton otherId={person.profile_id} />
+      {children}
     </li>
   );
 }
@@ -112,3 +146,4 @@ function Avatar({ url, name, size }: { url: string | null; name: string; size: n
   if (url) return <Image src={url} alt="" width={size} height={size} style={{ borderRadius: "999px" }} />;
   return <div className="k-avatar-fallback" style={{ width: size, height: size, fontSize: size * 0.4 }}>{name.charAt(0).toUpperCase()}</div>;
 }
+
