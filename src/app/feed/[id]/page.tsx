@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { auth } from "@/auth";
+import DOMPurify from "isomorphic-dompurify";
 import { getComments, getPost, getReactionSummary } from "@/features/posts/queries";
 import { linkify } from "@/features/posts/linkify";
 import { ReactionBar } from "@/features/posts/reaction-bar";
@@ -11,6 +12,12 @@ import { timeAgo } from "@/lib/time";
 import { REACTION_KINDS } from "@/lib/types/posts";
 import { Navbar } from "@/components/navbar";
 import { BottomNav } from "@/components/bottom-nav";
+
+const HTML_RE = /<[a-z][\s\S]*>/i;
+const ALLOWED = {
+  ALLOWED_TAGS: ["p", "strong", "em", "u", "a", "br"],
+  ALLOWED_ATTR: ["href", "rel", "target"],
+};
 
 export default async function PostPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -48,7 +55,11 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
               <span style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>{timeAgo(post.created_at)}</span>
             </div>
           </div>
-          <p style={{ whiteSpace: "pre-wrap", fontSize: "0.95rem", lineHeight: 1.7, color: "var(--text-primary)", marginBottom: "1rem" }}>{linkify(post.body)}</p>
+          <p style={{ whiteSpace: "pre-wrap", fontSize: "0.95rem", lineHeight: 1.7, color: "var(--text-primary)", marginBottom: "1rem" }}>
+            {HTML_RE.test(post.body)
+              ? <span dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(post.body, ALLOWED) }} />
+              : linkify(post.body)}
+          </p>
           {reactionChips.length > 0 && (
             <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem", marginBottom: "0.75rem" }}>
               {reactionChips.map((r) => <span key={r.kind} style={{ fontSize: "0.8rem", color: "var(--text-secondary)" }}>{r.emoji} {reactions[r.kind]}</span>)}

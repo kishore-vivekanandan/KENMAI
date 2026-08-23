@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import DOMPurify from "isomorphic-dompurify";
 import { createClient } from "@/lib/supabase/server";
 import { auth } from "@/auth";
 import { REACTION_KINDS, type ReactionKind } from "@/lib/types/posts";
@@ -9,6 +10,11 @@ export type ActionResult = { error: string } | { error: null };
 
 const POST_MAX = 3000;
 const COMMENT_MAX = 2000;
+const HTML_RE = /<[a-z][\s\S]*>/i;
+const ALLOWED = {
+  ALLOWED_TAGS: ["p", "strong", "em", "u", "a", "br"],
+  ALLOWED_ATTR: ["href", "rel", "target"],
+};
 
 async function currentUserId(): Promise<string | null> {
   const session = await auth();
@@ -22,13 +28,21 @@ export async function createPost(
   const uid = await currentUserId();
   if (!uid) return { error: "You must be signed in." };
 
-  const body = String(formData.get("body") ?? "").trim();
+  let body = String(formData.get("body") ?? "").trim();
   if (!body) return { error: "Write something first." };
 
+  if (HTML_RE.test(body)) {
+    // Sanitize server-side — defense-in-depth, never trust client HTML
+    body = DOMPurify.sanitize(body, ALLOWED);
+    const plainText = body.replace(/<[^>]*>/g, "").trim();
+    if (!plainText) return { error: "Write something first." };
+    if (plainText.length > POST_MAX) return { error: `Post exceeds ${POST_MAX} characters.` };
+  } else {
+    if (body.length > POST_MAX) body = body.slice(0, POST_MAX);
+  }
+
   const supabase = createClient();
-  const { error } = await supabase
-    .from("posts")
-    .insert({ author_id: uid, body: body.slice(0, POST_MAX) });
+  const { error } = await supabase.from("posts").insert({ author_id: uid, body });
   if (error) return { error: error.message };
 
   revalidatePath("/feed");

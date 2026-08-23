@@ -1,10 +1,29 @@
 import Image from "next/image";
 import Link from "next/link";
+import DOMPurify from "isomorphic-dompurify";
 import { linkify } from "./linkify";
 import { ReactionBar } from "./reaction-bar";
 import { DeletePostButton } from "./delete-post-button";
 import { timeAgo } from "@/lib/time";
 import type { FeedItem } from "@/lib/types/posts";
+
+const HTML_RE = /<[a-z][\s\S]*>/i;
+const ALLOWED = {
+  ALLOWED_TAGS: ["p", "strong", "em", "u", "a", "br"],
+  ALLOWED_ATTR: ["href", "rel", "target"],
+};
+
+function PostBody({ body }: { body: string }) {
+  if (HTML_RE.test(body)) {
+    const clean = DOMPurify.sanitize(body, ALLOWED);
+    return <div className="k-post-body" dangerouslySetInnerHTML={{ __html: clean }} />;
+  }
+  return (
+    <p style={{ whiteSpace: "pre-wrap", fontSize: "0.925rem", lineHeight: 1.7, color: "var(--text-primary)", margin: 0 }}>
+      {linkify(body)}
+    </p>
+  );
+}
 
 export function PostCard({
   post,
@@ -50,12 +69,7 @@ export function PostCard({
       </div>
 
       {/* Body */}
-      <p style={{
-        whiteSpace: "pre-wrap", fontSize: "0.925rem", lineHeight: 1.7,
-        color: "var(--text-primary)", margin: 0,
-      }}>
-        {linkify(post.body)}
-      </p>
+      <PostBody body={post.body} />
 
       {/* Divider */}
       <hr className="k-divider" />
