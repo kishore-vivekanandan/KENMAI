@@ -30,38 +30,35 @@ export function BellButton({
   const [, startTransition] = useTransition();
   const panelRef = useRef<HTMLDivElement>(null);
 
-  // Realtime — increment badge on new notification for this user
+  // Realtime — client-side filter since anon key can't use server-side row filter
   useEffect(() => {
-    let instance: Awaited<ReturnType<typeof createRealtimeClient>> | null = null;
-
-    async function subscribe() {
-      const supabase = await createRealtimeClient();
-      instance = supabase;
-      supabase
-        .channel("notifications-bell")
-        .on(
-          "postgres_changes",
-          { event: "INSERT", schema: "public", table: "notifications", filter: `recipient_id=eq.${userId}` },
-          async (payload) => {
-            setCount((c) => c + 1);
-            const raw = payload.new as Notification;
-            let enriched: Notification = { ...raw, actor: null };
-            if (raw.actor_id) {
-              const { data } = await supabase
-                .from("profiles")
-                .select("display_name, avatar_url")
-                .eq("id", raw.actor_id)
-                .single();
-              if (data) enriched = { ...raw, actor: data };
-            }
-            setNotifs((prev) => [enriched, ...prev].slice(0, 30));
+    const supabase = createRealtimeClient();
+    const channel = supabase
+      .channel(`notif-${userId}`)
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "notifications" },
+        async (payload) => {
+          const raw = payload.new as Notification;
+          if (raw.recipient_id !== userId) return;
+          setCount((c) => c + 1);
+          let enriched: Notification = { ...raw, actor: null };
+          if (raw.actor_id) {
+            const { data } = await supabase
+              .from("profiles")
+              .select("display_name, avatar_url")
+              .eq("id", raw.actor_id)
+              .single();
+            if (data) enriched = { ...raw, actor: data };
           }
-        )
-        .subscribe();
-    }
+          setNotifs((prev) => [enriched, ...prev].slice(0, 30));
+        }
+      )
+      .subscribe((status) => {
+        console.log("[bell] realtime status:", status);
+      });
 
-    subscribe();
-    return () => { instance?.removeAllChannels(); };
+    return () => { supabase.removeChannel(channel); };
   }, [userId]);
 
   // Close panel on outside click
