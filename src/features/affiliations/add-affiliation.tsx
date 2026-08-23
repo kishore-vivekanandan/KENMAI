@@ -170,7 +170,7 @@ function AddAffiliationFields({
             From
             <span style={{ fontWeight: 400, textTransform: "none", letterSpacing: "normal", color: "var(--text-muted)", fontSize: "0.75rem" }}>(optional)</span>
           </span>
-          <input type="date" name="started_on" className="k-input" style={{ marginTop: "0.35rem", fontWeight: 400, textTransform: "none", letterSpacing: "normal" }} />
+          <input type="month" name="started_on" className="k-input" style={{ marginTop: "0.35rem", fontWeight: 400, textTransform: "none", letterSpacing: "normal" }} />
         </label>
         <label className="k-label">
           <span style={{ display: "flex", alignItems: "baseline", gap: "0.3rem" }}>
@@ -178,7 +178,7 @@ function AddAffiliationFields({
             <span style={{ fontWeight: 400, textTransform: "none", letterSpacing: "normal", color: "var(--text-muted)", fontSize: "0.75rem" }}>(optional)</span>
           </span>
           <input
-            type="date" name="ended_on"
+            type="month" name="ended_on"
             disabled={isCurrent}
             className="k-input"
             style={{ marginTop: "0.35rem", fontWeight: 400, textTransform: "none", letterSpacing: "normal", opacity: isCurrent ? 0.45 : 1 }}

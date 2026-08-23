@@ -614,7 +614,6 @@ body {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  padding-bottom: env(safe-area-inset-bottom);
 }
 
 /* ── Message thread ──────────────────────────────────────── */
@@ -1089,6 +1088,8 @@ body {
     width: 100vw;
     border-left: none;
     border-radius: 0;
+    /* Shrink panel so it sits above the bottom tab bar */
+    bottom: calc(56px + env(safe-area-inset-bottom));
   }
 
   /* ── Message bubbles: wider on small screens ──────────── */
