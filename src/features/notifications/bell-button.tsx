@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { createRealtimeClient } from "@/lib/supabase/client";
+import { createClient } from "@/lib/supabase/client";
 import { markAllRead } from "./actions";
 import { NotificationItem } from "./notification-item";
 import type { Notification } from "@/lib/types/notifications";
@@ -14,6 +14,8 @@ function IconBell() {
     </svg>
   );
 }
+
+const POLL_INTERVAL = 20_000; // 20 seconds
 
 export function BellButton({
   initialCount,
@@ -29,34 +31,35 @@ export function BellButton({
   const [open, setOpen] = useState(false);
   const [, startTransition] = useTransition();
   const panelRef = useRef<HTMLDivElement>(null);
+  const prevCount = useRef(initialCount);
 
-  // Realtime — client-side filter since anon key can't use server-side row filter
+  // Poll for new notification count every 20s
   useEffect(() => {
-    const supabase = createRealtimeClient();
-    const channel = supabase
-      .channel(`notif-${userId}`)
-      .on(
-        "postgres_changes",
-        { event: "INSERT", schema: "public", table: "notifications" },
-        async (payload) => {
-          const raw = payload.new as Notification;
-          if (raw.recipient_id !== userId) return;
-          setCount((c) => c + 1);
-          let enriched: Notification = { ...raw, actor: null };
-          if (raw.actor_id) {
+    async function poll() {
+      try {
+        const res = await fetch("/api/notifications/count");
+        if (!res.ok) return;
+        const { unread } = await res.json();
+        if (unread !== prevCount.current) {
+          prevCount.current = unread;
+          setCount(unread);
+          // If count went up, fetch latest notifications to populate the panel
+          if (unread > 0) {
+            const supabase = createClient();
             const { data } = await supabase
-              .from("profiles")
-              .select("display_name, avatar_url")
-              .eq("id", raw.actor_id)
-              .single();
-            if (data) enriched = { ...raw, actor: data };
+              .from("notifications")
+              .select("id, recipient_id, actor_id, type, entity_id, entity_type, read_at, created_at, actor:profiles!notifications_actor_id_fkey (display_name, avatar_url)")
+              .eq("recipient_id", userId)
+              .order("created_at", { ascending: false })
+              .limit(30);
+            if (data) setNotifs(data as unknown as Notification[]);
           }
-          setNotifs((prev) => [enriched, ...prev].slice(0, 30));
         }
-      )
-      .subscribe();
+      } catch { /* non-fatal */ }
+    }
 
-    return () => { supabase.removeChannel(channel); };
+    const id = setInterval(poll, POLL_INTERVAL);
+    return () => clearInterval(id);
   }, [userId]);
 
   // Close panel on outside click
@@ -75,6 +78,7 @@ export function BellButton({
     setOpen((v) => !v);
     if (!open && count > 0) {
       setCount(0);
+      prevCount.current = 0;
       startTransition(async () => { await markAllRead(); });
     }
   }

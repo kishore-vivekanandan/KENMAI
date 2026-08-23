@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { createRealtimeClient } from "@/lib/supabase/client";
+import { createClient } from "@/lib/supabase/client";
 import { MessageBubble } from "./message-bubble";
 import type { Message } from "@/lib/types/messages";
+
+const POLL_INTERVAL = 5_000; // 5 seconds for active conversation
 
 export function MessageThread({
   conversationId,
@@ -16,40 +18,52 @@ export function MessageThread({
 }) {
   const [messages, setMessages] = useState<Message[]>(initialMessages);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const lastIdRef = useRef<string | null>(initialMessages[initialMessages.length - 1]?.id ?? null);
 
   useEffect(() => {
     setMessages(initialMessages);
+    lastIdRef.current = initialMessages[initialMessages.length - 1]?.id ?? null;
   }, [initialMessages]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
+  // Poll for new messages every 5s while the thread is open
   useEffect(() => {
-    let instance: Awaited<ReturnType<typeof createRealtimeClient>> | null = null;
+    async function poll() {
+      try {
+        const supabase = createClient();
+        const query = supabase
+          .from("messages")
+          .select("id, conversation_id, sender_id, body, created_at")
+          .eq("conversation_id", conversationId)
+          .order("created_at", { ascending: true });
 
-    async function subscribe() {
-      const supabase = await createRealtimeClient();
-      instance = supabase;
-      supabase
-        .channel(`thread-${conversationId}`)
-        .on(
-          "postgres_changes",
-          { event: "INSERT", schema: "public", table: "messages", filter: `conversation_id=eq.${conversationId}` },
-          (payload) => {
-            const msg = payload.new as Message;
-            setMessages((prev) => {
-              if (prev.some((m) => m.id === msg.id)) return prev;
-              return [...prev, msg];
-            });
+        // Only fetch messages newer than the last one we have
+        if (lastIdRef.current) {
+          const lastMsg = messages[messages.length - 1];
+          if (lastMsg) {
+            query.gt("created_at", lastMsg.created_at);
           }
-        )
-        .subscribe();
+        }
+
+        const { data } = await query;
+        if (data && data.length > 0) {
+          setMessages((prev) => {
+            const existingIds = new Set(prev.map((m) => m.id));
+            const newMsgs = data.filter((m) => !existingIds.has(m.id));
+            if (newMsgs.length === 0) return prev;
+            lastIdRef.current = newMsgs[newMsgs.length - 1].id;
+            return [...prev, ...newMsgs];
+          });
+        }
+      } catch { /* non-fatal */ }
     }
 
-    subscribe();
-    return () => { instance?.removeAllChannels(); };
-  }, [conversationId]);
+    const id = setInterval(poll, POLL_INTERVAL);
+    return () => clearInterval(id);
+  }, [conversationId, messages]);
 
   if (messages.length === 0) {
     return (

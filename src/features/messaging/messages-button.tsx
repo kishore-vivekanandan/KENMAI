@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { createClient, createRealtimeClient } from "@/lib/supabase/client";
+import { createClient } from "@/lib/supabase/client";
 import { markAllRead } from "@/features/notifications/actions";
 import { ConversationListItem } from "./conversation-list-item";
 import { MessageThread } from "./message-thread";
@@ -34,25 +34,25 @@ export function MessagesButton({
   const [, startTransition] = useTransition();
   const panelRef = useRef<HTMLDivElement>(null);
 
-  // Realtime badge — new direct_message notifications
+  // Poll for unread message count every 20s
   useEffect(() => {
-    const supabase = createRealtimeClient();
-    const channel = supabase
-      .channel(`msg-badge-${userId}`)
-      .on(
-        "postgres_changes",
-        { event: "INSERT", schema: "public", table: "notifications" },
-        (payload) => {
-          const n = payload.new as { type: string; recipient_id: string };
-          if (n.recipient_id === userId && n.type === "direct_message") {
-            setCount((c) => c + 1);
-          }
-        }
-      )
-      .subscribe();
+    const prevCount = { current: initialCount };
 
-    return () => { supabase.removeChannel(channel); };
-  }, [userId]);
+    async function poll() {
+      try {
+        const res = await fetch("/api/notifications/count");
+        if (!res.ok) return;
+        const { messages } = await res.json();
+        if (messages !== prevCount.current) {
+          prevCount.current = messages;
+          setCount(messages);
+        }
+      } catch { /* non-fatal */ }
+    }
+
+    const id = setInterval(poll, 20_000);
+    return () => clearInterval(id);
+  }, [userId, initialCount]);
 
   // Close on outside click
   useEffect(() => {
