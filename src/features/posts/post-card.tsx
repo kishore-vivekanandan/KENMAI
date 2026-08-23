@@ -1,21 +1,15 @@
 import Image from "next/image";
 import Link from "next/link";
-import DOMPurify from "isomorphic-dompurify";
+import { sanitizePostHtml, HTML_RE } from "@/lib/sanitize";
 import { linkify } from "./linkify";
 import { ReactionBar } from "./reaction-bar";
 import { DeletePostButton } from "./delete-post-button";
 import { timeAgo } from "@/lib/time";
 import type { FeedItem } from "@/lib/types/posts";
 
-const HTML_RE = /<[a-z][\s\S]*>/i;
-const ALLOWED = {
-  ALLOWED_TAGS: ["p", "strong", "em", "u", "a", "br"],
-  ALLOWED_ATTR: ["href", "rel", "target"],
-};
-
 function PostBody({ body }: { body: string }) {
   if (HTML_RE.test(body)) {
-    const clean = DOMPurify.sanitize(body, ALLOWED);
+    const clean = sanitizePostHtml(body);
     return <div className="k-post-body" dangerouslySetInnerHTML={{ __html: clean }} />;
   }
   return (

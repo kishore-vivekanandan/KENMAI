@@ -1,0 +1,27 @@
+/**
+ * Minimal allowlist HTML sanitizer — no external dependencies.
+ * Only allows the tags and attributes needed for rich text posts.
+ * Safe to run in both Node.js (server components, server actions) and browser.
+ */
+
+const ALLOWED_TAGS = new Set(["p", "strong", "em", "u", "a", "br"]);
+const ALLOWED_ATTR: Record<string, Set<string>> = {
+  a: new Set(["href", "target", "rel"]),
+};
+
+export function sanitizePostHtml(html: string): string {
+  return html.replace(/<\/?([a-zA-Z][a-zA-Z0-9]*)[^>]*>/g, (match, tag: string) => {
+    const lower = tag.toLowerCase();
+    if (!ALLOWED_TAGS.has(lower)) return "";
+    if (match.startsWith("</")) return `</${lower}>`;
+    const allowed = ALLOWED_ATTR[lower];
+    if (!allowed) return `<${lower}>`;
+    const attrs = [...match.matchAll(/([a-zA-Z-]+)="([^"]*)"/g)]
+      .filter(([, name]) => allowed.has(name.toLowerCase()))
+      .map(([, name, val]) => `${name.toLowerCase()}="${val}"`)
+      .join(" ");
+    return attrs ? `<${lower} ${attrs}>` : `<${lower}>`;
+  });
+}
+
+export const HTML_RE = /<[a-z][\s\S]*>/i;

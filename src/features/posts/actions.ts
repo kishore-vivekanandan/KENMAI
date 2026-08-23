@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import DOMPurify from "isomorphic-dompurify";
+import { sanitizePostHtml, HTML_RE } from "@/lib/sanitize";
 import { createClient } from "@/lib/supabase/server";
 import { auth } from "@/auth";
 import { REACTION_KINDS, type ReactionKind } from "@/lib/types/posts";
@@ -10,11 +10,6 @@ export type ActionResult = { error: string } | { error: null };
 
 const POST_MAX = 3000;
 const COMMENT_MAX = 2000;
-const HTML_RE = /<[a-z][\s\S]*>/i;
-const ALLOWED = {
-  ALLOWED_TAGS: ["p", "strong", "em", "u", "a", "br"],
-  ALLOWED_ATTR: ["href", "rel", "target"],
-};
 
 async function currentUserId(): Promise<string | null> {
   const session = await auth();
@@ -32,8 +27,7 @@ export async function createPost(
   if (!body) return { error: "Write something first." };
 
   if (HTML_RE.test(body)) {
-    // Sanitize server-side — defense-in-depth, never trust client HTML
-    body = DOMPurify.sanitize(body, ALLOWED);
+    body = sanitizePostHtml(body);
     const plainText = body.replace(/<[^>]*>/g, "").trim();
     if (!plainText) return { error: "Write something first." };
     if (plainText.length > POST_MAX) return { error: `Post exceeds ${POST_MAX} characters.` };
