@@ -1,11 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { createClient } from "@/lib/supabase/client";
 import { MessageBubble } from "./message-bubble";
 import type { Message } from "@/lib/types/messages";
 
-const POLL_INTERVAL = 5_000; // 5 seconds for active conversation
+const POLL_INTERVAL = 5_000;
 
 export function MessageThread({
   conversationId,
@@ -18,44 +17,35 @@ export function MessageThread({
 }) {
   const [messages, setMessages] = useState<Message[]>(initialMessages);
   const bottomRef = useRef<HTMLDivElement>(null);
-  const lastIdRef = useRef<string | null>(initialMessages[initialMessages.length - 1]?.id ?? null);
+  const lastCreatedAt = useRef<string | null>(
+    initialMessages[initialMessages.length - 1]?.created_at ?? null
+  );
 
   useEffect(() => {
     setMessages(initialMessages);
-    lastIdRef.current = initialMessages[initialMessages.length - 1]?.id ?? null;
+    lastCreatedAt.current = initialMessages[initialMessages.length - 1]?.created_at ?? null;
   }, [initialMessages]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  // Poll for new messages every 5s while the thread is open
+  // Poll via our own API route — no direct Supabase calls from browser
   useEffect(() => {
     async function poll() {
       try {
-        const supabase = createClient();
-        const query = supabase
-          .from("messages")
-          .select("id, conversation_id, sender_id, body, created_at")
-          .eq("conversation_id", conversationId)
-          .order("created_at", { ascending: true });
+        const params = new URLSearchParams({ conversation_id: conversationId });
+        if (lastCreatedAt.current) params.set("after", lastCreatedAt.current);
 
-        // Only fetch messages newer than the last one we have
-        if (lastIdRef.current) {
-          const lastMsg = messages[messages.length - 1];
-          if (lastMsg) {
-            query.gt("created_at", lastMsg.created_at);
-          }
-        }
-
-        const { data } = await query;
-        if (data && data.length > 0) {
+        const res = await fetch(`/api/messages?${params}`);
+        if (!res.ok) return;
+        const data: Message[] = await res.json();
+        if (data.length > 0) {
+          lastCreatedAt.current = data[data.length - 1].created_at;
           setMessages((prev) => {
             const existingIds = new Set(prev.map((m) => m.id));
             const newMsgs = data.filter((m) => !existingIds.has(m.id));
-            if (newMsgs.length === 0) return prev;
-            lastIdRef.current = newMsgs[newMsgs.length - 1].id;
-            return [...prev, ...newMsgs];
+            return newMsgs.length > 0 ? [...prev, ...newMsgs] : prev;
           });
         }
       } catch { /* non-fatal */ }
@@ -63,7 +53,7 @@ export function MessageThread({
 
     const id = setInterval(poll, POLL_INTERVAL);
     return () => clearInterval(id);
-  }, [conversationId, messages]);
+  }, [conversationId]);
 
   if (messages.length === 0) {
     return (

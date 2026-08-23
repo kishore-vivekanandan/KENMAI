@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { createClient } from "@/lib/supabase/client";
 import { markAllRead } from "@/features/notifications/actions";
 import { ConversationListItem } from "./conversation-list-item";
 import { MessageThread } from "./message-thread";
@@ -67,15 +66,15 @@ export function MessagesButton({
   }, [open]);
 
   async function handleSelectConv(conv: Conversation) {
-    // Load messages FIRST, then show thread so it renders with data
+    // Load messages via API route (avoids direct supabase.co calls from browser)
     setLoadingMessages(true);
-    const supabase = createClient();
-    const { data } = await supabase
-      .from("messages")
-      .select("id, conversation_id, sender_id, body, created_at")
-      .eq("conversation_id", conv.id)
-      .order("created_at", { ascending: true });
-    setActiveMessages((data as Message[]) ?? []);
+    try {
+      const res = await fetch(`/api/messages?conversation_id=${conv.id}`);
+      const data: Message[] = res.ok ? await res.json() : [];
+      setActiveMessages(data);
+    } catch {
+      setActiveMessages([]);
+    }
     setActiveConv(conv);
     setLoadingMessages(false);
 
