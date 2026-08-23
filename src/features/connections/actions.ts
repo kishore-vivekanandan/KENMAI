@@ -134,6 +134,8 @@ export async function disconnect(otherId: string): Promise<ActionResult> {
   if (!uid) return { error: "You must be signed in." };
 
   const supabase = createClient();
+
+  // Remove the connection request row (either direction)
   const { error } = await supabase
     .from("connection_requests")
     .delete()
@@ -143,7 +145,15 @@ export async function disconnect(otherId: string): Promise<ActionResult> {
     );
   if (error) return { error: error.message };
 
+  // Also remove mutual follows in both directions so neither party
+  // continues to see the other's posts in their feed after disconnecting.
+  await Promise.all([
+    supabase.from("follows").delete().eq("follower_id", uid).eq("followee_id", otherId),
+    supabase.from("follows").delete().eq("follower_id", otherId).eq("followee_id", uid),
+  ]);
+
   revalidatePath("/connections");
+  revalidatePath("/feed");
   revalidatePath(`/people/${otherId}`);
   return { error: null };
 }
