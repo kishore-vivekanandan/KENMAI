@@ -4,6 +4,7 @@ import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import Google from "next-auth/providers/google";
 import LinkedIn from "next-auth/providers/linkedin";
+import Credentials from "next-auth/providers/credentials";
 import { createClient } from "@supabase/supabase-js";
 import { isInvited } from "@/lib/invite";
 
@@ -53,23 +54,73 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       clientSecret: process.env.AUTH_LINKEDIN_SECRET!,
       allowDangerousEmailAccountLinking: true,
     }),
+    // Email/password: validate against Supabase Auth, then look up (or create)
+    // the matching authjs_users row so Auth.js can issue a session token.
+    Credentials({
+      id: "email-password",
+      credentials: {
+        email: {},
+        password: {},
+      },
+      async authorize(credentials) {
+        const email = (credentials?.email as string | undefined)?.trim().toLowerCase();
+        const password = credentials?.password as string | undefined;
+        if (!email || !password) return null;
+        if (!isInvited(email)) return null;
+
+        // Validate password against Supabase Auth
+        const anonClient = createClient(
+          process.env.NEXT_PUBLIC_SUPABASE_URL!,
+          process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+        );
+        const { data, error } = await anonClient.auth.signInWithPassword({ email, password });
+        if (error || !data.user) return null;
+
+        // Look up the authjs_users row by email
+        const adminClient = createClient(
+          process.env.NEXT_PUBLIC_SUPABASE_URL!,
+          process.env.SUPABASE_SERVICE_ROLE_KEY!
+        );
+        const { data: existing } = await adminClient
+          .from("authjs_users")
+          .select("id, name, email, image")
+          .eq("email", email)
+          .maybeSingle();
+
+        if (existing) {
+          return { id: existing.id, name: existing.name, email: existing.email, image: existing.image };
+        }
+
+        // No authjs_users row yet — insert one so Auth.js can issue a session.
+        // Use the email prefix as a fallback display name.
+        const fallbackName = data.user.user_metadata?.full_name ?? email.split("@")[0];
+        const { data: created } = await adminClient
+          .from("authjs_users")
+          .insert({ email, name: fallbackName, emailVerified: new Date().toISOString() })
+          .select("id, name, email, image")
+          .single();
+
+        return created
+          ? { id: created.id, name: created.name, email: created.email, image: created.image }
+          : null;
+      },
+    }),
   ],
   callbacks: {
     async signIn({ user, account }) {
       // Invite gate
       if (!isInvited(user.email)) return false;
 
-      // Strict account linking: if this OAuth account is about to be linked
-      // to an existing authjs_users row (allowDangerousEmailAccountLinking),
-      // verify the existing user's email exactly matches the incoming email.
-      // This prevents a stale/mismatched providerAccountId from linking a new
-      // person into someone else's profile.
+      // For Credentials, invite check already happened in authorize()
+      if (account?.provider === "email-password") return true;
+
+      // Strict account linking for OAuth: if this providerAccountId is already
+      // linked to a user, the email must match exactly to prevent mislinked accounts.
       if (account && user.email) {
         const supabase = createClient(
           process.env.NEXT_PUBLIC_SUPABASE_URL!,
           process.env.SUPABASE_SERVICE_ROLE_KEY!
         );
-        // Check if this providerAccountId is already linked to a user
         const { data: existingAccount } = await supabase
           .from("authjs_accounts")
           .select("userId")
@@ -78,7 +129,6 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           .maybeSingle();
 
         if (existingAccount?.userId) {
-          // Fetch the linked user's email
           const { data: linkedUser } = await supabase
             .from("authjs_users")
             .select("email")
