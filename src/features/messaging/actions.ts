@@ -18,8 +18,9 @@ export async function startConversation(
   if (!uid) return { error: "You must be signed in." };
   const supabase = createClient();
   const { data, error } = await supabase.rpc("get_or_create_conversation", {
-    p_user_id: uid,
+    p_user_id:  uid,
     p_other_id: otherId,
+    p_admin_id: process.env.KAENMAI_ADMIN_PROFILE_ID ?? null,
   });
   if (error) {
     if (error.message.includes("not_connected"))

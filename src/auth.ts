@@ -27,6 +27,15 @@ function makePrisma() {
                 display_name: result.name ?? null,
                 avatar_url: result.image ?? null,
               }, { onConflict: "id", ignoreDuplicates: true });
+
+              // Auto-follow the admin account so the welcome post appears
+              // in every new user's feed immediately.
+              const adminId = process.env.KAENMAI_ADMIN_PROFILE_ID;
+              if (adminId && result.id !== adminId) {
+                await supabase
+                  .from("follows")
+                  .upsert({ follower_id: result.id, followee_id: adminId }, { onConflict: "follower_id,followee_id", ignoreDuplicates: true });
+              }
             } catch {
               // Non-fatal
             }

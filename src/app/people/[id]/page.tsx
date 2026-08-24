@@ -75,7 +75,9 @@ export default async function PersonPage({
 
         <div style={{ marginBottom: "1.25rem", display: "flex", flexWrap: "wrap", alignItems: "flex-start", gap: "0.75rem" }}>
           <RelationshipActions targetId={id} targetName={name} initial={relationship} atConnectionLimit={atConnectionLimit} atFollowingLimit={atFollowingLimit} />
-          {relationship.connection?.status === "accepted" && <MessageButton otherId={id} />}
+          {(relationship.connection?.status === "accepted" || id === process.env.KAENMAI_ADMIN_PROFILE_ID) && (
+            <MessageButton otherId={id} />
+          )}
         </div>
 
         <section className="k-card">

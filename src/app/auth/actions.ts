@@ -70,6 +70,14 @@ export async function signInWithEmail(
       .select("id")
       .single();
     authUser = created;
+
+    // Auto-follow admin for new email users
+    const adminId = process.env.KAENMAI_ADMIN_PROFILE_ID;
+    if (authUser?.id && adminId && authUser.id !== adminId) {
+      await adminClient
+        .from("follows")
+        .upsert({ follower_id: authUser.id, followee_id: adminId }, { onConflict: "follower_id,followee_id", ignoreDuplicates: true });
+    }
   }
   if (!authUser?.id) return { error: "Sign in failed. Please try again." };
 
