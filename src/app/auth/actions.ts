@@ -80,17 +80,24 @@ export async function signInWithEmail(
   const { error: sessionError } = await adminClient
     .from("authjs_sessions")
     .insert({ sessionToken, userId: authUser.id, expires: expires.toISOString() });
-  if (sessionError) return { error: "Sign in failed. Please try again." };
+  if (sessionError) {
+    console.error("[signin] session insert failed:", sessionError.message);
+    return { error: "Sign in failed. Please try again." };
+  }
+  console.log("[signin] session created for userId:", authUser.id, "token:", sessionToken.slice(0, 8) + "...");
 
   // Step 4: set the same cookie Auth.js uses so auth() resolves on all pages
   const cookieStore = await cookies();
+  const isProd = process.env.NODE_ENV === "production";
+  console.log("[signin] setting cookie, isProd:", isProd);
   cookieStore.set("authjs.session-token", sessionToken, {
     httpOnly: true,
     sameSite: "lax",
     path: "/",
     expires,
-    secure: process.env.NODE_ENV === "production",
+    secure: isProd,
   });
+  console.log("[signin] cookie set, redirecting to /feed");
 
   redirect("/feed");
 }
