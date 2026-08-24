@@ -2,9 +2,9 @@ import Image from "next/image";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Kaenmai — Connect with people from your shared past",
+  title: "Kaenmai — Meaningful connections to knowledge, mentorship, and opportunities",
   description:
-    "Kaenmai is a professional social network that helps you reconnect with people from your past companies, universities, teams, and communities. Follow broadly. Connect meaningfully.",
+    "Kaenmai connects you with people across your companies, universities, teams, and communities — discover knowledge, mentorship, and opportunities through the people you already belong with.",
 };
 
 export default function Home() {

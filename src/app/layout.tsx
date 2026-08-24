@@ -15,10 +15,10 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Kaenmai — Where past connections become future possibilities",
+  title: "Kaenmai — Meaningful connections to knowledge, mentorship, and opportunities",
   description:
-    "Reconnect with people from your former companies, universities, teams, " +
-    "and communities to exchange knowledge, mentorship, and opportunities.",
+    "Kaenmai connects you with people across your companies, universities, teams, " +
+    "and communities — for knowledge, mentorship, and opportunities.",
   verification: {
     google: "s1ENvNImsLNeMWAARNhQ41i-f_i-F4hdaNoHZcRaO20",
   },
