@@ -11,7 +11,6 @@ function makePrisma() {
   const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL! });
   const base = new PrismaClient({ adapter } as ConstructorParameters<typeof PrismaClient>[0]);
 
-  // Hook into user creation to auto-create a profiles row in Supabase
   return base.$extends({
     query: {
       user: {
@@ -29,7 +28,7 @@ function makePrisma() {
                 avatar_url: result.image ?? null,
               }, { onConflict: "id", ignoreDuplicates: true });
             } catch {
-              // Non-fatal — profile can be created on first page load
+              // Non-fatal
             }
           }
           return result;
@@ -61,16 +60,11 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       return true;
     },
     async session({ session, user }) {
-      console.log("[auth:session] called — session.user.email:", session?.user?.email, "| adapter user:", user?.id, user?.email);
+      console.log("[auth:session] email:", session?.user?.email, "| user.id:", user?.id, "user.email:", user?.email);
+
       if (session.user && user) {
         session.user.id = user.id;
-        console.log("[auth:session] set session.user.id =", user.id, "for", user.email);
-      } else {
-        console.log("[auth:session] WARNING: session.user or user is falsy — session.user:", !!session?.user, "user:", !!user);
-      }
 
-        // Ensure profile exists — safety net for users whose profile
-        // row was not created by the createUser hook
         if (user.id) {
           try {
             const supabase = createClient(
@@ -85,7 +79,10 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             console.error("[auth] profile upsert failed:", e);
           }
         }
+      } else {
+        console.log("[auth:session] WARNING — session.user:", !!session?.user, "user:", !!user);
       }
+
       return session;
     },
   },
