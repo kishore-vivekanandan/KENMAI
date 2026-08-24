@@ -423,7 +423,44 @@ content remaining — resulting in duplicate function definitions and TypeScript
 `Write` (full file rewrite) over `Edit`. After any `Edit` that replaces a large block,
 verify the file length is reasonable — a doubled file is the tell.
 
-### Instagram-style full-width search on mobile
+### Next.js error boundary catches `NEXT_REDIRECT` — blank page instead of redirect
+
+**Problem:** Added `src/app/error.tsx` (root error boundary). `redirect()` from `next/navigation`
+throws a `NEXT_REDIRECT` pseudo-error internally. The error boundary caught it and rendered
+the error UI instead of executing the redirect — causing a blank page.
+
+**Symptom:** `/people/[id]` showed blank when a user visited their own profile, because
+`redirect("/profile")` was being intercepted by the error boundary.
+
+**Fix:** Removed the `redirect()` for self-profile — instead the page renders normally for
+all visitors including self, with Follow/Connect/Message buttons hidden via `id !== userId`.
+This is also better UX: users can preview their own public profile.
+
+**Rule:** Never rely on `redirect()` inside a route that has an error boundary ancestor.
+Either avoid the redirect pattern, or ensure the error boundary re-throws `NEXT_REDIRECT`.
+
+### Post bodies are stored as HTML — strip tags before plain-text previews
+
+**Problem:** TipTap stores rich text as HTML (`<p>`, `<strong>`, `<em>` etc). The search
+typeahead was slicing `post.body` directly and displaying raw HTML tags in the dropdown.
+
+**Fix:** Strip tags with `body.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim()` before
+any plain-text preview. `PostCard` and `PostBody` already handle HTML rendering correctly
+via `HTML_RE` detection and `sanitizePostHtml` — the issue was only in preview/snippet contexts.
+
+**Rule:** Never slice `post.body` directly for display. Always strip HTML first, or use
+the `PostBody` component which handles both HTML and plain-text paths.
+
+### `src/lib/auth-session.ts` — shared session creation utility
+
+Email sign-in and email verification callback both need to create an Auth.js session
+after Supabase validates the credential. Extracted into `createAuthSession(email)`:
+1. Finds or creates `authjs_users` row by email
+2. Auto-follows admin if not already following
+3. Inserts into `authjs_sessions` (30-day expiry)
+4. Sets `__Secure-authjs.session-token` (prod) or `authjs.session-token` (dev) cookie
+
+Used by: `src/app/auth/actions.ts` (`signInWithEmail`) and `src/app/auth/callback/route.ts`.
 
 **Problem:** Fixed-width search input in a 52px navbar leaves very little space on 375px screens.
 **Solution:** Search icon expands to a full-width overlay covering the entire navbar (absolute
@@ -527,18 +564,20 @@ Applied to `src/app/login/page.tsx`.
 
 ### V1 — Completed
 
-- **Identity:** Auth.js (NextAuth v5) — Google OAuth + LinkedIn OIDC on own domain, account linking
-- **Email/password:** Supabase Auth with email verification (Gmail SMTP)
-- **Profile:** photo (uploadable), headline, location, bio, affiliations, skills/interests
+- **Identity:** Auth.js (NextAuth v5) — Google OAuth + LinkedIn OIDC on own domain, account linking with strict email verification
+- **Email/password:** Supabase Auth validates password; Auth.js session created manually via `src/lib/auth-session.ts`; email verification via Gmail SMTP; callback creates Auth.js session on verification
+- **Profile:** photo (uploadable), headline, location, bio, affiliations, skills/interests; "View public profile" link on profile page
 - **Discovery:** `/discovery` — Vattam browser (interest circles) → people within each Vattam ranked by affiliation overlap
-- **Vattams:** curated interest circles with join/leave, can_help_with tags, availability signals
+- **Vattams:** curated interest circles with join/leave/edit, can_help_with tags, availability signals
 - **Social graph:** follow / connect with network limits (150 connections, 1,000 follows)
-- **Content:** rich text posts (TipTap) with optional Vattam tag, comments, typed reactions, feed with personalised greeting
+- **Content:** rich text posts (TipTap) with optional Vattam tag, comments, typed reactions, feed with personalised greeting; edit and delete own posts on both feed and post detail page
 - **Notifications:** polling via `/api/notifications/count` every 20s
-- **Messaging:** polling via `/api/messages` every 5s while a conversation is open
-- **Search:** navbar typeahead + `/search` page with Vattams / People / Posts / Orgs sections
-- **Mobile:** full responsive layout — bottom tab bar, search takeover, safe-area handling
+- **Messaging:** polling via `/api/messages` every 5s while a conversation is open; admin always pinned in messages panel
+- **Search:** navbar typeahead + `/search` page with Vattams / People / Posts / Orgs sections; HTML stripped from post previews
+- **Mobile:** full responsive layout — bottom tab bar, search takeover, safe-area handling; icon sizes matched between top and bottom nav
 - **Public sharing:** `/p/[id]` unauthenticated post view with share button, OG tags, join banner
+- **Alpha gate:** `KAENMAI_INVITE_EMAILS` env var; all new users auto-follow admin; admin open messaging without connection
+- **Error boundary:** root `src/app/error.tsx` surfaces crashes instead of blank pages
 
 ### Later phases
 
