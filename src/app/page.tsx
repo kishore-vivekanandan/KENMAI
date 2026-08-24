@@ -106,7 +106,7 @@ export default function Home() {
           </div>
 
           <div style={{ display: "flex", gap: "0.55rem", flexWrap: "wrap", justifyContent: "center" }}>
-            {["Shared affiliations", "150 meaningful connections", "Follow up to 1,000"].map((t) => (
+            {["Shared affiliations", "Kaenmai Vattams", "150 meaningful connections", "Follow up to 1,000"].map((t) => (
               <span key={t} style={{
                 padding: "0.25rem 0.8rem", borderRadius: "999px",
                 background: "rgba(13,148,136,0.14)", border: "1px solid rgba(13,148,136,0.22)",
