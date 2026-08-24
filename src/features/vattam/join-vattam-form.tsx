@@ -34,7 +34,7 @@ export function JoinVattamForm({
         <span className="k-label-hint">(optional — comma-separated)</span>
         <input
           name="can_help_with"
-          placeholder="e.g. Marathon prep, Couch to 5K"
+          placeholder="e.g. Beginners, Strategy, Career advice"
           className="k-input"
           style={{
             marginTop: "0.35rem",
