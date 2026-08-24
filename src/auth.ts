@@ -61,8 +61,13 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       return true;
     },
     async session({ session, user }) {
+      console.log("[auth:session] called — session.user.email:", session?.user?.email, "| adapter user:", user?.id, user?.email);
       if (session.user && user) {
         session.user.id = user.id;
+        console.log("[auth:session] set session.user.id =", user.id, "for", user.email);
+      } else {
+        console.log("[auth:session] WARNING: session.user or user is falsy — session.user:", !!session?.user, "user:", !!user);
+      }
 
         // Ensure profile exists — safety net for users whose profile
         // row was not created by the createUser hook
