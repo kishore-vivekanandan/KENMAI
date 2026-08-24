@@ -32,9 +32,9 @@ function makePrisma() {
               // in every new user's feed immediately.
               const adminId = process.env.KAENMAI_ADMIN_PROFILE_ID;
               if (adminId && result.id !== adminId) {
-                await supabase
-                  .from("follows")
-                  .upsert({ follower_id: result.id, followee_id: adminId }, { onConflict: "follower_id,followee_id", ignoreDuplicates: true });
+                await supabase.from("follows").insert(
+                  { follower_id: result.id, followee_id: adminId }
+                ).throwOnError().catch(() => {/* already follows — ignore */});
               }
             } catch {
               // Non-fatal

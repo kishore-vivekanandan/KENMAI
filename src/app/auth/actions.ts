@@ -76,7 +76,8 @@ export async function signInWithEmail(
     if (authUser?.id && adminId && authUser.id !== adminId) {
       await adminClient
         .from("follows")
-        .upsert({ follower_id: authUser.id, followee_id: adminId }, { onConflict: "follower_id,followee_id", ignoreDuplicates: true });
+        .insert({ follower_id: authUser.id, followee_id: adminId })
+        .catch(() => {/* already follows — ignore */});
     }
   }
   if (!authUser?.id) return { error: "Sign in failed. Please try again." };
