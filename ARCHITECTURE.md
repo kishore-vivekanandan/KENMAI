@@ -111,7 +111,7 @@ When a user signs in via OAuth for the first time, the Auth.js `session` callbac
 ## Data model
 
 Full entity chain:
-`authjs_users → profiles → affiliations → organizations → follows → connection_requests → posts → comments → reactions → conversations → messages → notifications`
+`authjs_users → profiles → affiliations → organizations → follows → connection_requests → posts → comments → reactions → conversations → messages → notifications → vattams → vattam_members → profile_skills`
 
 ### Auth.js session tables (managed by Prisma)
 
@@ -139,12 +139,22 @@ Full entity chain:
   Enforced by DB trigger with row-level locking.
 - **posts** — rich text content authored by a profile. Body stored as HTML (TipTap output)
   or plain text (legacy). Sanitized on write (server action) and read (post-card).
+  Optional `vattam_id` FK — tags a post to an interest circle. The `feed()` RPC LEFT JOINs
+  `vattams` and returns `vattam_name`, `vattam_emoji`, `vattam_slug` for tagged posts.
 - **comments** — replies to posts (plain text).
 - **reactions** — typed reactions on posts: like / celebrate / insightful / support.
 - **conversations** — one row per accepted-connection pair (canonical order enforced by trigger).
 - **messages** — 1:1 direct messages within a conversation.
 - **notifications** — per-profile activity feed. Types: `follow`, `connection_request`,
   `connection_accepted`, `post_reaction`, `post_comment`, `direct_message`.
+- **vattams** — curated interest circles (app-owner seeded, not user-created). Fields: `name`,
+  `slug` (unique), `description`, `emoji`. Initial eight: Running, Painting, Public Speaking,
+  AI, Reading, Fitness, Entrepreneurship, Leadership. New circles added via SQL INSERT.
+- **vattam_members** — a user's membership in a Vattam. `can_help_with text[]` (free-form tags),
+  `availability text[]` (CHECK: subset of `{questions, mentorship, coffee_chat}`). Unique on
+  `(profile_id, vattam_id)`. Upsert pattern: joining again updates availability without duplication.
+- **profile_skills** — 1:1 extension of profiles. `skills text[]` and `interests text[]`,
+  both free-form comma-split on the client. Omitted if empty (no row created until first save).
 
 ### Supabase Storage
 
@@ -191,6 +201,8 @@ All RPCs accept an explicit `p_user_id text` parameter — they no longer use `a
 | `search_posts` | `(p_user_id, query)` | Tiered post search (own → connections → peers) |
 | `search_orgs` | `(p_user_id, query)` | Org search with peer member count |
 | `search_org_members` | `(p_user_id, org_id, limit, offset)` | Paginated org member list |
+| `vattam_people` | `(p_vattam_id, p_user_id)` | Vattam members ranked by affiliation overlap with caller; LEFT JOIN so zero-overlap members appear last |
+| `vattam_member_counts` | `()` | Member count per vattam — used to annotate the Vattam browser grid |
 
 ---
 
@@ -265,13 +277,14 @@ match, so they continue through the unchanged `linkify()` render path. No migrat
 | `/auth/reset-password` | Request password reset |
 | `/auth/update-password` | Set new password after reset link |
 | `/feed` | Social feed with time-based greeting (default post-login page) |
-| `/discovery` | People from your Affiliations (affiliation-overlap ranked) |
+| `/discovery` | Vattam browser — curated interest circles |
+| `/discovery/[slug]` | Vattam detail — join/leave, people ranked by affiliation overlap |
 | `/connections` | Connection requests + accepted connections + following list |
-| `/profile` | Edit profile + avatar upload + manage affiliations |
-| `/people/[id]` | Public person profile |
+| `/profile` | Edit profile + avatar upload + affiliations + skills/interests + Vattams summary |
+| `/people/[id]` | Public person profile — affiliations shared, Vattams joined, skills/interests |
 | `/messages` | Conversations list |
 | `/messages/[id]` | Single conversation thread |
-| `/search` | Search results page (People / Posts / Orgs) |
+| `/search` | Search results page (Vattams / People / Posts / Orgs) |
 | `/p/[id]` | Public (unauthenticated) post view — share link target |
 | `/privacy` | Privacy policy |
 | `/terms` | Terms of service |
@@ -342,7 +355,77 @@ a 4-item nav), icons-only in top navbar.
 (Instagram, LinkedIn, Twitter/X). Thumb-reachable, always visible, matches user muscle memory.
 Desktop keeps the text nav links in the top navbar unchanged.
 
-### Instagram-style full-width search on mobile
+### `auth.uid()` returns NULL when using the service role key
+
+**Problem:** RPCs written with `auth.uid()` to identify the current user return `NULL` when
+called server-side via the service role key. The service role bypasses the JWT context that
+normally populates `auth.uid()`. This caused `vattam_people()` to return empty results for
+every caller — `profile_id <> NULL` is always false in Postgres, eliminating all rows.
+
+**Diagnosis:** Running `select auth.uid()` via `supabase db query --linked` confirmed it
+returns `null`. The existing `people_with_shared_affiliations` RPC had the same design but
+was never caught because it was rewritten early in development to accept `p_user_id text`.
+
+**Rule:** Never use `auth.uid()` inside RPCs called from server-side code. Always accept an
+explicit `p_user_id text` parameter and pass `session.user.id` from the TypeScript caller.
+The existing RPC table in this doc reflects this — all RPCs take `p_user_id`.
+
+**Fix:** Migration `20260823130000_fix_vattam_people_user_id.sql` — dropped the old
+`vattam_people(uuid)` signature, replaced with `vattam_people(uuid, text)`.
+
+### RLS policy `with check` does not auto-cast `uuid = text`
+
+**Problem:** Postgres implicitly casts `uuid` to `text` in `WHERE` clauses and joins, but
+**not** in RLS policy `with check` or `using` expressions. `(select auth.uid()) = profile_id`
+where `profile_id` is `text` throws `operator does not exist: uuid = text` in a policy but
+works fine in a query.
+
+**Fix:** Explicit cast in all RLS policies: `(select auth.uid())::text = profile_id`.
+The existing pre-Vattam migrations used this pattern implicitly (it worked because older
+tables' `profile_id` columns were also `uuid` at migration-write time). As of the Vattam
+migration, `profiles.id` is `text`, so all new FK columns referencing it must be `text` and
+all RLS policies must use `::text`.
+
+**Rule:** When writing RLS policies for tables where the FK target is `text`, always cast
+`auth.uid()::text` explicitly. Do not assume Postgres will coerce across the boundary.
+
+### `create or replace function` fails when return type changes
+
+**Problem:** Postgres does not allow `CREATE OR REPLACE FUNCTION` when the return type
+changes (new columns added to a `RETURNS TABLE`). It throws
+`cannot change return type of existing function`.
+
+**Fix:** Use `DROP FUNCTION IF EXISTS` followed by `CREATE FUNCTION` in the same migration.
+This is safe as long as no other DB objects depend on the function signature (views, other
+functions calling it). All RPCs in this codebase are called only from TypeScript — no DB-level
+dependents — so dropping and recreating is always safe.
+
+**Pattern used:** migrations `20260823150000` and `20260823160000` (feed RPC updates).
+
+### Passing vattam list to PostComposer as a prop (not fetching in client)
+
+**Decision:** `PostComposer` is a Client Component (needs TipTap, useState). Rather than
+adding a `/api/vattams` route for it to fetch at runtime, the feed page (server component)
+fetches `getAllVattams()` and passes the list as a prop. This avoids an extra round-trip
+and keeps the no-direct-Supabase-browser-calls rule intact with no new API route needed.
+
+**Pattern:** Server component fetches, passes as prop to client component. Works well for
+relatively static data (Vattam list rarely changes). If the list grew very large or changed
+frequently, a dedicated API route would be warranted.
+
+### Edit tool can leave duplicate content on partial `old_string` matches
+
+**Problem:** When the `old_string` in an `Edit` tool call partially overlaps with the
+replacement content (e.g. the `new_string` ends with lines that also appear later in the
+file), the tool can produce files with the new content inserted AND the old content
+remaining — resulting in duplicate function definitions and TypeScript errors.
+
+**Lesson:** For large block replacements (whole functions, whole page components), prefer
+`Write` (full file rewrite) over `Edit`. Use `Edit` for targeted small changes. After any
+`Edit` that replaces a large block, verify the file length is reasonable — a doubled file
+is the tell.
+
+
 **Problem:** Fixed-width search input in a 52px navbar leaves very little space on 375px screens.
 **Solution:** Search icon expands to a full-width overlay covering the entire navbar (absolute
 positioned, `z-index: 20`), with a ✕ close button. `k-search-wrap` is set to `position: static`
@@ -356,18 +439,22 @@ on mobile so the absolute form anchors to `k-navbar-inner`, not the 34px wrap el
 
 - **Identity:** Auth.js (NextAuth v5) — Google OAuth + LinkedIn OIDC on own domain, account linking
 - **Email/password:** Supabase Auth with email verification (Gmail SMTP)
-- **Profile:** photo (uploadable), headline, location, bio, affiliations
-- **Discovery:** `/discovery` — affiliation-overlap ranked people suggestions
+- **Profile:** photo (uploadable), headline, location, bio, affiliations, skills/interests
+- **Discovery:** `/discovery` — Vattam browser (interest circles) → people within each Vattam ranked by affiliation overlap
+- **Vattams:** curated interest circles with join/leave, can_help_with tags, availability signals
 - **Social graph:** follow / connect with network limits (150 connections, 1,000 follows)
-- **Content:** rich text posts (TipTap), comments, typed reactions, feed with personalised greeting
+- **Content:** rich text posts (TipTap) with optional Vattam tag, comments, typed reactions, feed with personalised greeting
 - **Notifications:** polling via `/api/notifications/count` every 20s
 - **Messaging:** polling via `/api/messages` every 5s while a conversation is open
-- **Search:** navbar typeahead + `/search` page with People / Posts / Orgs sections
+- **Search:** navbar typeahead + `/search` page with Vattams / People / Posts / Orgs sections
 - **Mobile:** full responsive layout — bottom tab bar, search takeover, safe-area handling
 - **Public sharing:** `/p/[id]` unauthenticated post view with share button, OG tags, join banner
 
 ### Later phases
 
+- Vattam-scoped feeds (posts filtered by Vattam)
+- Vattam progress tracking / visual circle map
+- User-suggested Vattams (moderated approval flow)
 - Communities (create, join, community feed, moderation)
 - Groups, events, jobs, creator profiles
 - Recommendation engine

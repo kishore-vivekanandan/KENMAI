@@ -114,13 +114,22 @@ Copy [`.env.example`](./.env.example) to `.env.local` and fill in the values. Ne
 - [x] Email + Password auth (signup / signin / reset) via Supabase Auth + Gmail SMTP
 - [x] Deployed to Vercel (https://kaenmai.vercel.app)
 - [x] Profiles + affiliations (edit profile, add/list/remove affiliations, org dedup)
+- [x] **Profile enrichment** — global skills/interests (comma-separated, saved to `profile_skills` table)
+  - Shown on `/profile` as editable "Interests & Skills" section
+  - Shown on `/people/[id]` as read-only chips
 - [x] **Profile picture upload** — camera overlay on avatar, uploads via `/api/profile/avatar`, stored in Supabase Storage (`avatars` bucket), no direct browser→Supabase calls
-- [x] Discovery (`/discovery`) — people who share your past, ranked by overlap
+- [x] Discovery (`/discovery`) — **Vattam browser** (interest circles) + people within each Vattam ranked by affiliation overlap
+- [x] **Vattams** — curated interest circles (Running, Painting, Public Speaking, AI, Reading, Fitness, Entrepreneurship, Leadership)
+  - Join a Vattam with optional `can_help_with` tags and availability signals (questions / mentorship / coffee chat)
+  - Vattam people list: shows shared affiliation chips + help chips + availability badges
+  - `/people/[id]` shows target's joined Vattams with their help signals
+  - Vattams appear in navbar typeahead and full `/search` results
 - [x] Social graph — follow (one-way, limit 1,000) and connect (mutual, limit 150)
 - [x] **Rich text post composer** — TipTap editor with Bold / Italic / Underline / Hyperlink toolbar
   - HTML stored in existing `body text` column, sanitized server-side and client-side
   - Backward-compatible: existing plain-text posts render unchanged
   - Custom zero-dependency HTML sanitizer (`src/lib/sanitize.ts`) — no `jsdom` runtime dep
+  - **Optional Vattam tag** — pill-style selector tags a post to a Vattam; appears as a teal chip next to the author name in the feed, links to `/discovery/[slug]`
 - [x] Posts / comments / typed reactions (feed scoped to follows + connections)
 - [x] **Time-based greeting on feed** — "Good morning/afternoon/evening, [name]" replacing plain "Your feed" heading
 - [x] **Connections page redesigned** — sections for Your Connections (with count) and Following (with count + Unfollow)
@@ -131,7 +140,8 @@ Copy [`.env.example`](./.env.example) to `.env.local` and fill in the values. Ne
   - Side panel (navbar chat icon) + dedicated `/messages` and `/messages/[id]` pages
 - [x] **No direct browser → Supabase calls** — all client-side fetching proxied through `/api/*` routes
 - [x] **Search** — navbar typeahead + `/search` page
-  - Sectioned results: People, Posts, Organizations (all affiliation-gated)
+  - Sectioned results: **Vattams**, People, Posts, Organizations
+  - Vattams: matched by name (ilike), links directly to `/discovery/[slug]`
   - People: sort by most shared / recent / alphabetical; filter by org type + org name
   - Posts: ranked by tier (own → connections/follows → affiliation peers)
   - Organizations: inline member expansion with pagination
@@ -153,6 +163,9 @@ Copy [`.env.example`](./.env.example) to `.env.local` and fill in the values. Ne
 
 ### Planned
 
+- [ ] Vattam-scoped feeds (posts filtered by Vattam)
+- [ ] Vattam progress tracking / visual graph
+- [ ] User-suggested Vattams (moderated approval flow)
 - [ ] Communities
 - [ ] Groups, events, jobs
 - [ ] Recommendation engine
