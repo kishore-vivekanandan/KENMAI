@@ -40,8 +40,18 @@ export type SearchOrgMember = {
   avatar_url: string | null;
 };
 
+export type SearchVattamResult = {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  emoji: string | null;
+  member_count: number;
+};
+
 export type SearchResults = {
   people: SearchPeopleResult[];
   posts: SearchPostResult[];
   orgs: SearchOrgResult[];
+  vattams: SearchVattamResult[];
 };

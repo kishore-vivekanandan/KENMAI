@@ -14,7 +14,10 @@ export function TypeaheadResults({
   onClose: () => void;
 }) {
   const hasAny =
-    results.people.length > 0 || results.posts.length > 0 || results.orgs.length > 0;
+    results.people.length > 0 ||
+    results.posts.length > 0 ||
+    results.orgs.length > 0 ||
+    results.vattams.length > 0;
 
   if (!hasAny) {
     return (
@@ -30,6 +33,27 @@ export function TypeaheadResults({
 
   return (
     <div className="k-typeahead">
+      {/* Vattams */}
+      {results.vattams.length > 0 && (
+        <div>
+          <p className="k-typeahead-section-label">Vattams</p>
+          {results.vattams.map((v) => (
+            <Link key={v.id} href={`/discovery/${v.slug}`} className="k-typeahead-item" onClick={onClose}>
+              <span style={{ fontSize: "1.1rem", lineHeight: 1, flexShrink: 0 }}>{v.emoji}</span>
+              <div style={{ minWidth: 0 }}>
+                <span style={{ fontWeight: 600, fontSize: "0.85rem", color: "var(--text-primary)" }}>{v.name}</span>
+                <span style={{ fontSize: "0.72rem", color: "var(--text-muted)", marginLeft: "0.4rem" }}>
+                  {v.member_count} {v.member_count === 1 ? "member" : "members"}
+                </span>
+              </div>
+            </Link>
+          ))}
+          <Link href={`/search?q=${enc}&section=vattams`} className="k-typeahead-see-all" onClick={onClose}>
+            See all Vattams →
+          </Link>
+        </div>
+      )}
+
       {/* People */}
       {results.people.length > 0 && (
         <div>

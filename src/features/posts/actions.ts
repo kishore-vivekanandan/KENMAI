@@ -35,8 +35,11 @@ export async function createPost(
     if (body.length > POST_MAX) body = body.slice(0, POST_MAX);
   }
 
+  const rawVattamId = String(formData.get("vattam_id") ?? "").trim();
+  const vattam_id = rawVattamId || null;
+
   const supabase = createClient();
-  const { error } = await supabase.from("posts").insert({ author_id: uid, body });
+  const { error } = await supabase.from("posts").insert({ author_id: uid, body, vattam_id });
   if (error) return { error: error.message };
 
   revalidatePath("/feed");

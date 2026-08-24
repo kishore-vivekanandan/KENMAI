@@ -50,12 +50,29 @@ export function PostCard({
           )}
         </Link>
         <div style={{ flex: 1 }}>
-          <Link
-            href={`/people/${post.author_id}`}
-            style={{ fontWeight: 600, color: "var(--text-primary)", textDecoration: "none", fontSize: "0.9rem" }}
-          >
-            {name}
-          </Link>
+          <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" }}>
+            <Link
+              href={`/people/${post.author_id}`}
+              style={{ fontWeight: 600, color: "var(--text-primary)", textDecoration: "none", fontSize: "0.9rem" }}
+            >
+              {name}
+            </Link>
+            {post.vattam_slug && post.vattam_name && (
+              <Link
+                href={`/discovery/${post.vattam_slug}`}
+                style={{
+                  fontSize: "0.72rem", fontWeight: 500,
+                  color: "var(--teal)", textDecoration: "none",
+                  border: "1px solid rgba(13,148,136,0.3)",
+                  borderRadius: "999px", padding: "0.05rem 0.45rem",
+                  background: "rgba(13,148,136,0.06)",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {post.vattam_emoji} {post.vattam_name}
+              </Link>
+            )}
+          </div>
           <p style={{ fontSize: "0.72rem", color: "var(--text-muted)", margin: "0.05rem 0 0" }}>
             {timeAgo(post.created_at)}
           </p>

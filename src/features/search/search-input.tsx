@@ -13,7 +13,7 @@ function IconSearch() {
   );
 }
 
-const EMPTY: SearchResults = { people: [], posts: [], orgs: [] };
+const EMPTY: SearchResults = { people: [], posts: [], orgs: [], vattams: [] };
 
 export function SearchInput() {
   const router = useRouter();
@@ -104,7 +104,7 @@ export function SearchInput() {
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            onFocus={() => { if (results.people.length || results.posts.length || results.orgs.length) setOpen(true); }}
+            onFocus={() => { if (results.people.length || results.posts.length || results.orgs.length || results.vattams.length) setOpen(true); }}
             placeholder="Search people, posts, orgs…"
             className="k-search-input"
             autoComplete="off"

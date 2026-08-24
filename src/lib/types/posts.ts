@@ -18,6 +18,10 @@ export type FeedItem = {
   comment_count: number;
   reaction_count: number;
   my_reaction: ReactionKind | null;
+  vattam_id: string | null;
+  vattam_name: string | null;
+  vattam_emoji: string | null;
+  vattam_slug: string | null;
 };
 
 export type Comment = {

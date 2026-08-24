@@ -7,6 +7,7 @@ import { PostCard } from "@/features/posts/post-card";
 import { Navbar } from "@/components/navbar";
 import { BottomNav } from "@/components/bottom-nav";
 import { Greeting } from "@/components/greeting";
+import { getAllVattams } from "@/features/vattam/queries";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function FeedPage() {
@@ -14,9 +15,10 @@ export default async function FeedPage() {
   if (!session?.user) redirect("/login");
 
   const supabase = createClient();
-  const [posts, { data: profile }] = await Promise.all([
+  const [posts, { data: profile }, vattams] = await Promise.all([
     getFeed(session.user.id),
     supabase.from("profiles").select("display_name").eq("id", session.user.id).single(),
+    getAllVattams(),
   ]);
 
   const name = profile?.display_name ?? session.user.name ?? session.user.email ?? "there";
@@ -27,7 +29,7 @@ export default async function FeedPage() {
       <div className="k-page">
         <Greeting name={name} />
 
-        <PostComposer />
+        <PostComposer vattams={vattams} />
 
         {posts.length === 0 ? (
           <div className="k-empty" style={{ marginTop: "1.5rem" }}>
