@@ -4,11 +4,19 @@ import { notFound, redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { getProfile, getSharedOrganizations } from "@/features/discovery/queries";
 import { getNetworkCounts, getRelationship } from "@/features/connections/queries";
+import { getUserVattams, getProfileSkills } from "@/features/vattam/queries";
 import { RelationshipActions } from "@/features/connections/relationship-actions";
 import { OrgChip } from "@/features/discovery/org-chip";
 import { CONNECTION_LIMIT, FOLLOWING_LIMIT } from "@/lib/constants";
 import { Navbar } from "@/components/navbar";
 import { MessageButton } from "@/features/messaging/message-button";
+import type { AvailabilityKind } from "@/lib/types/vattam";
+
+const AVAILABILITY_LABEL: Record<AvailabilityKind, string> = {
+  questions:   "Happy to answer questions",
+  mentorship:  "Open to mentorship",
+  coffee_chat: "Coffee chat",
+};
 
 export default async function PersonPage({
   params,
@@ -22,11 +30,13 @@ export default async function PersonPage({
 
   if (id === userId) redirect("/profile");
 
-  const [profile, shared, relationship, counts] = await Promise.all([
+  const [profile, shared, relationship, counts, theirVattams, theirSkills] = await Promise.all([
     getProfile(id),
     getSharedOrganizations(id, userId),
     getRelationship(id, userId),
     getNetworkCounts(userId),
+    getUserVattams(id),
+    getProfileSkills(id),
   ]);
 
   if (!profile) notFound();
@@ -83,6 +93,79 @@ export default async function PersonPage({
             </>
           )}
         </section>
+
+        {theirVattams.length > 0 && (
+          <section className="k-card" style={{ marginTop: "1.25rem" }}>
+            <h2 className="k-section-title" style={{ marginBottom: "0.85rem" }}>Vattams</h2>
+            <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
+              {theirVattams.map((m) => (
+                <div key={m.id}>
+                  <Link
+                    href={`/discovery/${m.vattam.slug}`}
+                    style={{ fontWeight: 600, fontSize: "0.9rem", color: "var(--text-primary)", textDecoration: "none" }}
+                  >
+                    {m.vattam.emoji} {m.vattam.name}
+                  </Link>
+                  {m.can_help_with.length > 0 && (
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem", marginTop: "0.4rem" }}>
+                      {m.can_help_with.map((item) => (
+                        <span
+                          key={item}
+                          className="k-chip"
+                          style={{ background: "rgba(13,148,136,0.06)", color: "var(--teal)", fontSize: "0.72rem" }}
+                        >
+                          {item}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  {m.availability.length > 0 && (
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem", marginTop: "0.35rem" }}>
+                      {m.availability.map((a) => (
+                        <span
+                          key={a}
+                          style={{
+                            fontSize: "0.7rem", fontWeight: 500, color: "var(--text-secondary)",
+                            border: "1px solid var(--card-border)", borderRadius: "999px",
+                            padding: "0.1rem 0.5rem", background: "var(--surface)",
+                          }}
+                        >
+                          {AVAILABILITY_LABEL[a as AvailabilityKind]}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {(theirSkills?.skills.length || theirSkills?.interests.length) ? (
+          <section className="k-card" style={{ marginTop: "1.25rem" }}>
+            <h2 className="k-section-title" style={{ marginBottom: "0.85rem" }}>Interests & Skills</h2>
+            {theirSkills.skills.length > 0 && (
+              <div style={{ marginBottom: "0.75rem" }}>
+                <p style={{ fontSize: "0.78rem", color: "var(--text-muted)", marginBottom: "0.4rem", fontWeight: 600 }}>SKILLS</p>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem" }}>
+                  {theirSkills.skills.map((s) => (
+                    <span key={s} className="k-chip">{s}</span>
+                  ))}
+                </div>
+              </div>
+            )}
+            {theirSkills.interests.length > 0 && (
+              <div>
+                <p style={{ fontSize: "0.78rem", color: "var(--text-muted)", marginBottom: "0.4rem", fontWeight: 600 }}>INTERESTS</p>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem" }}>
+                  {theirSkills.interests.map((i) => (
+                    <span key={i} className="k-chip">{i}</span>
+                  ))}
+                </div>
+              </div>
+            )}
+          </section>
+        ) : null}
       </div>
     </>
   );

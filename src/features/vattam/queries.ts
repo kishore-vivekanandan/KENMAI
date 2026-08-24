@@ -79,3 +79,15 @@ export async function isVattamMember(
     .maybeSingle();
   return !!data;
 }
+
+export async function getProfileSkills(
+  profileId: string
+): Promise<{ skills: string[]; interests: string[] } | null> {
+  const supabase = createClient();
+  const { data } = await supabase
+    .from("profile_skills")
+    .select("skills, interests")
+    .eq("profile_id", profileId)
+    .maybeSingle();
+  return data ?? null;
+}
