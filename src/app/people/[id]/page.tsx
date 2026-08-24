@@ -9,6 +9,7 @@ import { RelationshipActions } from "@/features/connections/relationship-actions
 import { OrgChip } from "@/features/discovery/org-chip";
 import { CONNECTION_LIMIT, FOLLOWING_LIMIT } from "@/lib/constants";
 import { Navbar } from "@/components/navbar";
+import { BottomNav } from "@/components/bottom-nav";
 import { MessageButton } from "@/features/messaging/message-button";
 import type { AvailabilityKind } from "@/lib/types/vattam";
 
@@ -167,6 +168,7 @@ export default async function PersonPage({
           </section>
         ) : null}
       </div>
+      <BottomNav />
     </>
   );
 }
