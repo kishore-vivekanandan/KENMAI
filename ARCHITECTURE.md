@@ -416,20 +416,110 @@ frequently, a dedicated API route would be warranted.
 ### Edit tool can leave duplicate content on partial `old_string` matches
 
 **Problem:** When the `old_string` in an `Edit` tool call partially overlaps with the
-replacement content (e.g. the `new_string` ends with lines that also appear later in the
-file), the tool can produce files with the new content inserted AND the old content
-remaining — resulting in duplicate function definitions and TypeScript errors.
+replacement content, the tool can produce files with the new content inserted AND the old
+content remaining — resulting in duplicate function definitions and TypeScript errors.
 
 **Lesson:** For large block replacements (whole functions, whole page components), prefer
-`Write` (full file rewrite) over `Edit`. Use `Edit` for targeted small changes. After any
-`Edit` that replaces a large block, verify the file length is reasonable — a doubled file
-is the tell.
+`Write` (full file rewrite) over `Edit`. After any `Edit` that replaces a large block,
+verify the file length is reasonable — a doubled file is the tell.
 
+### Instagram-style full-width search on mobile
 
 **Problem:** Fixed-width search input in a 52px navbar leaves very little space on 375px screens.
 **Solution:** Search icon expands to a full-width overlay covering the entire navbar (absolute
 positioned, `z-index: 20`), with a ✕ close button. `k-search-wrap` is set to `position: static`
 on mobile so the absolute form anchors to `k-navbar-inner`, not the 34px wrap element.
+
+### `allowDangerousEmailAccountLinking` can silently merge unrelated accounts
+
+**Problem:** Auth.js's `allowDangerousEmailAccountLinking: true` merges any incoming OAuth
+account into an existing `authjs_users` row that shares the same email — or, critically,
+if a stale `authjs_accounts` row exists with the same `providerAccountId`, Auth.js trusts
+that link without verifying email. During alpha testing, `kaenmai.admin@gmail.com`'s Google
+`providerAccountId` was associated with Kishore's `authjs_users` row from early testing.
+Every subsequent login from that Google account resolved to Kishore's session.
+
+**Why `allowDangerousEmailAccountLinking` is still needed:** Same person using Google AND
+LinkedIn should land on one profile, not two isolated ones. The flag enables this.
+
+**Fix:** Keep `allowDangerousEmailAccountLinking: true` but add a strict check in the
+`signIn` callback: when an incoming `providerAccountId` is already linked to an existing
+user, verify that user's email exactly matches the incoming email. Block if they differ.
+See `src/auth.ts` `signIn` callback.
+
+**DB fix:** Manually delete the wrongly-linked `authjs_accounts` row via
+`supabase db query --linked`. Always verify `authjs_accounts` rows after any testing
+with multiple accounts on the same device.
+
+### Auth.js v5 beta.32 + database strategy: Credentials provider does not persist sessions
+
+**Problem:** With `strategy: "database"`, the Credentials provider's `authorize()` function
+runs correctly and returns a user object — but Auth.js never calls `adapter.createSession()`.
+The session is not written to `authjs_sessions` and no cookie is set. The user gets
+redirected to `/feed`, `auth()` finds no session token, and redirects back to `/login`.
+
+**Root cause:** Known limitation of Auth.js v5 beta — Credentials + database sessions is
+not fully implemented in beta.32.
+
+**Solution:** Bypass the Credentials provider entirely. In `signInWithEmail` (server action):
+1. Validate the password via `supabase.auth.signInWithPassword()` — Supabase owns the password hashes
+2. Look up (or create) the `authjs_users` row by email using the service role client
+3. Insert a row directly into `authjs_sessions` (30-day expiry)
+4. Set the session cookie manually via `next/headers cookies()`
+5. Redirect to `/feed`
+
+This replicates exactly what Auth.js does for OAuth internally.
+See `src/app/auth/actions.ts` `signInWithEmail`.
+
+### Auth.js session cookie has different names in dev vs production
+
+**Problem:** Auth.js uses `authjs.session-token` in development but
+`__Secure-authjs.session-token` in production (HTTPS). The `__Secure-` prefix is required
+by the browser spec for cookies transmitted only over HTTPS. Setting the wrong cookie name
+means `auth()` finds nothing and returns `null`, even though the session exists in the DB.
+
+**Symptom:** Email sign-in appeared to work (session created in DB, cookie set) but every
+page still redirected to `/login`.
+
+**Rule:** When manually setting the Auth.js session cookie, always use:
+```ts
+const cookieName = process.env.NODE_ENV === "production"
+  ? "__Secure-authjs.session-token"
+  : "authjs.session-token";
+```
+
+### Two separate identity systems: Supabase Auth vs Auth.js
+
+**Architecture:** This app runs two parallel auth systems:
+- **Auth.js** (`authjs_users`, `authjs_sessions`): used for OAuth (Google, LinkedIn) and now email/password. All protected pages call `auth()` from Auth.js. `session.user.id` is the `authjs_users.id`.
+- **Supabase Auth** (`auth.users`): used only as a password store for email users. After successful password validation, we create an `authjs_sessions` row manually.
+
+**Implication:** `profiles.id` matches `authjs_users.id`, NOT `auth.users.id`. These are
+different UUIDs for the same person. Never use the Supabase Auth user ID (`auth.users.id`)
+as a profile key — only use the Auth.js ID.
+
+**Why two systems exist:** OAuth was added first via Auth.js. Email/password was added later
+via Supabase Auth (for the verification email flow). The unification approach above keeps
+Supabase Auth as the password validator while Auth.js manages all sessions.
+
+### `useSearchParams()` requires Suspense boundary for static prerender
+
+**Problem:** Next.js App Router statically prerenders pages at build time. Any page using
+`useSearchParams()` can't be prerendered because search params are only available at request
+time. Without a Suspense boundary, Next.js fails the build with a prerender error.
+
+**Fix:** Wrap the component using `useSearchParams()` in a `<Suspense>` boundary. The
+default export is a thin shell; the actual component is `PageInner`:
+```tsx
+export default function Page() {
+  return <Suspense><PageInner /></Suspense>;
+}
+function PageInner() {
+  const searchParams = useSearchParams();
+  // ...
+}
+```
+Applied to `src/app/login/page.tsx`.
 
 ---
 
@@ -484,8 +574,9 @@ is where Kaenmai diverges from being "another social network."
 
 - **App:** Next.js on Vercel
 - **Data / Storage:** Supabase (Postgres + Storage)
-- **Auth (OAuth):** Auth.js v5 — sessions in Supabase Postgres via Prisma
-- **Auth (email/password):** Supabase Auth + Gmail SMTP (kaenmai.admin@gmail.com)
+- **Auth (OAuth):** Auth.js v5 — Google + LinkedIn, sessions in Supabase Postgres via Prisma
+- **Auth (email/password):** Password validated via Supabase Auth; Auth.js session created manually (see `signInWithEmail` in `src/app/auth/actions.ts`); verification email via Gmail SMTP
+- **Email verification:** Supabase Auth sends the link → user clicks → `/auth/callback` verifies token
 - **OAuth redirect URIs:** `kaenmai.vercel.app/api/auth/callback/google` and `.../linkedin`
 - **Avatar storage:** Supabase Storage `avatars` bucket (public), uploaded via `/api/profile/avatar`
 - **CDN / WAF:** Cloudflare added in Stage 2, in front of Vercel
