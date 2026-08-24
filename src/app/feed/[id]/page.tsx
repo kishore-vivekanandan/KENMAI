@@ -6,6 +6,9 @@ import { sanitizePostHtml, HTML_RE } from "@/lib/sanitize";
 import { getComments, getPost, getReactionSummary } from "@/features/posts/queries";
 import { linkify } from "@/features/posts/linkify";
 import { ReactionBar } from "@/features/posts/reaction-bar";
+import { DeletePostButton } from "@/features/posts/delete-post-button";
+import { EditPostButton } from "@/features/posts/edit-post-button";
+import { ShareButton } from "@/features/posts/share-button";
 import { CommentComposer } from "@/features/posts/comment-composer";
 import { DeleteCommentButton } from "@/features/posts/delete-comment-button";
 import { timeAgo } from "@/lib/time";
@@ -27,6 +30,7 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
   if (!post) notFound();
 
   const authorName = post.author_name ?? "Someone";
+  const isMine = post.author_id === session.user.id;
   const reactionChips = REACTION_KINDS.filter((r) => reactions[r.kind]);
 
   return (
@@ -36,30 +40,68 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
         <Link href="/feed" className="k-back" style={{ marginBottom: "1.5rem", display: "inline-flex" }}>← Back to feed</Link>
 
         <article className="k-card" style={{ marginBottom: "1.5rem" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", marginBottom: "1rem" }}>
+          {/* Author row */}
+          <div style={{ display: "flex", alignItems: "center", gap: "0.65rem", marginBottom: "1rem" }}>
             <Link href={`/people/${post.author_id}`} style={{ flexShrink: 0 }}>
               {post.author_avatar ? (
-                <Image src={post.author_avatar} alt="" width={44} height={44} style={{ borderRadius: "999px" }} />
+                <Image src={post.author_avatar} alt="" width={40} height={40} style={{ borderRadius: "999px" }} />
               ) : (
-                <div className="k-avatar-fallback" style={{ width: 44, height: 44, fontSize: "1rem" }}>{authorName.charAt(0).toUpperCase()}</div>
+                <div className="k-avatar-fallback" style={{ width: 40, height: 40, fontSize: "0.95rem" }}>{authorName.charAt(0).toUpperCase()}</div>
               )}
             </Link>
-            <div style={{ display: "flex", flexDirection: "column", gap: "0.1rem" }}>
-              <Link href={`/people/${post.author_id}`} style={{ fontWeight: 600, color: "var(--text-primary)", textDecoration: "none" }}>{authorName}</Link>
-              <span style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>{timeAgo(post.created_at)}</span>
+            <div style={{ flex: 1 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" }}>
+                <Link href={`/people/${post.author_id}`} style={{ fontWeight: 600, color: "var(--text-primary)", textDecoration: "none", fontSize: "0.9rem" }}>
+                  {authorName}
+                </Link>
+                {post.vattam_slug && post.vattam_name && (
+                  <Link
+                    href={`/discovery/${post.vattam_slug}`}
+                    style={{
+                      fontSize: "0.72rem", fontWeight: 500, color: "var(--teal)", textDecoration: "none",
+                      border: "1px solid rgba(13,148,136,0.3)", borderRadius: "999px",
+                      padding: "0.05rem 0.45rem", background: "rgba(13,148,136,0.06)", whiteSpace: "nowrap",
+                    }}
+                  >
+                    {post.vattam_emoji} {post.vattam_name}
+                  </Link>
+                )}
+              </div>
+              <span style={{ fontSize: "0.72rem", color: "var(--text-muted)" }}>{timeAgo(post.created_at)}</span>
             </div>
+            {isMine && (
+              <div style={{ display: "flex", alignItems: "center", gap: "0.25rem", flexShrink: 0 }}>
+                <EditPostButton postId={post.id} currentBody={post.body} />
+                <DeletePostButton postId={post.id} />
+              </div>
+            )}
           </div>
-          <p style={{ whiteSpace: "pre-wrap", fontSize: "0.95rem", lineHeight: 1.7, color: "var(--text-primary)", marginBottom: "1rem" }}>
-            {HTML_RE.test(post.body)
-              ? <span dangerouslySetInnerHTML={{ __html: sanitizePostHtml(post.body) }} />
-              : linkify(post.body)}
-          </p>
-          {reactionChips.length > 0 && (
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem", marginBottom: "0.75rem" }}>
-              {reactionChips.map((r) => <span key={r.kind} style={{ fontSize: "0.8rem", color: "var(--text-secondary)" }}>{r.emoji} {reactions[r.kind]}</span>)}
-            </div>
+
+          {/* Body */}
+          {HTML_RE.test(post.body) ? (
+            <div className="k-post-body" dangerouslySetInnerHTML={{ __html: sanitizePostHtml(post.body) }} />
+          ) : (
+            <p style={{ whiteSpace: "pre-wrap", fontSize: "0.925rem", lineHeight: 1.7, color: "var(--text-primary)", margin: 0 }}>
+              {linkify(post.body)}
+            </p>
           )}
-          <ReactionBar postId={post.id} reactionCount={post.reaction_count} myReaction={post.my_reaction} />
+
+          <hr className="k-divider" style={{ margin: "0.85rem 0" }} />
+
+          {/* Reaction summary + bar + share */}
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "0.5rem" }}>
+            {reactionChips.length > 0 && (
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
+                {reactionChips.map((r) => (
+                  <span key={r.kind} style={{ fontSize: "0.8rem", color: "var(--text-secondary)" }}>
+                    {r.emoji} {reactions[r.kind]}
+                  </span>
+                ))}
+              </div>
+            )}
+            <ReactionBar postId={post.id} reactionCount={post.reaction_count} myReaction={post.my_reaction} />
+            <ShareButton postId={post.id} />
+          </div>
         </article>
 
         <section>
