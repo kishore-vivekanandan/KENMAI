@@ -24,8 +24,26 @@ export default function Home() {
                 letterSpacing: "-0.03em",
                 lineHeight: 1.1,
                 margin: 0,
+                display: "flex",
+                alignItems: "center",
+                gap: "0.6rem",
               }}>
                 Kaenmai
+                <span style={{
+                  fontSize: "clamp(0.55rem, 1.2vw, 0.7rem)",
+                  fontWeight: 600,
+                  letterSpacing: "0.08em",
+                  color: "rgba(255,255,255,0.55)",
+                  background: "rgba(255,255,255,0.08)",
+                  border: "1px solid rgba(255,255,255,0.15)",
+                  borderRadius: "999px",
+                  padding: "0.2em 0.65em",
+                  verticalAlign: "middle",
+                  textTransform: "uppercase",
+                  lineHeight: 1,
+                }}>
+                  Alpha
+                </span>
               </h1>
               <span lang="ta" style={{
                 fontSize: "0.95rem",

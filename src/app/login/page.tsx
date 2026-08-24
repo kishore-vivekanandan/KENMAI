@@ -3,10 +3,13 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState, useActionState } from "react";
+import { useSearchParams } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { signUpWithEmail, signInWithEmail } from "@/app/auth/actions";
 
 type Tab = "signin" | "signup";
+
+const NOT_INVITED_MSG = "Kaenmai is currently invite-only. Your email is not on the list — please stay tuned for when we open up.";
 
 function PasswordInput({ name, placeholder, autoComplete }: { name: string; placeholder: string; autoComplete?: string }) {
   const [show, setShow] = useState(false);
@@ -41,8 +44,14 @@ function PasswordInput({ name, placeholder, autoComplete }: { name: string; plac
 }
 
 export default function LoginPage() {
+  const searchParams = useSearchParams();
+  const urlError = searchParams.get("error");
+  const isAccessDenied = urlError === "AccessDenied";
+
   const [tab, setTab] = useState<Tab>("signin");
-  const [oauthError, setOauthError] = useState<string | null>(null);
+  const [oauthError, setOauthError] = useState<string | null>(
+    isAccessDenied ? NOT_INVITED_MSG : null
+  );
   const [redirectingProvider, setRedirectingProvider] = useState<"google" | "linkedin" | null>(null);
 
   async function handleOAuth(provider: "google" | "linkedin") {
@@ -69,6 +78,24 @@ export default function LoginPage() {
           </div>
         </div>
 
+        {/* Invite-only notice */}
+        <div style={{
+          width: "100%",
+          background: "rgba(255,255,255,0.05)",
+          border: "1px solid rgba(255,255,255,0.10)",
+          borderRadius: "10px",
+          padding: "0.75rem 1rem",
+          display: "flex",
+          gap: "0.6rem",
+          alignItems: "flex-start",
+        }}>
+          <span style={{ fontSize: "0.9rem", flexShrink: 0, marginTop: "0.05rem" }}>🔒</span>
+          <p style={{ fontSize: "0.78rem", color: "rgba(255,255,255,0.52)", margin: 0, lineHeight: 1.6 }}>
+            Kaenmai is currently <strong style={{ color: "rgba(255,255,255,0.72)", fontWeight: 600 }}>invite-only</strong>.
+            If you have an invite, go ahead. Otherwise, stay tuned — we&rsquo;re opening up soon.
+          </p>
+        </div>
+
         {/* OAuth — top */}
         <div style={{ display: "flex", flexDirection: "column", gap: "0.65rem", width: "100%" }}>
           <button onClick={() => handleOAuth("google")} disabled={isOAuthRedirecting} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "0.75rem", width: "100%", height: "44px", borderRadius: "999px", background: "#fff", color: "#1a1a1a", fontWeight: 600, fontSize: "0.88rem", border: "none", cursor: "pointer", fontFamily: "inherit", opacity: isOAuthRedirecting ? 0.6 : 1 }}>
@@ -81,7 +108,11 @@ export default function LoginPage() {
           </button>
         </div>
 
-        {oauthError && <p role="alert" style={{ fontSize: "0.82rem", color: "#fca5a5", textAlign: "center", margin: 0 }}>{oauthError}</p>}
+        {oauthError && (
+          <p role="alert" style={{ fontSize: "0.82rem", color: "#fca5a5", textAlign: "center", margin: 0, lineHeight: 1.5 }}>
+            {oauthError}
+          </p>
+        )}
 
         {/* Divider */}
         <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", width: "100%" }}>
@@ -114,6 +145,7 @@ export default function LoginPage() {
 
 function SignInForm() {
   const [state, formAction, isPending] = useActionState(signInWithEmail, undefined);
+  const isNotInvited = state?.error === "not_invited";
   return (
     <form action={formAction} style={{ display: "flex", flexDirection: "column", gap: "0.65rem", width: "100%" }}>
       <input name="email" type="email" placeholder="Email" required autoComplete="email" className="k-input" style={{ background: "rgba(255,255,255,0.08)", borderColor: "rgba(255,255,255,0.12)", color: "#fff" }} />
@@ -121,7 +153,11 @@ function SignInForm() {
       <div style={{ display: "flex", justifyContent: "flex-end" }}>
         <Link href="/auth/reset-password" style={{ fontSize: "0.75rem", color: "rgba(255,255,255,0.45)", textDecoration: "none" }}>Forgot password?</Link>
       </div>
-      {state?.error && <p role="alert" style={{ fontSize: "0.82rem", color: "#fca5a5", margin: 0 }}>{state.error}</p>}
+      {state?.error && (
+        <p role="alert" style={{ fontSize: "0.82rem", color: "#fca5a5", margin: 0, lineHeight: 1.5 }}>
+          {isNotInvited ? NOT_INVITED_MSG : state.error}
+        </p>
+      )}
       <button type="submit" disabled={isPending} style={{ height: "44px", borderRadius: "999px", background: "var(--teal)", color: "#fff", fontWeight: 600, fontSize: "0.9rem", border: "none", cursor: "pointer", fontFamily: "inherit", opacity: isPending ? 0.6 : 1, width: "100%" }}>
         {isPending ? "Signing in…" : "Sign in"}
       </button>
@@ -131,6 +167,8 @@ function SignInForm() {
 
 function SignUpForm() {
   const [state, formAction, isPending] = useActionState(signUpWithEmail, undefined);
+  const isNotInvited = state && "error" in state && state.error === "not_invited";
+
   if (state && "success" in state) {
     return (
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "0.75rem", textAlign: "center" }}>
@@ -143,7 +181,11 @@ function SignUpForm() {
     <form action={formAction} style={{ display: "flex", flexDirection: "column", gap: "0.65rem", width: "100%" }}>
       <input name="email" type="email" placeholder="Email" required autoComplete="email" className="k-input" style={{ background: "rgba(255,255,255,0.08)", borderColor: "rgba(255,255,255,0.12)", color: "#fff" }} />
       <PasswordInput name="password" placeholder="Password (min. 8 characters)" autoComplete="new-password" />
-      {state?.error && <p role="alert" style={{ fontSize: "0.82rem", color: "#fca5a5", margin: 0 }}>{state.error}</p>}
+      {state && "error" in state && (
+        <p role="alert" style={{ fontSize: "0.82rem", color: "#fca5a5", margin: 0, lineHeight: 1.5 }}>
+          {isNotInvited ? NOT_INVITED_MSG : state.error}
+        </p>
+      )}
       <button type="submit" disabled={isPending} style={{ height: "44px", borderRadius: "999px", background: "var(--teal)", color: "#fff", fontWeight: 600, fontSize: "0.9rem", border: "none", cursor: "pointer", fontFamily: "inherit", opacity: isPending ? 0.6 : 1, width: "100%" }}>
         {isPending ? "Creating account…" : "Create account"}
       </button>

@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { signOut as authSignOut } from "@/auth";
 import { createClient } from "@/lib/supabase/server";
 import { auth } from "@/auth";
+import { isInvited } from "@/lib/invite";
 
 export { authSignOut as signOut };
 
@@ -15,6 +16,10 @@ export async function signUpWithEmail(
   const password = formData.get("password") as string;
   if (!email || !password) return { error: "Email and password are required." };
   if (password.length < 8) return { error: "Password must be at least 8 characters." };
+
+  if (!isInvited(email)) {
+    return { error: "not_invited" };
+  }
 
   // Use Supabase for email/password signup (handles verification email)
   const { createClient: createSupabaseClient } = await import("@supabase/supabase-js");
@@ -38,6 +43,10 @@ export async function signInWithEmail(
   const email = formData.get("email") as string;
   const password = formData.get("password") as string;
   if (!email || !password) return { error: "Email and password are required." };
+
+  if (!isInvited(email)) {
+    return { error: "not_invited" };
+  }
 
   const { createClient: createSupabaseClient } = await import("@supabase/supabase-js");
   const supabase = createSupabaseClient(

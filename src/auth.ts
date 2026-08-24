@@ -5,6 +5,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import Google from "next-auth/providers/google";
 import LinkedIn from "next-auth/providers/linkedin";
 import { createClient } from "@supabase/supabase-js";
+import { isInvited } from "@/lib/invite";
 
 function makePrisma() {
   const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL! });
@@ -56,6 +57,12 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     }),
   ],
   callbacks: {
+    async signIn({ user }) {
+      // Invite-only gate — blocks OAuth before any session or profile is created.
+      // Returning false triggers Auth.js to redirect to /login?error=AccessDenied.
+      if (!isInvited(user.email)) return false;
+      return true;
+    },
     async session({ session, user }) {
       if (session.user && user) {
         session.user.id = user.id;

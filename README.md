@@ -96,6 +96,7 @@ Copy [`.env.example`](./.env.example) to `.env.local` and fill in the values. Ne
 | `AUTH_LINKEDIN_ID` | LinkedIn App Client ID |
 | `AUTH_LINKEDIN_SECRET` | LinkedIn App Client Secret |
 | `NEXT_PUBLIC_SITE_URL` | App base URL (e.g. `https://kaenmai.vercel.app`) |
+| `KAENMAI_INVITE_EMAILS` | Comma-separated list of invited emails for Alpha access. Leave empty to disable the gate. |
 
 ---
 
