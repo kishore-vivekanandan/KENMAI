@@ -90,7 +90,9 @@ export function TypeaheadResults({
       {results.posts.length > 0 && (
         <div>
           <p className="k-typeahead-section-label">Posts</p>
-          {results.posts.map((p) => (
+          {results.posts.map((p) => {
+            const plainBody = p.body.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+            return (
             <Link key={p.id} href={`/feed/${p.id}`} className="k-typeahead-item" onClick={onClose}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }} aria-hidden>
                 <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
@@ -100,11 +102,12 @@ export function TypeaheadResults({
                   {p.author_name ?? "Someone"}:
                 </span>
                 <span style={{ fontSize: "0.82rem", color: "var(--text-primary)" }}>
-                  {p.body.slice(0, 60)}{p.body.length > 60 ? "…" : ""}
+                  {plainBody.slice(0, 60)}{plainBody.length > 60 ? "…" : ""}
                 </span>
               </div>
             </Link>
-          ))}
+            );
+          })}
           <Link href={`/search?q=${enc}&section=posts`} className="k-typeahead-see-all" onClick={onClose}>
             See all posts →
           </Link>
