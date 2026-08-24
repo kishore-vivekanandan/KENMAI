@@ -27,7 +27,7 @@ export default async function VattamPage({
   if (!vattam) notFound();
 
   const [people, memberCount, joined] = await Promise.all([
-    getVattamPeople(vattam.id),
+    getVattamPeople(vattam.id, userId),
     getVattamMemberCount(vattam.id),
     isVattamMember(vattam.id, userId),
   ]);

@@ -34,10 +34,11 @@ export async function getVattamBySlug(slug: string): Promise<Vattam | null> {
   return (data as Vattam | null) ?? null;
 }
 
-export async function getVattamPeople(vattamId: string): Promise<VattamPerson[]> {
+export async function getVattamPeople(vattamId: string, userId: string): Promise<VattamPerson[]> {
   const supabase = createClient();
   const { data, error } = await supabase.rpc("vattam_people", {
     p_vattam_id: vattamId,
+    p_user_id: userId,
   });
   if (error) throw error;
   return (data ?? []) as VattamPerson[];
