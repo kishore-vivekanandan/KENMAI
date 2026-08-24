@@ -15,10 +15,34 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://kaenmai.vercel.app"),
   title: "Kaenmai — Meaningful connections to knowledge, mentorship, and opportunities",
   description:
     "Kaenmai connects you with people across your companies, universities, teams, " +
     "and communities — for knowledge, mentorship, and opportunities.",
+  openGraph: {
+    title: "Kaenmai — Meaningful connections to knowledge, mentorship, and opportunities",
+    description:
+      "Kaenmai connects you with people across your companies, universities, teams, and communities — for knowledge, mentorship, and opportunities.",
+    url: "https://kaenmai.vercel.app",
+    siteName: "Kaenmai",
+    images: [
+      {
+        url: "/android-chrome-512x512.png",
+        width: 512,
+        height: 512,
+        alt: "Kaenmai",
+      },
+    ],
+    type: "website",
+  },
+  twitter: {
+    card: "summary",
+    title: "Kaenmai — Meaningful connections to knowledge, mentorship, and opportunities",
+    description:
+      "Kaenmai connects you with people across your companies, universities, teams, and communities — for knowledge, mentorship, and opportunities.",
+    images: ["/android-chrome-512x512.png"],
+  },
   verification: {
     google: "s1ENvNImsLNeMWAARNhQ41i-f_i-F4hdaNoHZcRaO20",
   },
