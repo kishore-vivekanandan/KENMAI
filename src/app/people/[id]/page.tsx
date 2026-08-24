@@ -29,8 +29,6 @@ export default async function PersonPage({
   if (!session?.user) redirect("/login");
   const userId = session.user.id;
 
-  if (id === userId) redirect("/profile");
-
   const [profile, shared, relationship, counts, theirVattams, theirSkills] = await Promise.all([
     getProfile(id),
     getSharedOrganizations(id, userId),
@@ -73,29 +71,33 @@ export default async function PersonPage({
           {profile.bio && <p style={{ fontSize: "0.9rem", color: "var(--text-secondary)", lineHeight: 1.65, paddingTop: "0.75rem", borderTop: "1px solid var(--card-border)" }}>{profile.bio}</p>}
         </div>
 
-        <div style={{ marginBottom: "1.25rem", display: "flex", flexWrap: "wrap", alignItems: "flex-start", gap: "0.75rem" }}>
-          <RelationshipActions targetId={id} targetName={name} initial={relationship} atConnectionLimit={atConnectionLimit} atFollowingLimit={atFollowingLimit} />
-          {(relationship.connection?.status === "accepted" || id === process.env.KAENMAI_ADMIN_PROFILE_ID) && (
-            <MessageButton otherId={id} />
-          )}
-        </div>
+        {id !== userId && (
+          <div style={{ marginBottom: "1.25rem", display: "flex", flexWrap: "wrap", alignItems: "flex-start", gap: "0.75rem" }}>
+            <RelationshipActions targetId={id} targetName={name} initial={relationship} atConnectionLimit={atConnectionLimit} atFollowingLimit={atFollowingLimit} />
+            {(relationship.connection?.status === "accepted" || id === process.env.KAENMAI_ADMIN_PROFILE_ID) && (
+              <MessageButton otherId={id} />
+            )}
+          </div>
+        )}
 
-        <section className="k-card">
-          <h2 className="k-section-title" style={{ marginBottom: "0.85rem" }}>What you share</h2>
-          {shared.length === 0 ? (
-            <p style={{ fontSize: "0.875rem", color: "var(--text-muted)" }}>You don&rsquo;t share an affiliation with {name} yet.</p>
-          ) : (
-            <>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem", marginBottom: "0.85rem" }}>
-                {shared.map((s) => <OrgChip key={s.organization_id} name={s.organization_name} />)}
-              </div>
-              <p style={{ fontSize: "0.82rem", color: "var(--text-secondary)", lineHeight: 1.6 }}>
-                A shared past is a reason to connect — even if you were never there at the same time.
-                {anyOverlap && " You were even there during the same period."}
-              </p>
-            </>
-          )}
-        </section>
+        {id !== userId && (
+          <section className="k-card">
+            <h2 className="k-section-title" style={{ marginBottom: "0.85rem" }}>What you share</h2>
+            {shared.length === 0 ? (
+              <p style={{ fontSize: "0.875rem", color: "var(--text-muted)" }}>You don&rsquo;t share an affiliation with {name} yet.</p>
+            ) : (
+              <>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem", marginBottom: "0.85rem" }}>
+                  {shared.map((s) => <OrgChip key={s.organization_id} name={s.organization_name} />)}
+                </div>
+                <p style={{ fontSize: "0.82rem", color: "var(--text-secondary)", lineHeight: 1.6 }}>
+                  A shared past is a reason to connect — even if you were never there at the same time.
+                  {anyOverlap && " You were even there during the same period."}
+                </p>
+              </>
+            )}
+          </section>
+        )}
 
         {theirVattams.length > 0 && (
           <section className="k-card" style={{ marginTop: "1.25rem" }}>
