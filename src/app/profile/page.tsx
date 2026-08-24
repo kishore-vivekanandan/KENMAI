@@ -1,13 +1,23 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth, signOut } from "@/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getMyAffiliations } from "@/features/affiliations/queries";
+import { getUserVattams } from "@/features/vattam/queries";
 import { ProfileForm } from "@/features/profiles/profile-form";
+import { SkillsForm } from "@/features/profiles/skills-form";
 import { AffiliationList } from "@/features/affiliations/affiliation-list";
 import { AddAffiliation } from "@/features/affiliations/add-affiliation";
 import { AvatarUpload } from "@/features/profiles/avatar-upload";
 import { Navbar } from "@/components/navbar";
 import { BottomNav } from "@/components/bottom-nav";
+import type { AvailabilityKind } from "@/lib/types/vattam";
+
+const AVAILABILITY_LABEL: Record<AvailabilityKind, string> = {
+  questions:   "Questions",
+  mentorship:  "Mentorship",
+  coffee_chat: "Coffee chat",
+};
 
 export default async function ProfilePage() {
   const session = await auth();
@@ -15,14 +25,21 @@ export default async function ProfilePage() {
   const userId = session.user.id;
 
   const supabase = createClient();
-  const [{ data: profile }, affiliations] = await Promise.all([
-    supabase
-      .from("profiles")
-      .select("display_name, avatar_url, headline, location, bio")
-      .eq("id", userId)
-      .single(),
-    getMyAffiliations(userId),
-  ]);
+  const [{ data: profile }, affiliations, { data: profileSkills }, myVattams] =
+    await Promise.all([
+      supabase
+        .from("profiles")
+        .select("display_name, avatar_url, headline, location, bio")
+        .eq("id", userId)
+        .single(),
+      getMyAffiliations(userId),
+      supabase
+        .from("profile_skills")
+        .select("skills, interests")
+        .eq("profile_id", userId)
+        .maybeSingle(),
+      getUserVattams(userId),
+    ]);
 
   return (
     <>
@@ -70,10 +87,82 @@ export default async function ProfilePage() {
           <AffiliationList affiliations={affiliations} />
         </section>
 
-        <section className="k-card">
+        <section className="k-card" style={{ marginBottom: "1.25rem" }}>
           <h2 className="k-section-title" style={{ marginBottom: "1.25rem" }}>Add an affiliation</h2>
           <AddAffiliation />
         </section>
+
+        <section className="k-card" style={{ marginBottom: "1.25rem" }}>
+          <h2 className="k-section-title" style={{ marginBottom: "1.25rem" }}>Interests & Skills</h2>
+          <SkillsForm
+            skills={profileSkills?.skills ?? []}
+            interests={profileSkills?.interests ?? []}
+          />
+        </section>
+
+        {myVattams.length > 0 && (
+          <section className="k-card">
+            <h2 className="k-section-title" style={{ marginBottom: "1.25rem" }}>Your Vattams</h2>
+            <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
+              {myVattams.map((m) => (
+                <div
+                  key={m.id}
+                  style={{
+                    display: "flex",
+                    alignItems: "flex-start",
+                    justifyContent: "space-between",
+                    gap: "0.75rem",
+                    flexWrap: "wrap",
+                  }}
+                >
+                  <div>
+                    <Link
+                      href={`/discovery/${m.vattam.slug}`}
+                      style={{
+                        fontWeight: 600,
+                        fontSize: "0.9rem",
+                        color: "var(--text-primary)",
+                        textDecoration: "none",
+                      }}
+                    >
+                      {m.vattam.emoji} {m.vattam.name}
+                    </Link>
+                    {m.can_help_with.length > 0 && (
+                      <p
+                        style={{
+                          fontSize: "0.8rem",
+                          color: "var(--text-secondary)",
+                          margin: "0.2rem 0 0",
+                        }}
+                      >
+                        Helps with: {m.can_help_with.join(", ")}
+                      </p>
+                    )}
+                  </div>
+                  {m.availability.length > 0 && (
+                    <span
+                      style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}
+                    >
+                      {m.availability
+                        .map((a) => AVAILABILITY_LABEL[a as AvailabilityKind])
+                        .join(", ")}
+                    </span>
+                  )}
+                </div>
+              ))}
+            </div>
+            <p
+              style={{
+                fontSize: "0.78rem",
+                color: "var(--text-muted)",
+                marginTop: "1rem",
+                marginBottom: 0,
+              }}
+            >
+              Manage membership from each Vattam&rsquo;s page.
+            </p>
+          </section>
+        )}
       </div>
       <BottomNav active="profile" />
     </>
