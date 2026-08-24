@@ -46,6 +46,38 @@ export async function createPost(
   return { error: null };
 }
 
+export async function updatePost(
+  postId: string,
+  body: string,
+): Promise<ActionResult> {
+  const uid = await currentUserId();
+  if (!uid) return { error: "You must be signed in." };
+
+  let sanitized = body.trim();
+  if (!sanitized) return { error: "Write something first." };
+
+  if (HTML_RE.test(sanitized)) {
+    sanitized = sanitizePostHtml(sanitized);
+    const plainText = sanitized.replace(/<[^>]*>/g, "").trim();
+    if (!plainText) return { error: "Write something first." };
+    if (plainText.length > POST_MAX) return { error: `Post exceeds ${POST_MAX} characters.` };
+  } else {
+    if (sanitized.length > POST_MAX) sanitized = sanitized.slice(0, POST_MAX);
+  }
+
+  const supabase = createClient();
+  const { error } = await supabase
+    .from("posts")
+    .update({ body: sanitized })
+    .eq("id", postId)
+    .eq("author_id", uid);
+  if (error) return { error: error.message };
+
+  revalidatePath("/feed");
+  revalidatePath(`/feed/${postId}`);
+  return { error: null };
+}
+
 export async function deletePost(postId: string): Promise<ActionResult> {
   const uid = await currentUserId();
   if (!uid) return { error: "You must be signed in." };

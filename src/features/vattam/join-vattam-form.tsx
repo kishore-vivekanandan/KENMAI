@@ -15,10 +15,15 @@ const initialState: ActionResult | undefined = undefined;
 export function JoinVattamForm({
   vattamId,
   vattamSlug,
+  existingCanHelpWith = [],
+  existingAvailability = [],
 }: {
   vattamId: string;
   vattamSlug: string;
+  existingCanHelpWith?: string[];
+  existingAvailability?: AvailabilityKind[];
 }) {
+  const isEditing = existingCanHelpWith.length > 0 || existingAvailability.length > 0;
   const [state, formAction, isPending] = useActionState(joinVattam, initialState);
 
   return (
@@ -34,6 +39,7 @@ export function JoinVattamForm({
         <span className="k-label-hint">(optional — comma-separated)</span>
         <input
           name="can_help_with"
+          defaultValue={existingCanHelpWith.join(", ")}
           placeholder="e.g. Beginners, Strategy, Career advice"
           className="k-input"
           style={{
@@ -69,6 +75,7 @@ export function JoinVattamForm({
               <input
                 type="checkbox"
                 name={`availability_${value}`}
+                defaultChecked={existingAvailability.includes(value)}
                 style={{
                   width: "15px",
                   height: "15px",
@@ -89,13 +96,13 @@ export function JoinVattamForm({
           className="k-btn-primary"
           style={{ height: "38px", fontSize: "0.85rem" }}
         >
-          {isPending ? "Joining…" : "Join this Vattam"}
+          {isPending
+            ? (isEditing ? "Saving…" : "Joining…")
+            : (isEditing ? "Save changes" : "Join this Vattam")}
         </button>
         {state?.error === null && !isPending && (
-          <span
-            style={{ fontSize: "0.82rem", color: "var(--teal)", fontWeight: 500 }}
-          >
-            ✓ Joined
+          <span style={{ fontSize: "0.82rem", color: "var(--teal)", fontWeight: 500 }}>
+            ✓ {isEditing ? "Saved" : "Joined"}
           </span>
         )}
         {state?.error && (

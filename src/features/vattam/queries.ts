@@ -80,6 +80,20 @@ export async function isVattamMember(
   return !!data;
 }
 
+export async function getVattamMembership(
+  vattamId: string,
+  userId: string
+): Promise<VattamMember | null> {
+  const supabase = createClient();
+  const { data } = await supabase
+    .from("vattam_members")
+    .select("id, profile_id, vattam_id, can_help_with, availability, joined_at")
+    .eq("vattam_id", vattamId)
+    .eq("profile_id", userId)
+    .maybeSingle();
+  return (data as VattamMember | null) ?? null;
+}
+
 export async function getProfileSkills(
   profileId: string
 ): Promise<{ skills: string[]; interests: string[] } | null> {

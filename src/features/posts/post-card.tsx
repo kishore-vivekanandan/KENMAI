@@ -4,6 +4,7 @@ import { sanitizePostHtml, HTML_RE } from "@/lib/sanitize";
 import { linkify } from "./linkify";
 import { ReactionBar } from "./reaction-bar";
 import { DeletePostButton } from "./delete-post-button";
+import { EditPostButton } from "./edit-post-button";
 import { ShareButton } from "./share-button";
 import { timeAgo } from "@/lib/time";
 import type { FeedItem } from "@/lib/types/posts";
@@ -36,13 +37,7 @@ export function PostCard({
       <div style={{ display: "flex", alignItems: "center", gap: "0.65rem" }}>
         <Link href={`/people/${post.author_id}`} style={{ flexShrink: 0 }}>
           {post.author_avatar ? (
-            <Image
-              src={post.author_avatar}
-              alt=""
-              width={40}
-              height={40}
-              style={{ borderRadius: "999px" }}
-            />
+            <Image src={post.author_avatar} alt="" width={40} height={40} style={{ borderRadius: "999px" }} />
           ) : (
             <div className="k-avatar-fallback" style={{ width: 40, height: 40, fontSize: "0.95rem" }}>
               {name.charAt(0).toUpperCase()}
@@ -51,22 +46,17 @@ export function PostCard({
         </Link>
         <div style={{ flex: 1 }}>
           <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" }}>
-            <Link
-              href={`/people/${post.author_id}`}
-              style={{ fontWeight: 600, color: "var(--text-primary)", textDecoration: "none", fontSize: "0.9rem" }}
-            >
+            <Link href={`/people/${post.author_id}`} style={{ fontWeight: 600, color: "var(--text-primary)", textDecoration: "none", fontSize: "0.9rem" }}>
               {name}
             </Link>
             {post.vattam_slug && post.vattam_name && (
               <Link
                 href={`/discovery/${post.vattam_slug}`}
                 style={{
-                  fontSize: "0.72rem", fontWeight: 500,
-                  color: "var(--teal)", textDecoration: "none",
-                  border: "1px solid rgba(13,148,136,0.3)",
+                  fontSize: "0.72rem", fontWeight: 500, color: "var(--teal)",
+                  textDecoration: "none", border: "1px solid rgba(13,148,136,0.3)",
                   borderRadius: "999px", padding: "0.05rem 0.45rem",
-                  background: "rgba(13,148,136,0.06)",
-                  whiteSpace: "nowrap",
+                  background: "rgba(13,148,136,0.06)", whiteSpace: "nowrap",
                 }}
               >
                 {post.vattam_emoji} {post.vattam_name}
@@ -77,7 +67,12 @@ export function PostCard({
             {timeAgo(post.created_at)}
           </p>
         </div>
-        {isMine && <DeletePostButton postId={post.id} />}
+        {isMine && (
+          <div style={{ display: "flex", alignItems: "center", gap: "0.25rem", flexShrink: 0 }}>
+            <EditPostButton postId={post.id} currentBody={post.body} />
+            <DeletePostButton postId={post.id} />
+          </div>
+        )}
       </div>
 
       {/* Body */}
@@ -88,16 +83,10 @@ export function PostCard({
 
       {/* Reactions + comment link + share */}
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "0.5rem" }}>
-        <ReactionBar
-          postId={post.id}
-          reactionCount={post.reaction_count}
-          myReaction={post.my_reaction}
-        />
+        <ReactionBar postId={post.id} reactionCount={post.reaction_count} myReaction={post.my_reaction} />
         <div style={{ display: "flex", alignItems: "center", gap: "0.85rem" }}>
           <Link href={`/feed/${post.id}`} className="k-comment-link">
-            {post.comment_count === 0
-              ? "Comment"
-              : `${post.comment_count} comment${post.comment_count === 1 ? "" : "s"}`}
+            {post.comment_count === 0 ? "Comment" : `${post.comment_count} comment${post.comment_count === 1 ? "" : "s"}`}
           </Link>
           <ShareButton postId={post.id} />
         </div>

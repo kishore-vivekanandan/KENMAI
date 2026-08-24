@@ -5,13 +5,14 @@ import {
   getVattamBySlug,
   getVattamPeople,
   getVattamMemberCount,
-  isVattamMember,
+  getVattamMembership,
 } from "@/features/vattam/queries";
 import { VattamPersonCard } from "@/features/vattam/vattam-person-card";
 import { JoinVattamForm } from "@/features/vattam/join-vattam-form";
 import { LeaveVattamButton } from "@/features/vattam/leave-vattam-button";
 import { Navbar } from "@/components/navbar";
 import { BottomNav } from "@/components/bottom-nav";
+import type { AvailabilityKind } from "@/lib/types/vattam";
 
 export default async function VattamPage({
   params,
@@ -26,11 +27,13 @@ export default async function VattamPage({
   const vattam = await getVattamBySlug(slug);
   if (!vattam) notFound();
 
-  const [people, memberCount, joined] = await Promise.all([
+  const [people, memberCount, membership] = await Promise.all([
     getVattamPeople(vattam.id, userId),
     getVattamMemberCount(vattam.id),
-    isVattamMember(vattam.id, userId),
+    getVattamMembership(vattam.id, userId),
   ]);
+
+  const joined = !!membership;
 
   return (
     <>
@@ -55,41 +58,18 @@ export default async function VattamPage({
             }}
           >
             <div>
-              <div
-                style={{ fontSize: "2rem", lineHeight: 1, marginBottom: "0.4rem" }}
-              >
+              <div style={{ fontSize: "2rem", lineHeight: 1, marginBottom: "0.4rem" }}>
                 {vattam.emoji}
               </div>
-              <h1
-                style={{
-                  fontSize: "1.3rem",
-                  fontWeight: 700,
-                  color: "var(--text-primary)",
-                  letterSpacing: "-0.02em",
-                  margin: 0,
-                }}
-              >
+              <h1 style={{ fontSize: "1.3rem", fontWeight: 700, color: "var(--text-primary)", letterSpacing: "-0.02em", margin: 0 }}>
                 {vattam.name}
               </h1>
               {vattam.description && (
-                <p
-                  style={{
-                    fontSize: "0.875rem",
-                    color: "var(--text-secondary)",
-                    margin: "0.3rem 0 0",
-                    lineHeight: 1.6,
-                  }}
-                >
+                <p style={{ fontSize: "0.875rem", color: "var(--text-secondary)", margin: "0.3rem 0 0", lineHeight: 1.6 }}>
                   {vattam.description}
                 </p>
               )}
-              <p
-                style={{
-                  fontSize: "0.78rem",
-                  color: "var(--text-muted)",
-                  margin: "0.4rem 0 0",
-                }}
-              >
+              <p style={{ fontSize: "0.78rem", color: "var(--text-muted)", margin: "0.4rem 0 0" }}>
                 {memberCount} {memberCount === 1 ? "member" : "members"}
               </p>
             </div>
@@ -99,23 +79,18 @@ export default async function VattamPage({
             )}
           </div>
 
-          {!joined && (
-            <div
-              style={{
-                marginTop: "1.25rem",
-                paddingTop: "1.25rem",
-                borderTop: "1px solid var(--card-border)",
-              }}
-            >
-              <h2
-                className="k-section-title"
-                style={{ marginBottom: "1rem" }}
-              >
-                Join this Vattam
-              </h2>
-              <JoinVattamForm vattamId={vattam.id} vattamSlug={vattam.slug} />
-            </div>
-          )}
+          {/* Join form — or edit form when already a member */}
+          <div style={{ marginTop: "1.25rem", paddingTop: "1.25rem", borderTop: "1px solid var(--card-border)" }}>
+            <h2 className="k-section-title" style={{ marginBottom: "1rem" }}>
+              {joined ? "Update your details" : "Join this Vattam"}
+            </h2>
+            <JoinVattamForm
+              vattamId={vattam.id}
+              vattamSlug={vattam.slug}
+              existingCanHelpWith={membership?.can_help_with ?? []}
+              existingAvailability={(membership?.availability ?? []) as AvailabilityKind[]}
+            />
+          </div>
         </div>
 
         <h2 className="k-section-title" style={{ marginBottom: "1rem" }}>
@@ -140,17 +115,7 @@ export default async function VattamPage({
 function EmptyPeopleState() {
   return (
     <div className="k-empty">
-      <svg
-        width="40"
-        height="40"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="var(--teal)"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden
-      >
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--teal)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
         <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
         <circle cx="9" cy="7" r="4" />
         <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
@@ -160,14 +125,10 @@ function EmptyPeopleState() {
         No one in your affiliation network has joined this Vattam yet. Be the
         first — others who share your past will find you here.
       </p>
-      <p
-        style={{ fontSize: "0.82rem", color: "var(--text-muted)", marginTop: 0 }}
-      >
+      <p style={{ fontSize: "0.82rem", color: "var(--text-muted)", marginTop: 0 }}>
         Add the companies, universities, and communities you&rsquo;ve been part
         of on your{" "}
-        <a href="/profile" style={{ color: "var(--teal)" }}>
-          profile
-        </a>{" "}
+        <a href="/profile" style={{ color: "var(--teal)" }}>profile</a>{" "}
         to improve matches.
       </p>
     </div>

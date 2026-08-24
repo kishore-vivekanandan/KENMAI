@@ -56,6 +56,12 @@ export default async function ProfilePage() {
             </h1>
             {profile?.headline && <p style={{ fontSize: "0.875rem", color: "var(--text-secondary)", margin: "0.15rem 0 0" }}>{profile.headline}</p>}
             <p style={{ fontSize: "0.78rem", color: "var(--text-muted)", margin: "0.1rem 0 0" }}>{session.user.email}</p>
+            <Link
+              href={`/people/${userId}`}
+              style={{ fontSize: "0.75rem", color: "var(--teal)", textDecoration: "none", display: "inline-flex", alignItems: "center", gap: "0.2rem", marginTop: "0.3rem" }}
+            >
+              View public profile →
+            </Link>
           </div>
           {/* Sign out — visible on mobile only (hidden on desktop, lives in navbar there) */}
           <form
