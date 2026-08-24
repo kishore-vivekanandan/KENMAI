@@ -1,9 +1,9 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { cookies } from "next/headers";
 import { signOut as authSignOut } from "@/auth";
 import { isInvited } from "@/lib/invite";
+import { createAuthSession } from "@/lib/auth-session";
 import { createClient } from "@supabase/supabase-js";
 
 export { authSignOut as signOut };
@@ -40,7 +40,7 @@ export async function signInWithEmail(
   if (!email || !password) return { error: "Email and password are required." };
   if (!isInvited(email)) return { error: "not_invited" };
 
-  // Step 1: validate password against Supabase Auth (source of truth for passwords)
+  // Validate password against Supabase Auth (source of truth for passwords)
   const anonClient = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
@@ -52,56 +52,8 @@ export async function signInWithEmail(
     return { error: "Incorrect email or password." };
   }
 
-  // Step 2: look up or create the authjs_users row for this email
-  const adminClient = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!
-  );
-  let { data: authUser } = await adminClient
-    .from("authjs_users")
-    .select("id")
-    .eq("email", email)
-    .maybeSingle();
-
-  if (!authUser) {
-    const { data: created } = await adminClient
-      .from("authjs_users")
-      .insert({ email, name: email.split("@")[0] })
-      .select("id")
-      .single();
-    authUser = created;
-
-    // Auto-follow admin for new email users
-    const adminId = process.env.KAENMAI_ADMIN_PROFILE_ID;
-    if (authUser?.id && adminId && authUser.id !== adminId) {
-      await adminClient
-        .from("follows")
-        .insert({ follower_id: authUser.id, followee_id: adminId });
-    }
-  }
-  if (!authUser?.id) return { error: "Sign in failed. Please try again." };
-
-  // Step 3: create an authjs_sessions row (30 day expiry — Auth.js default)
-  const sessionToken = crypto.randomUUID();
-  const expires = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
-
-  const { error: sessionError } = await adminClient
-    .from("authjs_sessions")
-    .insert({ sessionToken, userId: authUser.id, expires: expires.toISOString() });
-  if (sessionError) return { error: "Sign in failed. Please try again." };
-
-  // Step 4: set the same cookie Auth.js uses so auth() resolves on all pages.
-  // In production Auth.js uses the __Secure- prefix (HTTPS only).
-  const cookieStore = await cookies();
-  const isProd = process.env.NODE_ENV === "production";
-  const cookieName = isProd ? "__Secure-authjs.session-token" : "authjs.session-token";
-  cookieStore.set(cookieName, sessionToken, {
-    httpOnly: true,
-    sameSite: "lax",
-    path: "/",
-    expires,
-    secure: isProd,
-  });
+  const userId = await createAuthSession(email);
+  if (!userId) return { error: "Sign in failed. Please try again." };
 
   redirect("/feed");
 }
