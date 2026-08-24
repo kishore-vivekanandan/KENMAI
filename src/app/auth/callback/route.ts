@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { isInvited } from "@/lib/invite";
 import { createAuthSession } from "@/lib/auth-session";
 
@@ -24,7 +24,10 @@ export async function GET(request: Request) {
     return NextResponse.redirect(`${origin}${path}`);
   }
 
-  const supabase = await createClient();
+  const supabase = createSupabaseClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+  );
 
   // Email verification / signup token
   if (token_hash && type) {
