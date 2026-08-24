@@ -28,17 +28,26 @@ export async function createAuthSession(email: string): Promise<string | null> {
       .select("id")
       .single();
     authUser = created;
+  }
 
-    // Auto-follow admin for brand-new users
-    const adminId = process.env.KAENMAI_ADMIN_PROFILE_ID;
-    if (authUser?.id && adminId && authUser.id !== adminId) {
+  if (!authUser?.id) return null;
+
+  // Auto-follow admin if not already following — runs for all users on every
+  // session creation so late-added users and existing users both get it.
+  const adminId = process.env.KAENMAI_ADMIN_PROFILE_ID;
+  if (adminId && authUser.id !== adminId) {
+    const { data: alreadyFollows } = await adminClient
+      .from("follows")
+      .select("follower_id")
+      .eq("follower_id", authUser.id)
+      .eq("followee_id", adminId)
+      .maybeSingle();
+    if (!alreadyFollows) {
       await adminClient
         .from("follows")
         .insert({ follower_id: authUser.id, followee_id: adminId });
     }
   }
-
-  if (!authUser?.id) return null;
 
   // Create an authjs_sessions row (30-day expiry — Auth.js default)
   const sessionToken = crypto.randomUUID();
