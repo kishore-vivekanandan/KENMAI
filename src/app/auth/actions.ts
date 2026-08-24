@@ -1,9 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { signOut as authSignOut } from "@/auth";
-import { createClient } from "@/lib/supabase/server";
-import { auth } from "@/auth";
+import { signOut as authSignOut, signIn as authSignIn } from "@/auth";
 import { isInvited } from "@/lib/invite";
 
 export { authSignOut as signOut };
@@ -48,18 +46,20 @@ export async function signInWithEmail(
     return { error: "not_invited" };
   }
 
-  const { createClient: createSupabaseClient } = await import("@supabase/supabase-js");
-  const supabase = createSupabaseClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-  );
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) {
-    if (error.message.includes("Email not confirmed") || error.message.includes("email_not_confirmed"))
-      return { error: "Your email is not verified yet. Check your inbox for the confirmation link." };
-    if (error.message.includes("Invalid login credentials"))
+  // Sign in via Auth.js Credentials provider — this creates an authjs_sessions
+  // row so auth() works correctly on all protected pages.
+  // The credentials provider validates against Supabase Auth internally.
+  try {
+    await authSignIn("credentials", { email, password, redirect: false });
+  } catch (e: unknown) {
+    const msg = e instanceof Error ? e.message : String(e);
+    if (msg.includes("CredentialsSignin") || msg.includes("Invalid")) {
       return { error: "Incorrect email or password." };
-    return { error: error.message };
+    }
+    if (msg.includes("not confirmed") || msg.includes("email_not_confirmed")) {
+      return { error: "Your email is not verified yet. Check your inbox for the confirmation link." };
+    }
+    return { error: "Sign in failed. Please try again." };
   }
   redirect("/feed");
 }
