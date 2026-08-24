@@ -68,13 +68,18 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         if (!email || !password) return null;
         if (!isInvited(email)) return null;
 
-        // Validate password against Supabase Auth
+        console.log("[auth:credentials] authorize attempt for:", email);
+
         const anonClient = createClient(
           process.env.NEXT_PUBLIC_SUPABASE_URL!,
           process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
         );
         const { data, error } = await anonClient.auth.signInWithPassword({ email, password });
-        if (error || !data.user) return null;
+        if (error || !data.user) {
+          console.log("[auth:credentials] supabase auth failed:", error?.message);
+          return null;
+        }
+        console.log("[auth:credentials] supabase auth ok, looking up authjs_users for:", email);
 
         // Look up the authjs_users row by email
         const adminClient = createClient(
@@ -88,8 +93,11 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           .maybeSingle();
 
         if (existing) {
+          console.log("[auth:credentials] found authjs_users row:", existing.id);
           return { id: existing.id, name: existing.name, email: existing.email, image: existing.image };
         }
+
+        console.log("[auth:credentials] no authjs_users row found, creating one for:", email);
 
         // No authjs_users row yet — insert one so Auth.js can issue a session.
         // Use the email prefix as a fallback display name.

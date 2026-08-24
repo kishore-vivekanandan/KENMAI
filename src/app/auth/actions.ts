@@ -40,15 +40,17 @@ export async function signInWithEmail(
   if (!isInvited(email)) return { error: "not_invited" };
 
   try {
-    // signIn via the Credentials provider — validates against Supabase Auth
-    // and creates a proper authjs_sessions row so auth() works on all pages.
-    await authSignIn("email-password", { email, password, redirect: false });
+    // In a server action, authSignIn always redirects (redirect:false is
+    // only for client-side calls). It will redirect to /feed on success,
+    // or throw with an error message on failure.
+    await authSignIn("email-password", { email, password, redirectTo: "/feed" });
   } catch (e: unknown) {
     const msg = e instanceof Error ? e.message : String(e);
+    // NEXT_REDIRECT is a successful redirect — let it propagate
+    if (msg.includes("NEXT_REDIRECT")) throw e;
     if (msg.includes("not confirmed") || msg.includes("email_not_confirmed")) {
       return { error: "Your email is not verified yet. Check your inbox for the confirmation link." };
     }
-    // CredentialsSignin is the generic Auth.js error for failed authorize()
     return { error: "Incorrect email or password." };
   }
   redirect("/feed");
