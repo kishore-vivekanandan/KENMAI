@@ -23,6 +23,12 @@ export async function addAffiliation(_prev: ActionResult | undefined, formData: 
   const isCurrent = formData.get("is_current") === "on";
   const endedOn = isCurrent ? null : String(formData.get("ended_on") ?? "").trim() || null;
 
+  // Coerce YYYY-MM to YYYY-MM-01 — type="month" inputs return YYYY-MM but
+  // Postgres date columns require a full YYYY-MM-DD value.
+  const toDate = (v: string | null) => v ? (v.length === 7 ? `${v}-01` : v) : null;
+  const startedOnDate = toDate(startedOn);
+  const endedOnDate = toDate(endedOn);
+
   if (!name) return { error: "Organization name is required." };
   if (!isKind(kind)) return { error: "Please choose an organization type." };
   if (startedOn && endedOn && endedOn < startedOn) return { error: "End date can't be before the start date." };
@@ -31,7 +37,7 @@ export async function addAffiliation(_prev: ActionResult | undefined, formData: 
   if (rpcError) return { error: rpcError.message };
 
   const { error: insertError } = await supabase.from("affiliations").insert({
-    profile_id: session.user.id, organization_id: orgId, role, started_on: startedOn, ended_on: endedOn,
+    profile_id: session.user.id, organization_id: orgId, role, started_on: startedOnDate, ended_on: endedOnDate,
   });
   if (insertError) return { error: insertError.message };
 
