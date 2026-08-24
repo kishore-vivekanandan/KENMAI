@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState, useActionState } from "react";
+import { useState, useActionState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { signUpWithEmail, signInWithEmail } from "@/app/auth/actions";
@@ -44,6 +44,14 @@ function PasswordInput({ name, placeholder, autoComplete }: { name: string; plac
 }
 
 export default function LoginPage() {
+  return (
+    <Suspense>
+      <LoginPageInner />
+    </Suspense>
+  );
+}
+
+function LoginPageInner() {
   const searchParams = useSearchParams();
   const urlError = searchParams.get("error");
   const isAccessDenied = urlError === "AccessDenied";
