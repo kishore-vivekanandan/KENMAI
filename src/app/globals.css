@@ -554,6 +554,11 @@ body {
 
 .k-nav-icon-btn svg { width: 18px; height: 18px; }
 
+@media (max-width: 639px) {
+  .k-nav-icon-btn { width: 38px; height: 38px; color: rgba(255,255,255,0.72); }
+  .k-nav-icon-btn svg { width: 22px; height: 22px; }
+}
+
 .k-badge {
   position: absolute;
   top: 1px;
