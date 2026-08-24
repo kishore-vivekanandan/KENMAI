@@ -14,8 +14,6 @@ export default async function FeedPage() {
   const session = await auth();
   if (!session?.user) redirect("/login");
 
-  console.log("[feed] session.user.id:", session.user.id, "email:", session.user.email);
-
   const supabase = createClient();
   const [posts, { data: profile }, vattams] = await Promise.all([
     getFeed(session.user.id),

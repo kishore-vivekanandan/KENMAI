@@ -46,12 +46,10 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     Google({
       clientId: process.env.AUTH_GOOGLE_ID!,
       clientSecret: process.env.AUTH_GOOGLE_SECRET!,
-      allowDangerousEmailAccountLinking: true,
     }),
     LinkedIn({
       clientId: process.env.AUTH_LINKEDIN_ID!,
       clientSecret: process.env.AUTH_LINKEDIN_SECRET!,
-      allowDangerousEmailAccountLinking: true,
     }),
   ],
   callbacks: {
@@ -60,8 +58,6 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       return true;
     },
     async session({ session, user }) {
-      console.log("[auth:session] email:", session?.user?.email, "| user.id:", user?.id, "user.email:", user?.email);
-
       if (session.user && user) {
         session.user.id = user.id;
 
@@ -80,7 +76,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           }
         }
       } else {
-        console.log("[auth:session] WARNING — session.user:", !!session?.user, "user:", !!user);
+        console.error("[auth] session callback: missing session.user or user");
       }
 
       return session;
