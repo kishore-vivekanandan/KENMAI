@@ -59,14 +59,26 @@ export async function Navbar({ active }: NavbarProps) {
   const session = await auth();
   const userId = session?.user?.id;
 
-  const [notifCount, msgCount, notifs, convs] = userId
+  const [notifCount, msgCount, notifs, convs, adminProfile] = userId
     ? await Promise.all([
         getUnreadCount(userId),
         getUnreadMessageCount(userId),
         getNotifications(userId),
         getConversations(userId),
+        (async () => {
+          const adminId = process.env.KAENMAI_ADMIN_PROFILE_ID;
+          if (!adminId || adminId === userId) return null;
+          const { createClient } = await import("@/lib/supabase/server");
+          const supabase = createClient();
+          const { data } = await supabase
+            .from("profiles")
+            .select("id, display_name, avatar_url, headline")
+            .eq("id", adminId)
+            .maybeSingle();
+          return data as { id: string; display_name: string | null; avatar_url: string | null; headline: string | null } | null;
+        })(),
       ])
-    : [0, 0, [], []];
+    : [0, 0, [], [], null];
 
   return (
     <nav className="k-navbar">
@@ -115,6 +127,7 @@ export async function Navbar({ active }: NavbarProps) {
                 initialCount={msgCount}
                 initialConversations={convs}
                 userId={userId}
+                adminProfile={adminProfile ?? null}
               />
             </>
           )}
