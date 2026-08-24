@@ -1,8 +1,10 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { signOut as authSignOut, signIn as authSignIn } from "@/auth";
+import { cookies } from "next/headers";
+import { signOut as authSignOut } from "@/auth";
 import { isInvited } from "@/lib/invite";
+import { createClient } from "@supabase/supabase-js";
 
 export { authSignOut as signOut };
 
@@ -16,7 +18,6 @@ export async function signUpWithEmail(
   if (password.length < 8) return { error: "Password must be at least 8 characters." };
   if (!isInvited(email)) return { error: "not_invited" };
 
-  const { createClient } = await import("@supabase/supabase-js");
   const supabase = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
@@ -39,20 +40,58 @@ export async function signInWithEmail(
   if (!email || !password) return { error: "Email and password are required." };
   if (!isInvited(email)) return { error: "not_invited" };
 
-  try {
-    // In a server action, authSignIn always redirects (redirect:false is
-    // only for client-side calls). It will redirect to /feed on success,
-    // or throw with an error message on failure.
-    await authSignIn("email-password", { email, password, redirectTo: "/feed" });
-  } catch (e: unknown) {
-    const msg = e instanceof Error ? e.message : String(e);
-    // NEXT_REDIRECT is a successful redirect — let it propagate
-    if (msg.includes("NEXT_REDIRECT")) throw e;
-    if (msg.includes("not confirmed") || msg.includes("email_not_confirmed")) {
+  // Step 1: validate password against Supabase Auth (source of truth for passwords)
+  const anonClient = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+  );
+  const { error: authError } = await anonClient.auth.signInWithPassword({ email, password });
+  if (authError) {
+    if (authError.message.includes("not confirmed") || authError.message.includes("email_not_confirmed"))
       return { error: "Your email is not verified yet. Check your inbox for the confirmation link." };
-    }
     return { error: "Incorrect email or password." };
   }
+
+  // Step 2: look up or create the authjs_users row for this email
+  const adminClient = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!
+  );
+  let { data: authUser } = await adminClient
+    .from("authjs_users")
+    .select("id")
+    .eq("email", email)
+    .maybeSingle();
+
+  if (!authUser) {
+    const { data: created } = await adminClient
+      .from("authjs_users")
+      .insert({ email, name: email.split("@")[0] })
+      .select("id")
+      .single();
+    authUser = created;
+  }
+  if (!authUser?.id) return { error: "Sign in failed. Please try again." };
+
+  // Step 3: create an authjs_sessions row (30 day expiry — Auth.js default)
+  const sessionToken = crypto.randomUUID();
+  const expires = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+
+  const { error: sessionError } = await adminClient
+    .from("authjs_sessions")
+    .insert({ sessionToken, userId: authUser.id, expires: expires.toISOString() });
+  if (sessionError) return { error: "Sign in failed. Please try again." };
+
+  // Step 4: set the same cookie Auth.js uses so auth() resolves on all pages
+  const cookieStore = await cookies();
+  cookieStore.set("authjs.session-token", sessionToken, {
+    httpOnly: true,
+    sameSite: "lax",
+    path: "/",
+    expires,
+    secure: process.env.NODE_ENV === "production",
+  });
+
   redirect("/feed");
 }
 
@@ -63,7 +102,6 @@ export async function requestPasswordReset(
   const email = formData.get("email") as string;
   if (!email) return { error: "Email is required." };
 
-  const { createClient } = await import("@supabase/supabase-js");
   const supabase = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
@@ -85,7 +123,6 @@ export async function updatePassword(
   if (password.length < 8) return { error: "Password must be at least 8 characters." };
   if (password !== confirm) return { error: "Passwords do not match." };
 
-  const { createClient } = await import("@supabase/supabase-js");
   const supabase = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
