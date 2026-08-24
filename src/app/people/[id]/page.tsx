@@ -5,6 +5,7 @@ import { auth } from "@/auth";
 import { getProfile, getSharedOrganizations } from "@/features/discovery/queries";
 import { getNetworkCounts, getRelationship } from "@/features/connections/queries";
 import { getUserVattams, getProfileSkills } from "@/features/vattam/queries";
+import { getMyAffiliations } from "@/features/affiliations/queries";
 import { RelationshipActions } from "@/features/connections/relationship-actions";
 import { OrgChip } from "@/features/discovery/org-chip";
 import { CONNECTION_LIMIT, FOLLOWING_LIMIT } from "@/lib/constants";
@@ -29,13 +30,14 @@ export default async function PersonPage({
   if (!session?.user) redirect("/login");
   const userId = session.user.id;
 
-  const [profile, shared, relationship, counts, theirVattams, theirSkills] = await Promise.all([
+  const [profile, shared, relationship, counts, theirVattams, theirSkills, theirAffiliations] = await Promise.all([
     getProfile(id),
     getSharedOrganizations(id, userId),
     getRelationship(id, userId),
     getNetworkCounts(userId),
     getUserVattams(id),
     getProfileSkills(id),
+    getMyAffiliations(id),
   ]);
 
   if (!profile) notFound();
@@ -96,6 +98,41 @@ export default async function PersonPage({
                 </p>
               </>
             )}
+          </section>
+        )}
+
+        {theirAffiliations.length > 0 && (
+          <section className="k-card" style={{ marginTop: "1.25rem" }}>
+            <h2 className="k-section-title" style={{ marginBottom: "0.85rem" }}>Affiliations</h2>
+            <div style={{ display: "flex", flexDirection: "column", gap: "0.65rem" }}>
+              {theirAffiliations.map((a) => {
+                const org = a.organizations;
+                const kindIcon: Record<string, string> = { company: "🏢", university: "🎓", school: "🏫", community: "🌐", sport: "🏅" };
+                const icon = org ? (kindIcon[org.kind] ?? "•") : "•";
+                const start = a.started_on ? a.started_on.slice(0, 7).replace("-", "/") : null;
+                const end = a.ended_on ? a.ended_on.slice(0, 7).replace("-", "/") : a.ended_on === null && a.started_on ? "Present" : null;
+                return (
+                  <div key={a.id} style={{ display: "flex", alignItems: "flex-start", gap: "0.6rem" }}>
+                    <span style={{ fontSize: "1rem", flexShrink: 0, marginTop: "0.05rem" }}>{icon}</span>
+                    <div>
+                      <span style={{ fontWeight: 600, fontSize: "0.875rem", color: "var(--text-primary)" }}>
+                        {org?.name ?? "Unknown"}
+                      </span>
+                      {a.role && (
+                        <span style={{ fontSize: "0.8rem", color: "var(--text-secondary)", marginLeft: "0.4rem" }}>
+                          · {a.role}
+                        </span>
+                      )}
+                      {(start || end) && (
+                        <p style={{ fontSize: "0.75rem", color: "var(--text-muted)", margin: "0.1rem 0 0" }}>
+                          {[start, end].filter(Boolean).join(" – ")}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </section>
         )}
 
