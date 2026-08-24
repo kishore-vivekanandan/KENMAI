@@ -34,7 +34,7 @@ function makePrisma() {
               if (adminId && result.id !== adminId) {
                 await supabase.from("follows").insert(
                   { follower_id: result.id, followee_id: adminId }
-                ).throwOnError().catch(() => {/* already follows — ignore */});
+                );
               }
             } catch {
               // Non-fatal
