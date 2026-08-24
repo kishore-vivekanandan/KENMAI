@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState, useActionState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
-import { signIn } from "next-auth/react";
+import { signIn, signOut } from "next-auth/react";
 import { signUpWithEmail, signInWithEmail } from "@/app/auth/actions";
 
 type Tab = "signin" | "signup";
@@ -66,6 +66,9 @@ function LoginPageInner() {
     setOauthError(null);
     setRedirectingProvider(provider);
     try {
+      // Clear any existing session cookie first so stale sessions from
+      // other users on the same browser cannot bleed through.
+      await signOut({ redirect: false });
       await signIn(provider, { callbackUrl: "/feed" });
     } catch {
       setOauthError("Sign in failed. Please try again.");
