@@ -98,4 +98,5 @@ insert into public.vattams (name, slug, description, emoji) values
   ('Reading',          'reading',          'Books, essays, deep reads — and the people who love them.',                 '📚'),
   ('Fitness',          'fitness',          'Strength, movement, health, and showing up consistently.',                  '💪'),
   ('Entrepreneurship', 'entrepreneurship', 'Building companies, finding product-market fit, and the startup journey.', '🚀'),
-  ('Leadership',       'leadership',       'Leading teams, growing people, and navigating complexity.',                 '🎯');
+  ('Leadership',       'leadership',       'Leading teams, growing people, and navigating complexity.',                 '🎯'),
+  ('Philosophy',       'philosophy',       'Big questions, timeless ideas, and the examined life.',                    '🧠');
