@@ -46,15 +46,56 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     Google({
       clientId: process.env.AUTH_GOOGLE_ID!,
       clientSecret: process.env.AUTH_GOOGLE_SECRET!,
+      allowDangerousEmailAccountLinking: true,
     }),
     LinkedIn({
       clientId: process.env.AUTH_LINKEDIN_ID!,
       clientSecret: process.env.AUTH_LINKEDIN_SECRET!,
+      allowDangerousEmailAccountLinking: true,
     }),
   ],
   callbacks: {
-    async signIn({ user }) {
+    async signIn({ user, account }) {
+      // Invite gate
       if (!isInvited(user.email)) return false;
+
+      // Strict account linking: if this OAuth account is about to be linked
+      // to an existing authjs_users row (allowDangerousEmailAccountLinking),
+      // verify the existing user's email exactly matches the incoming email.
+      // This prevents a stale/mismatched providerAccountId from linking a new
+      // person into someone else's profile.
+      if (account && user.email) {
+        const supabase = createClient(
+          process.env.NEXT_PUBLIC_SUPABASE_URL!,
+          process.env.SUPABASE_SERVICE_ROLE_KEY!
+        );
+        // Check if this providerAccountId is already linked to a user
+        const { data: existingAccount } = await supabase
+          .from("authjs_accounts")
+          .select("userId")
+          .eq("provider", account.provider)
+          .eq("providerAccountId", account.providerAccountId)
+          .maybeSingle();
+
+        if (existingAccount?.userId) {
+          // Fetch the linked user's email
+          const { data: linkedUser } = await supabase
+            .from("authjs_users")
+            .select("email")
+            .eq("id", existingAccount.userId)
+            .maybeSingle();
+
+          const linkedEmail = linkedUser?.email as string | null;
+          if (linkedEmail && linkedEmail.toLowerCase() !== user.email.toLowerCase()) {
+            console.error(
+              `[auth] blocked mismatched account link: ` +
+              `incoming=${user.email} already linked to=${linkedEmail}`
+            );
+            return false;
+          }
+        }
+      }
+
       return true;
     },
     async session({ session, user }) {
