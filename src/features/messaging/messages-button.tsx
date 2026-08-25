@@ -110,6 +110,7 @@ export function MessagesButton({
         created_at: new Date().toISOString(),
         other: adminProfile,
         last_message_body: null,
+        has_unread: false,
       });
       setActiveMessages([]);
     }

@@ -18,21 +18,31 @@ export async function getConversations(userId: string): Promise<Conversation[]> 
 
   const convIds = data.map((c) => c.id);
   let lastMessages: Record<string, string> = {};
+  let unreadConvIds = new Set<string>();
   if (convIds.length > 0) {
-    const { data: msgs } = await supabase
-      .from("messages").select("conversation_id, body, created_at")
-      .in("conversation_id", convIds).order("created_at", { ascending: false });
+    const [{ data: msgs }, { data: unread }] = await Promise.all([
+      supabase
+        .from("messages").select("conversation_id, body, created_at")
+        .in("conversation_id", convIds).order("created_at", { ascending: false }),
+      supabase
+        .from("notifications").select("entity_id")
+        .eq("type", "direct_message").eq("recipient_id", userId).is("read_at", null)
+        .in("entity_id", convIds),
+    ]);
     if (msgs) {
       for (const m of msgs) {
         if (!lastMessages[m.conversation_id]) lastMessages[m.conversation_id] = m.body;
       }
+    }
+    if (unread) {
+      for (const n of unread) if (n.entity_id) unreadConvIds.add(n.entity_id);
     }
   }
 
   return data.map((c) => {
     const isA = c.participant_a === userId;
     const otherProfile = isA ? (c.profile_b as unknown as ProfileShape) : (c.profile_a as unknown as ProfileShape);
-    return { id: c.id, participant_a: c.participant_a, participant_b: c.participant_b, last_message_at: c.last_message_at, created_at: c.created_at, other: otherProfile, last_message_body: lastMessages[c.id] ?? null };
+    return { id: c.id, participant_a: c.participant_a, participant_b: c.participant_b, last_message_at: c.last_message_at, created_at: c.created_at, other: otherProfile, last_message_body: lastMessages[c.id] ?? null, has_unread: unreadConvIds.has(c.id) };
   }) as Conversation[];
 }
 
@@ -47,7 +57,7 @@ export async function getConversation(id: string, userId: string): Promise<Conve
   if (error || !data) return null;
   const isA = data.participant_a === userId;
   const otherProfile = isA ? (data.profile_b as unknown as ProfileShape) : (data.profile_a as unknown as ProfileShape);
-  return { id: data.id, participant_a: data.participant_a, participant_b: data.participant_b, last_message_at: data.last_message_at, created_at: data.created_at, other: otherProfile, last_message_body: null };
+  return { id: data.id, participant_a: data.participant_a, participant_b: data.participant_b, last_message_at: data.last_message_at, created_at: data.created_at, other: otherProfile, last_message_body: null, has_unread: false };
 }
 
 export async function getMessages(conversationId: string): Promise<Message[]> {

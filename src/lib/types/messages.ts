@@ -11,6 +11,7 @@ export type Conversation = {
     headline: string | null;
   };
   last_message_body: string | null;
+  has_unread: boolean;
 };
 
 export type Message = {

@@ -24,17 +24,22 @@ export function ConversationListItem({
       )}
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: "0.5rem" }}>
-          <span style={{ fontWeight: 600, fontSize: "0.88rem", color: "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+          <span style={{ fontWeight: conv.has_unread ? 700 : 600, fontSize: "0.88rem", color: "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
             {name}
           </span>
-          {conv.last_message_at && (
-            <span style={{ fontSize: "0.68rem", color: "var(--text-muted)", flexShrink: 0 }}>
-              {timeAgo(conv.last_message_at)}
-            </span>
-          )}
+          <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", flexShrink: 0 }}>
+            {conv.last_message_at && (
+              <span style={{ fontSize: "0.68rem", color: conv.has_unread ? "var(--teal)" : "var(--text-muted)" }}>
+                {timeAgo(conv.last_message_at)}
+              </span>
+            )}
+            {conv.has_unread && (
+              <span style={{ width: 7, height: 7, borderRadius: "999px", background: "var(--teal)", flexShrink: 0, display: "inline-block" }} aria-label="Unread" />
+            )}
+          </div>
         </div>
         {conv.last_message_body && (
-          <p style={{ fontSize: "0.78rem", color: "var(--text-secondary)", margin: "0.1rem 0 0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+          <p style={{ fontSize: "0.78rem", color: conv.has_unread ? "var(--text-primary)" : "var(--text-secondary)", fontWeight: conv.has_unread ? 500 : 400, margin: "0.1rem 0 0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
             {conv.last_message_body}
           </p>
         )}

@@ -16,6 +16,11 @@ export default async function DiscoveryPage() {
   ]);
 
   const joinedIds = new Set(myMemberships.map((m) => m.vattam_id));
+  const sortedVattams = [...vattams].sort((a, b) => {
+    const aJoined = joinedIds.has(a.id) ? 0 : 1;
+    const bJoined = joinedIds.has(b.id) ? 0 : 1;
+    return aJoined - bJoined;
+  });
 
   return (
     <>
@@ -47,7 +52,7 @@ export default async function DiscoveryPage() {
               gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))",
             }}
           >
-            {vattams.map((v) => (
+            {sortedVattams.map((v) => (
               <VattamCard key={v.id} vattam={v} isJoined={joinedIds.has(v.id)} />
             ))}
           </div>
