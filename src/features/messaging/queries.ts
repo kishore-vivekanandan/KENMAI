@@ -20,13 +20,13 @@ export async function getConversations(userId: string): Promise<Conversation[]> 
   let lastMessages: Record<string, string> = {};
   let unreadConvIds = new Set<string>();
   if (convIds.length > 0) {
-    const [{ data: msgs }, { data: unread }] = await Promise.all([
+    const [{ data: msgs }, { data: unreadNotifs }] = await Promise.all([
       supabase
         .from("messages").select("conversation_id, body, created_at")
         .in("conversation_id", convIds).order("created_at", { ascending: false }),
       supabase
         .from("notifications")
-        .select("messages!inner(conversation_id)")
+        .select("entity_id")
         .eq("type", "direct_message").eq("recipient_id", userId).is("read_at", null),
     ]);
     if (msgs) {
@@ -34,10 +34,14 @@ export async function getConversations(userId: string): Promise<Conversation[]> 
         if (!lastMessages[m.conversation_id]) lastMessages[m.conversation_id] = m.body;
       }
     }
-    if (unread) {
-      for (const n of unread) {
-        const convId = (n.messages as unknown as { conversation_id: string } | null)?.conversation_id;
-        if (convId) unreadConvIds.add(convId);
+    // entity_id is the message id — look up which conversation each belongs to
+    if (unreadNotifs && unreadNotifs.length > 0) {
+      const msgIds = unreadNotifs.map((n) => n.entity_id).filter(Boolean);
+      const { data: unreadMsgs } = await supabase
+        .from("messages").select("conversation_id")
+        .in("id", msgIds);
+      if (unreadMsgs) {
+        for (const m of unreadMsgs) unreadConvIds.add(m.conversation_id);
       }
     }
   }
