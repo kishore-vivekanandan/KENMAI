@@ -10,6 +10,7 @@ const NOTIF_LABELS: Record<NotificationType, (name: string) => string> = {
   post_reaction:        (n) => `${n} reacted to your post`,
   post_comment:         (n) => `${n} commented on your post`,
   direct_message:       (n) => `${n} sent you a message`,
+  post_mention:         (n) => `${n} mentioned you in a post`,
 };
 
 const NOTIF_HREF: Record<NotificationType, (entityId: string | null) => string> = {
@@ -18,7 +19,8 @@ const NOTIF_HREF: Record<NotificationType, (entityId: string | null) => string> 
   connection_accepted:  ()  => "/connections",
   post_reaction:        (id) => id ? `/feed/${id}` : "/feed",
   post_comment:         (id) => id ? `/feed/${id}` : "/feed",
-  direct_message:       (id) => id ? `/messages` : "/messages",
+  direct_message:       ()  => "/messages",
+  post_mention:         (id) => id ? `/feed/${id}` : "/feed",
 };
 
 export function NotificationItem({ notif }: { notif: Notification }) {

@@ -4,7 +4,8 @@ export type NotificationType =
   | "connection_accepted"
   | "post_reaction"
   | "post_comment"
-  | "direct_message";
+  | "direct_message"
+  | "post_mention";
 
 export type Notification = {
   id: string;
