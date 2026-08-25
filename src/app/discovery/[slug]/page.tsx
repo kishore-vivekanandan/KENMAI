@@ -89,6 +89,7 @@ export default async function VattamPage({
               vattamSlug={vattam.slug}
               existingCanHelpWith={membership?.can_help_with ?? []}
               existingAvailability={(membership?.availability ?? []) as AvailabilityKind[]}
+              existingHereToLearn={membership?.here_to_learn ?? false}
             />
           </div>
         </div>

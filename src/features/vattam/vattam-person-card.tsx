@@ -72,6 +72,12 @@ export function VattamPersonCard({ person }: { person: VattamPerson }) {
           ))}
         </div>
       )}
+
+      {person.here_to_learn && (
+        <span style={{ fontSize: "0.7rem", fontWeight: 500, color: "var(--teal)", border: "1px solid rgba(13,148,136,0.25)", borderRadius: "999px", padding: "0.1rem 0.5rem", background: "rgba(13,148,136,0.06)", alignSelf: "flex-start" }}>
+          Here to learn
+        </span>
+      )}
     </div>
   );
 }

@@ -29,6 +29,8 @@ export async function joinVattam(
     (k) => formData.get(`availability_${k}`) === "on"
   );
 
+  const here_to_learn = formData.get("here_to_learn") === "on";
+
   const supabase = createClient();
   const { error } = await supabase.from("vattam_members").upsert(
     {
@@ -36,6 +38,7 @@ export async function joinVattam(
       vattam_id: vattamId,
       can_help_with,
       availability,
+      here_to_learn,
       joined_at: new Date().toISOString(),
     },
     { onConflict: "profile_id,vattam_id" }

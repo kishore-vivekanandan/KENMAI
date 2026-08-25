@@ -87,7 +87,7 @@ export async function getVattamMembership(
   const supabase = createClient();
   const { data } = await supabase
     .from("vattam_members")
-    .select("id, profile_id, vattam_id, can_help_with, availability, joined_at")
+    .select("id, profile_id, vattam_id, can_help_with, availability, here_to_learn, joined_at")
     .eq("vattam_id", vattamId)
     .eq("profile_id", userId)
     .maybeSingle();

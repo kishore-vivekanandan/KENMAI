@@ -17,13 +17,15 @@ export function JoinVattamForm({
   vattamSlug,
   existingCanHelpWith = [],
   existingAvailability = [],
+  existingHereToLearn = false,
 }: {
   vattamId: string;
   vattamSlug: string;
   existingCanHelpWith?: string[];
   existingAvailability?: AvailabilityKind[];
+  existingHereToLearn?: boolean;
 }) {
-  const isEditing = existingCanHelpWith.length > 0 || existingAvailability.length > 0;
+  const isEditing = existingCanHelpWith.length > 0 || existingAvailability.length > 0 || existingHereToLearn;
   const [state, formAction, isPending] = useActionState(joinVattam, initialState);
 
   return (
@@ -88,6 +90,16 @@ export function JoinVattamForm({
           ))}
         </div>
       </fieldset>
+
+      <label style={{ display: "flex", alignItems: "center", gap: "0.5rem", fontSize: "0.875rem", cursor: "pointer", color: "var(--text-secondary)" }}>
+        <input
+          type="checkbox"
+          name="here_to_learn"
+          defaultChecked={existingHereToLearn}
+          style={{ width: "15px", height: "15px", accentColor: "var(--teal)", cursor: "pointer" }}
+        />
+        I&rsquo;m here to learn
+      </label>
 
       <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
         <button
