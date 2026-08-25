@@ -70,7 +70,7 @@ export default async function VattamPage({
                 </p>
               )}
               <p style={{ fontSize: "0.78rem", color: "var(--text-muted)", margin: "0.4rem 0 0" }}>
-                {memberCount} {memberCount === 1 ? "member" : "members"}
+                {memberCount === 0 ? "Be the first to join" : `${memberCount} ${memberCount === 1 ? "member" : "members"}`}
               </p>
             </div>
 

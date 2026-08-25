@@ -60,8 +60,9 @@ export function VattamCard({
         )}
       </div>
       <p style={{ fontSize: "0.75rem", color: "var(--text-muted)", margin: 0 }}>
-        {vattam.member_count}{" "}
-        {vattam.member_count === 1 ? "member" : "members"}
+        {vattam.member_count === 0
+          ? "Be the first to join"
+          : `${vattam.member_count} ${vattam.member_count === 1 ? "member" : "members"}`}
       </p>
     </Link>
   );
