@@ -4,9 +4,11 @@
  * Safe to run in both Node.js (server components, server actions) and browser.
  */
 
-const ALLOWED_TAGS = new Set(["p", "strong", "em", "u", "a", "br"]);
+const ALLOWED_TAGS = new Set(["p", "strong", "em", "u", "a", "br", "span"]);
 const ALLOWED_ATTR: Record<string, Set<string>> = {
   a: new Set(["href", "target", "rel"]),
+  // mention nodes serialise as <span data-mention data-id="..." data-label="...">
+  span: new Set(["data-mention", "data-id", "data-label"]),
 };
 
 export function sanitizePostHtml(html: string): string {

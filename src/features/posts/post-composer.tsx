@@ -6,8 +6,10 @@ import StarterKit from "@tiptap/starter-kit";
 import Underline from "@tiptap/extension-underline";
 import Link from "@tiptap/extension-link";
 import Placeholder from "@tiptap/extension-placeholder";
+import Mention from "@tiptap/extension-mention";
 import { createPost, type ActionResult } from "./actions";
 import { RichTextToolbar } from "./rich-text-toolbar";
+import { buildMentionSuggestion } from "./mention-suggestion";
 import type { Vattam } from "@/lib/types/vattam";
 
 const POST_MAX = 3000;
@@ -31,6 +33,11 @@ export function PostComposer({
       Underline,
       Link.configure({ openOnClick: false }),
       Placeholder.configure({ placeholder: "Share something with your Kaenmai…" }),
+      Mention.configure({
+        HTMLAttributes: { class: "k-mention" },
+        renderText: ({ node }) => `@${node.attrs.label}`,
+        suggestion: buildMentionSuggestion(),
+      }),
     ],
     onUpdate({ editor }) {
       setBodyHtml(editor.getHTML());

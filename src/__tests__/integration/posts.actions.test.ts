@@ -1,0 +1,252 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { createPost, deletePost, addComment, deleteComment, react } from "@/features/posts/actions";
+
+// ── Mocks ─────────────────────────────────────────────────────────────────────
+
+const { revalidatePath } = vi.hoisted(() => ({ revalidatePath: vi.fn() }));
+vi.mock("next/cache", () => ({ revalidatePath }));
+
+vi.mock("@/auth", () => ({
+  auth: vi.fn().mockResolvedValue({ user: { id: "user-1" } }),
+}));
+
+import { auth } from "@/auth";
+
+// ── Thenable-self Supabase mock ───────────────────────────────────────────────
+//
+// `self` is a single object where every method returns `self`, making chains of
+// any depth work. `self` is also thenable, so `await self.from(...).delete().eq(...)`
+// resolves to `resolveWith`.
+//
+// Terminal mock fns (single, maybeSingle) are kept as vi.fn() so individual
+// tests can override their resolved values.
+
+let resolveWith: unknown = { error: null };
+const mockSingle = vi.fn();
+const mockMaybeSingle = vi.fn();
+const mockUpsert = vi.fn();
+
+const self: Record<string, unknown> = {};
+const chainFn = () => self;
+
+function wireChain() {
+  for (const m of [
+    "from", "select", "insert", "update", "delete",
+    "eq", "neq", "or", "is", "gt", "order", "limit", "ilike", "in",
+  ]) {
+    self[m] = chainFn;
+  }
+  self.then = (onFulfilled: (v: unknown) => unknown, onRejected?: (e: unknown) => unknown) =>
+    Promise.resolve(resolveWith).then(onFulfilled, onRejected);
+  self.single = mockSingle;
+  self.maybeSingle = mockMaybeSingle;
+  self.upsert = mockUpsert;
+}
+
+wireChain();
+
+vi.mock("@/lib/supabase/server", () => ({ createClient: () => self }));
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+
+function setUnauthenticated() {
+  vi.mocked(auth).mockResolvedValueOnce(null);
+}
+
+function makeFormData(fields: Record<string, string>): FormData {
+  const fd = new FormData();
+  for (const [k, v] of Object.entries(fields)) fd.append(k, v);
+  return fd;
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.mocked(auth).mockResolvedValue({ user: { id: "user-1" } } as any);
+  resolveWith = { error: null };
+  wireChain();
+  mockSingle.mockResolvedValue({ data: { id: "post-1" }, error: null });
+  mockMaybeSingle.mockResolvedValue({ data: null, error: null });
+  mockUpsert.mockResolvedValue({ error: null });
+  revalidatePath.mockReset();
+});
+
+// ── createPost ────────────────────────────────────────────────────────────────
+
+describe("createPost", () => {
+  it("returns error when unauthenticated", async () => {
+    setUnauthenticated();
+    expect(await createPost(undefined, makeFormData({ body: "hello" }))).toEqual({
+      error: "You must be signed in.",
+    });
+  });
+
+  it("returns error for empty body", async () => {
+    expect(await createPost(undefined, makeFormData({ body: "" }))).toEqual({
+      error: "Write something first.",
+    });
+  });
+
+  it("returns error for whitespace-only body", async () => {
+    expect(await createPost(undefined, makeFormData({ body: "   " }))).toEqual({
+      error: "Write something first.",
+    });
+  });
+
+  it("returns error for HTML body with no visible text", async () => {
+    expect(await createPost(undefined, makeFormData({ body: "<p>   </p>" }))).toEqual({
+      error: "Write something first.",
+    });
+  });
+
+  it("returns error when HTML plain text exceeds 3000 chars", async () => {
+    const longText = "a".repeat(3001);
+    expect(await createPost(undefined, makeFormData({ body: `<p>${longText}</p>` }))).toEqual({
+      error: "Post exceeds 3000 characters.",
+    });
+  });
+
+  it("surfaces DB error from insert→single", async () => {
+    mockSingle.mockResolvedValueOnce({ data: null, error: { message: "DB exploded" } });
+    expect(await createPost(undefined, makeFormData({ body: "hello" }))).toEqual({
+      error: "DB exploded",
+    });
+  });
+
+  it("returns { error: null } on success", async () => {
+    expect(await createPost(undefined, makeFormData({ body: "hello world" }))).toEqual({
+      error: null,
+    });
+  });
+
+  it("revalidates /feed on success", async () => {
+    await createPost(undefined, makeFormData({ body: "hello world" }));
+    expect(revalidatePath).toHaveBeenCalledWith("/feed");
+  });
+
+  it("succeeds with vattam_ids provided", async () => {
+    expect(
+      await createPost(undefined, makeFormData({ body: "hello", vattam_ids: "v1,v2" }))
+    ).toEqual({ error: null });
+  });
+
+  it("succeeds without vattam_ids", async () => {
+    expect(
+      await createPost(undefined, makeFormData({ body: "hello", vattam_ids: "" }))
+    ).toEqual({ error: null });
+  });
+});
+
+// ── deletePost ────────────────────────────────────────────────────────────────
+
+describe("deletePost", () => {
+  it("returns error when unauthenticated", async () => {
+    setUnauthenticated();
+    expect(await deletePost("post-1")).toEqual({ error: "You must be signed in." });
+  });
+
+  it("returns { error: null } on success", async () => {
+    expect(await deletePost("post-1")).toEqual({ error: null });
+  });
+
+  it("revalidates /feed on success", async () => {
+    await deletePost("post-1");
+    expect(revalidatePath).toHaveBeenCalledWith("/feed");
+  });
+
+  it("surfaces DB error", async () => {
+    resolveWith = { error: { message: "not found" } };
+    expect(await deletePost("post-1")).toEqual({ error: "not found" });
+  });
+});
+
+// ── addComment ────────────────────────────────────────────────────────────────
+
+describe("addComment", () => {
+  it("returns error when unauthenticated", async () => {
+    setUnauthenticated();
+    expect(await addComment("post-1", "comment")).toEqual({ error: "You must be signed in." });
+  });
+
+  it("returns error for empty comment", async () => {
+    expect(await addComment("post-1", "")).toEqual({ error: "Write something first." });
+  });
+
+  it("returns error for whitespace-only comment", async () => {
+    expect(await addComment("post-1", "   ")).toEqual({ error: "Write something first." });
+  });
+
+  it("returns { error: null } on success", async () => {
+    expect(await addComment("post-1", "great post")).toEqual({ error: null });
+  });
+
+  it("revalidates feed and post path on success", async () => {
+    await addComment("post-1", "great post");
+    expect(revalidatePath).toHaveBeenCalledWith("/feed/post-1");
+    expect(revalidatePath).toHaveBeenCalledWith("/feed");
+  });
+
+  it("surfaces DB error", async () => {
+    mockSingle.mockResolvedValueOnce({ data: null, error: { message: "insert failed" } });
+    expect(await addComment("post-1", "hi")).toEqual({ error: "insert failed" });
+  });
+});
+
+// ── deleteComment ─────────────────────────────────────────────────────────────
+
+describe("deleteComment", () => {
+  it("returns error when unauthenticated", async () => {
+    setUnauthenticated();
+    expect(await deleteComment("c-1", "post-1")).toEqual({ error: "You must be signed in." });
+  });
+
+  it("returns { error: null } on success", async () => {
+    expect(await deleteComment("c-1", "post-1")).toEqual({ error: null });
+  });
+
+  it("revalidates the post path", async () => {
+    await deleteComment("c-1", "post-1");
+    expect(revalidatePath).toHaveBeenCalledWith("/feed/post-1");
+  });
+});
+
+// ── react ─────────────────────────────────────────────────────────────────────
+
+describe("react", () => {
+  it("returns error when unauthenticated", async () => {
+    setUnauthenticated();
+    expect(await react("post-1", "like")).toEqual({ error: "You must be signed in." });
+  });
+
+  it("returns error for unknown reaction kind", async () => {
+    expect(await react("post-1", "thumbsup" as any)).toEqual({ error: "Unknown reaction." });
+  });
+
+  it("inserts when no existing reaction", async () => {
+    mockMaybeSingle.mockResolvedValueOnce({ data: null, error: null });
+    expect(await react("post-1", "like")).toEqual({ error: null });
+  });
+
+  it("deletes (toggle off) when same reaction kind", async () => {
+    mockMaybeSingle.mockResolvedValueOnce({ data: { id: "r-1", kind: "like" }, error: null });
+    expect(await react("post-1", "like")).toEqual({ error: null });
+  });
+
+  it("updates when different reaction kind", async () => {
+    mockMaybeSingle.mockResolvedValueOnce({ data: { id: "r-1", kind: "like" }, error: null });
+    expect(await react("post-1", "celebrate")).toEqual({ error: null });
+  });
+
+  it("revalidates feed and post on success", async () => {
+    mockMaybeSingle.mockResolvedValueOnce({ data: null, error: null });
+    await react("post-1", "like");
+    expect(revalidatePath).toHaveBeenCalledWith("/feed");
+    expect(revalidatePath).toHaveBeenCalledWith("/feed/post-1");
+  });
+
+  it("accepts all four valid reaction kinds", async () => {
+    for (const kind of ["like", "celebrate", "insightful", "support"] as const) {
+      mockMaybeSingle.mockResolvedValueOnce({ data: null, error: null });
+      expect(await react("post-1", kind)).toEqual({ error: null });
+    }
+  });
+});

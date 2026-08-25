@@ -1210,6 +1210,24 @@ body {
 .k-rte-wrap .ProseMirror p:last-child { margin-bottom: 0; }
 .k-rte-wrap .ProseMirror a { color: var(--teal); text-decoration: underline; text-underline-offset: 2px; }
 
+/* Mention nodes in the editor */
+.k-rte-wrap .ProseMirror .k-mention {
+  color: var(--teal);
+  font-weight: 600;
+  background: rgba(13,148,136,0.08);
+  border-radius: 4px;
+  padding: 0.05em 0.25em;
+  cursor: default;
+}
+
+/* Mention links in rendered posts/comments */
+.k-mention-link {
+  color: var(--teal);
+  font-weight: 600;
+  text-decoration: none;
+}
+.k-mention-link:hover { text-decoration: underline; }
+
 /* TipTap placeholder */
 .k-rte-wrap .ProseMirror p.is-editor-empty:first-child::before {
   content: attr(data-placeholder);

@@ -10,9 +10,19 @@ import { timeAgo } from "@/lib/time";
 import type { FeedItem } from "@/lib/types/posts";
 import type { Vattam } from "@/lib/types/vattam";
 
+function renderMentions(html: string): string {
+  // Replace <span data-mention data-id="ID" data-label="NAME">...</span>
+  // with a profile link. Runs after sanitization.
+  return html.replace(
+    /<span[^>]*data-mention[^>]*data-id="([^"]*)"[^>]*data-label="([^"]*)"[^>]*>.*?<\/span>/g,
+    (_match, id: string, label: string) =>
+      `<a href="/people/${id}" class="k-mention-link">@${label}</a>`
+  );
+}
+
 function PostBody({ body }: { body: string }) {
   if (HTML_RE.test(body)) {
-    const clean = sanitizePostHtml(body);
+    const clean = renderMentions(sanitizePostHtml(body));
     return <div className="k-post-body" dangerouslySetInnerHTML={{ __html: clean }} />;
   }
   return (

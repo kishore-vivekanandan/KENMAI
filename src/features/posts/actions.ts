@@ -16,6 +16,28 @@ async function currentUserId(): Promise<string | null> {
   return session?.user?.id ?? null;
 }
 
+function extractMentionIds(html: string): string[] {
+  const ids: string[] = [];
+  const re = /data-id="([^"]+)"/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(html)) !== null) ids.push(m[1]);
+  return [...new Set(ids)];
+}
+
+async function notifyMentions(supabase: ReturnType<typeof createClient>, actorId: string, entityId: string, mentionedIds: string[]) {
+  const targets = mentionedIds.filter((id) => id !== actorId);
+  if (targets.length === 0) return;
+  await supabase.from("notifications").insert(
+    targets.map((recipientId) => ({
+      recipient_id: recipientId,
+      actor_id: actorId,
+      type: "post_mention",
+      entity_id: entityId,
+      entity_type: "post",
+    }))
+  );
+}
+
 export async function createPost(
   _prev: ActionResult | undefined,
   formData: FormData,
@@ -52,6 +74,9 @@ export async function createPost(
       vattamIds.map((vattam_id) => ({ post_id: post.id, vattam_id }))
     );
   }
+
+  const mentionedIds = extractMentionIds(body);
+  if (mentionedIds.length > 0) await notifyMentions(supabase, uid, post.id, mentionedIds);
 
   revalidatePath("/feed");
   return { error: null };
@@ -125,12 +150,15 @@ export async function addComment(
   if (!trimmed) return { error: "Write something first." };
 
   const supabase = createClient();
-  const { error } = await supabase.from("comments").insert({
+  const { data: comment, error } = await supabase.from("comments").insert({
     post_id: postId,
     author_id: uid,
     body: trimmed.slice(0, COMMENT_MAX),
-  });
+  }).select("id").single();
   if (error) return { error: error.message };
+
+  const mentionedIds = extractMentionIds(trimmed);
+  if (mentionedIds.length > 0 && comment) await notifyMentions(supabase, uid, comment.id, mentionedIds);
 
   revalidatePath(`/feed/${postId}`);
   revalidatePath("/feed");
