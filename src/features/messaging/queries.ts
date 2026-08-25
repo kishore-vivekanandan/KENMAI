@@ -72,6 +72,14 @@ export async function getMessages(conversationId: string): Promise<Message[]> {
   return data ?? [];
 }
 
+export async function markConversationReadQuery(conversationId: string, userId: string): Promise<void> {
+  const supabase = createClient();
+  await supabase.rpc("mark_conversation_read", {
+    p_user_id: userId,
+    p_conversation_id: conversationId,
+  });
+}
+
 export async function getUnreadMessageCount(userId: string): Promise<number> {
   const supabase = createClient();
   const { count } = await supabase

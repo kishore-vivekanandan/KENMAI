@@ -2,8 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { auth } from "@/auth";
-import { getConversation, getMessages } from "@/features/messaging/queries";
-import { markConversationRead } from "@/features/notifications/actions";
+import { getConversation, getMessages, markConversationReadQuery } from "@/features/messaging/queries";
 import { MessageThread } from "@/features/messaging/message-thread";
 import { MessageComposer } from "@/features/messaging/message-composer";
 import { Navbar } from "@/components/navbar";
@@ -25,7 +24,7 @@ export default async function ConversationPage({
   if (!conv) notFound();
 
   // Mark after we confirm the conversation exists and belongs to this user
-  await markConversationRead(id);
+  await markConversationReadQuery(id, session.user.id);
 
   const other = conv.other;
   const name = other.display_name ?? "Someone";
