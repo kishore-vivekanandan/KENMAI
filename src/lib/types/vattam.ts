@@ -26,6 +26,7 @@ export type VattamPerson = {
   avatar_url: string | null;
   shared_count: number;
   shared_org_names: string[];
+  shared_vattam_names: string[];
   can_help_with: string[];
   availability: AvailabilityKind[];
 };
