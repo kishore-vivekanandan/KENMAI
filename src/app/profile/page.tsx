@@ -6,8 +6,7 @@ import { getMyAffiliations } from "@/features/affiliations/queries";
 import { getUserVattams } from "@/features/vattam/queries";
 import { ProfileForm } from "@/features/profiles/profile-form";
 import { SkillsForm } from "@/features/profiles/skills-form";
-import { AffiliationList } from "@/features/affiliations/affiliation-list";
-import { AddAffiliation } from "@/features/affiliations/add-affiliation";
+import { AffiliationsSection } from "@/features/affiliations/affiliations-section";
 import { AvatarUpload } from "@/features/profiles/avatar-upload";
 import { Navbar } from "@/components/navbar";
 import { BottomNav } from "@/components/bottom-nav";
@@ -89,13 +88,8 @@ export default async function ProfilePage() {
         </section>
 
         <section className="k-card" style={{ marginBottom: "1.25rem" }}>
-          <h2 className="k-section-title" style={{ marginBottom: "1.25rem" }}>Your affiliations</h2>
-          <AffiliationList affiliations={affiliations} />
-        </section>
-
-        <section className="k-card" style={{ marginBottom: "1.25rem" }}>
-          <h2 className="k-section-title" style={{ marginBottom: "1.25rem" }}>Add an affiliation</h2>
-          <AddAffiliation />
+          <h2 className="k-section-title" style={{ marginBottom: "1.25rem" }}>Affiliations</h2>
+          <AffiliationsSection affiliations={affiliations} />
         </section>
 
         <section className="k-card" style={{ marginBottom: "1.25rem" }}>

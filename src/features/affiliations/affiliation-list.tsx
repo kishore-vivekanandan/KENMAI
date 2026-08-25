@@ -32,7 +32,7 @@ export function AffiliationList({
   if (affiliations.length === 0) {
     return (
       <p style={{ fontSize: "0.875rem", color: "var(--text-muted)" }}>
-        No affiliations yet. Add your first below.
+        No affiliations yet.
       </p>
     );
   }
