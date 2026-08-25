@@ -22,6 +22,7 @@ const makeAffiliation = (id: string, name: string): AffiliationWithOrganization 
   role: "Engineer",
   started_on: "2020-01-01",
   ended_on: null,
+  created_at: "2020-01-01T00:00:00Z",
   organizations: { id: `org-${id}`, name, kind: "company" },
 });
 
