@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { markAllRead } from "@/features/notifications/actions";
+import { markConversationRead } from "@/features/notifications/actions";
 import { startConversation } from "@/features/messaging/actions";
 import { ConversationListItem } from "./conversation-list-item";
 import { MessageThread } from "./message-thread";
@@ -84,9 +84,9 @@ export function MessagesButton({
     setActiveConv(conv);
     setLoadingMessages(false);
 
-    if (count > 0) {
-      setCount(0);
-      startTransition(async () => { await markAllRead(); });
+    if (conv.has_unread) {
+      setCount((c) => Math.max(0, c - 1));
+      startTransition(async () => { await markConversationRead(conv.id); });
     }
   }
 
@@ -118,10 +118,6 @@ export function MessagesButton({
 
   function handleOpen() {
     setOpen((v) => !v);
-    if (!open && count > 0) {
-      setCount(0);
-      startTransition(async () => { await markAllRead(); });
-    }
   }
 
   const adminIsInConvList = adminProfile

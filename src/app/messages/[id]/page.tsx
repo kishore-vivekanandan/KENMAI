@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { getConversation, getMessages } from "@/features/messaging/queries";
+import { markConversationRead } from "@/features/notifications/actions";
 import { MessageThread } from "@/features/messaging/message-thread";
 import { MessageComposer } from "@/features/messaging/message-composer";
 import { Navbar } from "@/components/navbar";
@@ -19,6 +20,7 @@ export default async function ConversationPage({
   const [conv, messages] = await Promise.all([
     getConversation(id, session.user.id),
     getMessages(id),
+    markConversationRead(id),
   ]);
 
   if (!conv) notFound();
