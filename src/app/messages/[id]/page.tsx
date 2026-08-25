@@ -20,10 +20,12 @@ export default async function ConversationPage({
   const [conv, messages] = await Promise.all([
     getConversation(id, session.user.id),
     getMessages(id),
-    markConversationRead(id),
   ]);
 
   if (!conv) notFound();
+
+  // Mark after we confirm the conversation exists and belongs to this user
+  await markConversationRead(id);
 
   const other = conv.other;
   const name = other.display_name ?? "Someone";
