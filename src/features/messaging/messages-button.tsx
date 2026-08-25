@@ -31,7 +31,7 @@ export function MessagesButton({
   adminProfile: AdminProfile | null;
 }) {
   const [count, setCount] = useState(initialCount);
-  const [convs] = useState<Conversation[]>(initialConversations);
+  const [convs, setConvs] = useState<Conversation[]>(initialConversations);
   const [open, setOpen] = useState(false);
   const [activeConv, setActiveConv] = useState<Conversation | null>(null);
   const [activeMessages, setActiveMessages] = useState<Message[]>([]);
@@ -40,7 +40,7 @@ export function MessagesButton({
   const [, startTransition] = useTransition();
   const panelRef = useRef<HTMLDivElement>(null);
 
-  // Poll for unread message count every 20s
+  // Poll for unread message count every 20s; refresh conv list when count changes
   useEffect(() => {
     const prevCount = { current: initialCount };
 
@@ -52,6 +52,12 @@ export function MessagesButton({
         if (messages !== prevCount.current) {
           prevCount.current = messages;
           setCount(messages);
+          // Refresh conversation list so new unread dots appear
+          const convRes = await fetch("/api/conversations");
+          if (convRes.ok) {
+            const updated: Conversation[] = await convRes.json();
+            setConvs(updated);
+          }
         }
       } catch { /* non-fatal */ }
     }
@@ -86,6 +92,7 @@ export function MessagesButton({
 
     if (conv.has_unread) {
       setCount((c) => Math.max(0, c - 1));
+      setConvs((prev) => prev.map((c) => c.id === conv.id ? { ...c, has_unread: false } : c));
       startTransition(async () => { await markConversationRead(conv.id); });
     }
   }
