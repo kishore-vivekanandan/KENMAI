@@ -90,21 +90,19 @@ export function MessagesButton({
     setActiveConv(conv);
     setLoadingMessages(false);
 
-    if (conv.has_unread) {
-      setCount((c) => Math.max(0, c - 1));
-      setConvs((prev) => prev.map((c) => c.id === conv.id ? { ...c, has_unread: false } : c));
-      startTransition(async () => {
-        await markConversationRead(conv.id);
-        // Re-sync badge with server count after marking read
-        try {
-          const res = await fetch("/api/notifications/count");
-          if (res.ok) {
-            const { messages } = await res.json();
-            setCount(messages);
-          }
-        } catch { /* non-fatal */ }
-      });
-    }
+    // Always mark read and re-sync badge — has_unread may be stale if
+    // messages arrived after the page was server-rendered
+    setConvs((prev) => prev.map((c) => c.id === conv.id ? { ...c, has_unread: false } : c));
+    startTransition(async () => {
+      await markConversationRead(conv.id);
+      try {
+        const res = await fetch("/api/notifications/count");
+        if (res.ok) {
+          const { messages } = await res.json();
+          setCount(messages);
+        }
+      } catch { /* non-fatal */ }
+    });
   }
 
   async function handleAdminClick() {
