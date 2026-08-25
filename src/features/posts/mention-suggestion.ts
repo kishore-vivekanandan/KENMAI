@@ -1,13 +1,9 @@
 "use client";
 
 import { ReactRenderer } from "@tiptap/react";
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+import type { SuggestionProps, SuggestionKeyDownProps } from "@tiptap/suggestion";
 import { MentionList, type MentionItem, type MentionListRef } from "./mention-list";
-
-type SuggestionProps = {
-  editor: unknown;
-  clientRect?: (() => DOMRect | null) | null;
-  [key: string]: unknown;
-};
 
 export function buildMentionSuggestion() {
   return {
@@ -34,24 +30,26 @@ export function buildMentionSuggestion() {
       }
 
       return {
-        onStart(props: SuggestionProps) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        onStart(props: SuggestionProps<MentionItem, any>) {
           wrapper = document.createElement("div");
           wrapper.style.cssText = "position:absolute;z-index:9999;";
           document.body.appendChild(wrapper);
           component = new ReactRenderer(MentionList as any, {
             props,
-            editor: props.editor as import("@tiptap/core").Editor,
+            editor: props.editor,
           });
           wrapper.appendChild(component.element);
           position(props.clientRect);
         },
 
-        onUpdate(props: SuggestionProps) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        onUpdate(props: SuggestionProps<MentionItem, any>) {
           component.updateProps(props);
           position(props.clientRect);
         },
 
-        onKeyDown(props: { event: KeyboardEvent }) {
+        onKeyDown(props: SuggestionKeyDownProps) {
           if (props.event.key === "Escape") {
             wrapper.style.display = "none";
             return true;
