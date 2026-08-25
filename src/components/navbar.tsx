@@ -1,11 +1,23 @@
-import Link from "next/link";
 import Image from "next/image";
+import Link from "next/link";
 import { auth, signOut } from "@/auth";
 import { getUnreadCount, getNotifications } from "@/features/notifications/queries";
 import { getUnreadMessageCount, getConversations } from "@/features/messaging/queries";
 import { BellButton } from "@/features/notifications/bell-button";
 import { MessagesButton } from "@/features/messaging/messages-button";
 import { SearchInput } from "@/features/search/search-input";
+
+function NavAvatar({ avatarUrl, displayName, size }: { avatarUrl: string | null; displayName: string | null; size: number }) {
+  const initial = (displayName ?? "?").charAt(0).toUpperCase();
+  if (avatarUrl) {
+    return <Image src={avatarUrl} alt="" width={size} height={size} style={{ borderRadius: "999px", flexShrink: 0, objectFit: "cover" }} />;
+  }
+  return (
+    <span style={{ width: size, height: size, borderRadius: "999px", background: "var(--teal)", color: "#fff", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: size * 0.45, fontWeight: 700, flexShrink: 0 }}>
+      {initial}
+    </span>
+  );
+}
 
 function IconCompass() {
   return (
@@ -33,14 +45,6 @@ function IconUsers() {
   );
 }
 
-function IconUser() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
-    </svg>
-  );
-}
-
 function IconSignOut() {
   return (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -59,7 +63,7 @@ export async function Navbar({ active }: NavbarProps) {
   const session = await auth();
   const userId = session?.user?.id;
 
-  const [notifCount, msgCount, notifs, convs, adminProfile] = userId
+  const [notifCount, msgCount, notifs, convs, adminProfile, profile] = userId
     ? await Promise.all([
         getUnreadCount(userId),
         getUnreadMessageCount(userId),
@@ -77,8 +81,18 @@ export async function Navbar({ active }: NavbarProps) {
             .maybeSingle();
           return data as { id: string; display_name: string | null; avatar_url: string | null; headline: string | null } | null;
         })(),
+        (async () => {
+          const { createClient } = await import("@/lib/supabase/server");
+          const supabase = createClient();
+          const { data } = await supabase
+            .from("profiles")
+            .select("display_name, avatar_url")
+            .eq("id", userId)
+            .maybeSingle();
+          return data as { display_name: string | null; avatar_url: string | null } | null;
+        })(),
       ])
-    : [0, 0, [], [], null];
+    : [0, 0, [], [], null, null];
 
   return (
     <nav className="k-navbar">
@@ -109,7 +123,7 @@ export async function Navbar({ active }: NavbarProps) {
             Connections
           </Link>
           <Link href="/profile" className={`k-nav-link${active === "profile" ? " active" : ""}`}>
-            <IconUser />
+            <NavAvatar avatarUrl={profile?.avatar_url ?? null} displayName={profile?.display_name ?? null} size={24} />
             Profile
           </Link>
         </div>

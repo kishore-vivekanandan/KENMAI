@@ -1,4 +1,7 @@
+import Image from "next/image";
 import Link from "next/link";
+import { auth } from "@/auth";
+import { createClient } from "@/lib/supabase/server";
 
 function IconFeed() {
   return (
@@ -26,11 +29,19 @@ function IconUsers() {
   );
 }
 
-function IconUser() {
+function ProfileIcon({ avatarUrl, displayName, active }: { avatarUrl: string | null; displayName: string | null; active: boolean }) {
+  const initial = (displayName ?? "?").charAt(0).toUpperCase();
+  if (avatarUrl) {
+    return (
+      <span style={{ width: 24, height: 24, borderRadius: "999px", overflow: "hidden", display: "inline-flex", flexShrink: 0, outline: active ? "2px solid var(--teal)" : "2px solid transparent", outlineOffset: 1 }}>
+        <Image src={avatarUrl} alt="" width={24} height={24} style={{ objectFit: "cover" }} />
+      </span>
+    );
+  }
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
-    </svg>
+    <span style={{ width: 24, height: 24, borderRadius: "999px", background: active ? "var(--teal)" : "rgba(13,148,136,0.45)", color: "#fff", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: "0.6rem", fontWeight: 700, flexShrink: 0 }}>
+      {initial}
+    </span>
   );
 }
 
@@ -38,7 +49,23 @@ type BottomNavProps = {
   active?: "feed" | "discover" | "connections" | "profile";
 };
 
-export function BottomNav({ active }: BottomNavProps) {
+export async function BottomNav({ active }: BottomNavProps) {
+  const session = await auth();
+  const userId = session?.user?.id;
+
+  let avatarUrl: string | null = null;
+  let displayName: string | null = null;
+  if (userId) {
+    const supabase = createClient();
+    const { data } = await supabase
+      .from("profiles")
+      .select("display_name, avatar_url")
+      .eq("id", userId)
+      .maybeSingle();
+    avatarUrl = data?.avatar_url ?? null;
+    displayName = data?.display_name ?? null;
+  }
+
   return (
     <nav className="k-bottom-nav" aria-label="Main navigation">
       <Link href="/feed" className={`k-bottom-nav-item${active === "feed" ? " active" : ""}`}>
@@ -54,7 +81,7 @@ export function BottomNav({ active }: BottomNavProps) {
         <span>Connect</span>
       </Link>
       <Link href="/profile" className={`k-bottom-nav-item${active === "profile" ? " active" : ""}`}>
-        <IconUser />
+        <ProfileIcon avatarUrl={avatarUrl} displayName={displayName} active={active === "profile"} />
         <span>Profile</span>
       </Link>
     </nav>
