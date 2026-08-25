@@ -25,9 +25,9 @@ export async function getConversations(userId: string): Promise<Conversation[]> 
         .from("messages").select("conversation_id, body, created_at")
         .in("conversation_id", convIds).order("created_at", { ascending: false }),
       supabase
-        .from("notifications").select("entity_id")
-        .eq("type", "direct_message").eq("recipient_id", userId).is("read_at", null)
-        .in("entity_id", convIds),
+        .from("notifications")
+        .select("messages!inner(conversation_id)")
+        .eq("type", "direct_message").eq("recipient_id", userId).is("read_at", null),
     ]);
     if (msgs) {
       for (const m of msgs) {
@@ -35,7 +35,10 @@ export async function getConversations(userId: string): Promise<Conversation[]> 
       }
     }
     if (unread) {
-      for (const n of unread) if (n.entity_id) unreadConvIds.add(n.entity_id);
+      for (const n of unread) {
+        const convId = (n.messages as unknown as { conversation_id: string } | null)?.conversation_id;
+        if (convId) unreadConvIds.add(convId);
+      }
     }
   }
 
