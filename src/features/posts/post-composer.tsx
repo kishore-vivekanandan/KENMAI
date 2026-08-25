@@ -13,10 +13,17 @@ import type { Vattam } from "@/lib/types/vattam";
 const POST_MAX = 3000;
 const initialState: ActionResult | undefined = undefined;
 
-export function PostComposer({ vattams }: { vattams: Vattam[] }) {
+export function PostComposer({
+  vattams,
+  myVattamIds = [],
+}: {
+  vattams: Vattam[];
+  myVattamIds?: string[];
+}) {
   const [state, formAction, isPending] = useActionState(createPost, initialState);
   const [bodyHtml, setBodyHtml] = useState("");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [showAll, setShowAll] = useState(false);
 
   const editor = useEditor({
     extensions: [
@@ -36,6 +43,7 @@ export function PostComposer({ vattams }: { vattams: Vattam[] }) {
       editor.commands.clearContent();
       setBodyHtml("");
       setSelectedIds(new Set());
+      setShowAll(false);
     }
   }, [state, editor]);
 
@@ -46,6 +54,19 @@ export function PostComposer({ vattams }: { vattams: Vattam[] }) {
       return next;
     });
   }
+
+  const mySet = new Set(myVattamIds);
+  const joined = vattams.filter((v) => mySet.has(v.id));
+  const others = vattams.filter((v) => !mySet.has(v.id));
+  // Visible: always show joined + any selected-from-others; show rest only when expanded
+  const selectedOthers = others.filter((v) => selectedIds.has(v.id));
+  const unselectedOthers = others.filter((v) => !selectedIds.has(v.id));
+  const visibleVattams = [
+    ...joined,
+    ...selectedOthers,
+    ...(showAll ? unselectedOthers : []),
+  ];
+  const hiddenCount = showAll ? 0 : unselectedOthers.length;
 
   const textLength = editor?.getText().length ?? 0;
   const isOver = textLength > POST_MAX;
@@ -69,14 +90,13 @@ export function PostComposer({ vattams }: { vattams: Vattam[] }) {
         )}
       </div>
 
-      {/* Vattam toggle chips */}
       {vattams.length > 0 && (
         <div>
           <p style={{ fontSize: "0.72rem", color: "var(--text-muted)", margin: "0 0 0.4rem", fontWeight: 500, textTransform: "uppercase", letterSpacing: "0.05em" }}>
             Tag Vattams
           </p>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem" }}>
-            {vattams.map((v) => {
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem", alignItems: "center" }}>
+            {visibleVattams.map((v) => {
               const selected = selectedIds.has(v.id);
               return (
                 <button
@@ -92,7 +112,7 @@ export function PostComposer({ vattams }: { vattams: Vattam[] }) {
                     borderRadius: "999px",
                     padding: "0.2rem 0.65rem",
                     background: selected ? "rgba(13,148,136,0.1)" : "transparent",
-                    color: selected ? "var(--teal)" : "var(--text-muted)",
+                    color: selected ? "var(--teal)" : "var(--text-secondary)",
                     transition: "all 0.12s",
                   }}
                 >
@@ -100,6 +120,33 @@ export function PostComposer({ vattams }: { vattams: Vattam[] }) {
                 </button>
               );
             })}
+            {hiddenCount > 0 && (
+              <button
+                type="button"
+                onClick={() => setShowAll(true)}
+                style={{
+                  fontSize: "0.75rem", fontFamily: "inherit", cursor: "pointer",
+                  border: "1px dashed var(--card-border)", borderRadius: "999px",
+                  padding: "0.2rem 0.65rem", background: "transparent",
+                  color: "var(--text-muted)", transition: "all 0.12s",
+                }}
+              >
+                + {hiddenCount} more
+              </button>
+            )}
+            {showAll && others.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setShowAll(false)}
+                style={{
+                  fontSize: "0.75rem", fontFamily: "inherit", cursor: "pointer",
+                  border: "none", background: "transparent",
+                  color: "var(--text-muted)", padding: "0.2rem 0.3rem",
+                }}
+              >
+                Show less
+              </button>
+            )}
           </div>
         </div>
       )}
