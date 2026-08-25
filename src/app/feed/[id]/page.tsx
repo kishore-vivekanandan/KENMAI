@@ -8,6 +8,7 @@ import { linkify } from "@/features/posts/linkify";
 import { ReactionBar } from "@/features/posts/reaction-bar";
 import { DeletePostButton } from "@/features/posts/delete-post-button";
 import { EditPostButton } from "@/features/posts/edit-post-button";
+import { getAllVattams } from "@/features/vattam/queries";
 import { ShareButton } from "@/features/posts/share-button";
 import { CommentComposer } from "@/features/posts/comment-composer";
 import { DeleteCommentButton } from "@/features/posts/delete-comment-button";
@@ -21,10 +22,11 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
   const session = await auth();
   if (!session?.user) redirect("/login");
 
-  const [post, comments, reactions] = await Promise.all([
+  const [post, comments, reactions, allVattams] = await Promise.all([
     getPost(id, session.user.id),
     getComments(id),
     getReactionSummary(id),
+    getAllVattams(),
   ]);
 
   if (!post) notFound();
@@ -54,24 +56,25 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
                 <Link href={`/people/${post.author_id}`} style={{ fontWeight: 600, color: "var(--text-primary)", textDecoration: "none", fontSize: "0.9rem" }}>
                   {authorName}
                 </Link>
-                {post.vattam_slug && post.vattam_name && (
+                {post.vattam_tags?.map((v) => (
                   <Link
-                    href={`/discovery/${post.vattam_slug}`}
+                    key={v.id}
+                    href={`/discovery/${v.slug}`}
                     style={{
                       fontSize: "0.72rem", fontWeight: 500, color: "var(--teal)", textDecoration: "none",
                       border: "1px solid rgba(13,148,136,0.3)", borderRadius: "999px",
                       padding: "0.05rem 0.45rem", background: "rgba(13,148,136,0.06)", whiteSpace: "nowrap",
                     }}
                   >
-                    {post.vattam_emoji} {post.vattam_name}
+                    {v.emoji} {v.name}
                   </Link>
-                )}
+                ))}
               </div>
               <span style={{ fontSize: "0.72rem", color: "var(--text-muted)" }}>{timeAgo(post.created_at)}</span>
             </div>
             {isMine && (
               <div style={{ display: "flex", alignItems: "center", gap: "0.25rem", flexShrink: 0 }}>
-                <EditPostButton postId={post.id} currentBody={post.body} />
+                <EditPostButton postId={post.id} currentBody={post.body} currentVattamTags={post.vattam_tags ?? []} allVattams={allVattams} />
                 <DeletePostButton postId={post.id} />
               </div>
             )}

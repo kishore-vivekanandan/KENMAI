@@ -38,10 +38,7 @@ export async function getPost(id: string, userId: string): Promise<FeedItem | nu
     comment_count: commentCount ?? 0,
     reaction_count: reactionCount ?? 0,
     my_reaction: (myReactionRes.data?.kind as ReactionKind | undefined) ?? null,
-    vattam_id: null,
-    vattam_name: null,
-    vattam_emoji: null,
-    vattam_slug: null,
+    vattam_tags: [],
   };
 }
 

@@ -8,6 +8,7 @@ import { EditPostButton } from "./edit-post-button";
 import { ShareButton } from "./share-button";
 import { timeAgo } from "@/lib/time";
 import type { FeedItem } from "@/lib/types/posts";
+import type { Vattam } from "@/lib/types/vattam";
 
 function PostBody({ body }: { body: string }) {
   if (HTML_RE.test(body)) {
@@ -24,16 +25,17 @@ function PostBody({ body }: { body: string }) {
 export function PostCard({
   post,
   currentUserId,
+  allVattams = [],
 }: {
   post: FeedItem;
   currentUserId: string;
+  allVattams?: Vattam[];
 }) {
   const name = post.author_name ?? "Someone";
   const isMine = post.author_id === currentUserId;
 
   return (
     <article className="k-card" style={{ display: "flex", flexDirection: "column", gap: "0.85rem" }}>
-      {/* Author row */}
       <div style={{ display: "flex", alignItems: "center", gap: "0.65rem" }}>
         <Link href={`/people/${post.author_id}`} style={{ flexShrink: 0 }}>
           {post.author_avatar ? (
@@ -49,9 +51,10 @@ export function PostCard({
             <Link href={`/people/${post.author_id}`} style={{ fontWeight: 600, color: "var(--text-primary)", textDecoration: "none", fontSize: "0.9rem" }}>
               {name}
             </Link>
-            {post.vattam_slug && post.vattam_name && (
+            {post.vattam_tags?.map((v) => (
               <Link
-                href={`/discovery/${post.vattam_slug}`}
+                key={v.id}
+                href={`/discovery/${v.slug}`}
                 style={{
                   fontSize: "0.72rem", fontWeight: 500, color: "var(--teal)",
                   textDecoration: "none", border: "1px solid rgba(13,148,136,0.3)",
@@ -59,9 +62,9 @@ export function PostCard({
                   background: "rgba(13,148,136,0.06)", whiteSpace: "nowrap",
                 }}
               >
-                {post.vattam_emoji} {post.vattam_name}
+                {v.emoji} {v.name}
               </Link>
-            )}
+            ))}
           </div>
           <p style={{ fontSize: "0.72rem", color: "var(--text-muted)", margin: "0.05rem 0 0" }}>
             {timeAgo(post.created_at)}
@@ -69,19 +72,20 @@ export function PostCard({
         </div>
         {isMine && (
           <div style={{ display: "flex", alignItems: "center", gap: "0.25rem", flexShrink: 0 }}>
-            <EditPostButton postId={post.id} currentBody={post.body} />
+            <EditPostButton
+              postId={post.id}
+              currentBody={post.body}
+              currentVattamTags={post.vattam_tags ?? []}
+              allVattams={allVattams}
+            />
             <DeletePostButton postId={post.id} />
           </div>
         )}
       </div>
 
-      {/* Body */}
       <PostBody body={post.body} />
-
-      {/* Divider */}
       <hr className="k-divider" />
 
-      {/* Reactions + comment link + share */}
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "0.5rem" }}>
         <ReactionBar postId={post.id} reactionCount={post.reaction_count} myReaction={post.my_reaction} />
         <div style={{ display: "flex", alignItems: "center", gap: "0.85rem" }}>

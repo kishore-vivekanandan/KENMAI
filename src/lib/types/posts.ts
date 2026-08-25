@@ -7,6 +7,13 @@ export const REACTION_KINDS = [
 
 export type ReactionKind = (typeof REACTION_KINDS)[number]["kind"];
 
+export type VattamTag = {
+  id: string;
+  name: string;
+  emoji: string;
+  slug: string;
+};
+
 /** A row from the feed() RPC. */
 export type FeedItem = {
   id: string;
@@ -18,10 +25,7 @@ export type FeedItem = {
   comment_count: number;
   reaction_count: number;
   my_reaction: ReactionKind | null;
-  vattam_id: string | null;
-  vattam_name: string | null;
-  vattam_emoji: string | null;
-  vattam_slug: string | null;
+  vattam_tags: VattamTag[];
 };
 
 export type Comment = {

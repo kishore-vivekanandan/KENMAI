@@ -79,7 +79,7 @@ export default async function FeedPage() {
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem", marginTop: "1.25rem" }}>
             {posts.map((post) => (
-              <PostCard key={post.id} post={post} currentUserId={session.user.id} />
+              <PostCard key={post.id} post={post} currentUserId={session.user.id} allVattams={vattams} />
             ))}
           </div>
         )}

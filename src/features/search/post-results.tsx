@@ -27,6 +27,7 @@ export function PostResults({
             comment_count: p.comment_count,
             reaction_count: p.reaction_count,
             my_reaction: p.my_reaction,
+            vattam_tags: [],
           } as FeedItem}
           currentUserId={currentUserId}
         />

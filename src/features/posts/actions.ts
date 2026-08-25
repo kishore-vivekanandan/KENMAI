@@ -35,12 +35,23 @@ export async function createPost(
     if (body.length > POST_MAX) body = body.slice(0, POST_MAX);
   }
 
-  const rawVattamId = String(formData.get("vattam_id") ?? "").trim();
-  const vattam_id = rawVattamId || null;
+  const rawVattamIds = String(formData.get("vattam_ids") ?? "").trim();
+  const vattamIds = rawVattamIds ? rawVattamIds.split(",").map((s) => s.trim()).filter(Boolean) : [];
 
   const supabase = createClient();
-  const { error } = await supabase.from("posts").insert({ author_id: uid, body, vattam_id });
+  const { data: post, error } = await supabase
+    .from("posts")
+    .insert({ author_id: uid, body })
+    .select("id")
+    .single();
   if (error) return { error: error.message };
+
+  // Insert vattam tags
+  if (vattamIds.length > 0) {
+    await supabase.from("post_vattams").insert(
+      vattamIds.map((vattam_id) => ({ post_id: post.id, vattam_id }))
+    );
+  }
 
   revalidatePath("/feed");
   return { error: null };
@@ -49,6 +60,7 @@ export async function createPost(
 export async function updatePost(
   postId: string,
   body: string,
+  vattamIds: string[] = [],
 ): Promise<ActionResult> {
   const uid = await currentUserId();
   if (!uid) return { error: "You must be signed in." };
@@ -72,6 +84,14 @@ export async function updatePost(
     .eq("id", postId)
     .eq("author_id", uid);
   if (error) return { error: error.message };
+
+  // Replace vattam tags — delete existing then insert new
+  await supabase.from("post_vattams").delete().eq("post_id", postId);
+  if (vattamIds.length > 0) {
+    await supabase.from("post_vattams").insert(
+      vattamIds.map((vattam_id) => ({ post_id: postId, vattam_id }))
+    );
+  }
 
   revalidatePath("/feed");
   revalidatePath(`/feed/${postId}`);

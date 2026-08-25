@@ -16,7 +16,7 @@ const initialState: ActionResult | undefined = undefined;
 export function PostComposer({ vattams }: { vattams: Vattam[] }) {
   const [state, formAction, isPending] = useActionState(createPost, initialState);
   const [bodyHtml, setBodyHtml] = useState("");
-  const [selectedVattamId, setSelectedVattamId] = useState("");
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
   const editor = useEditor({
     extensions: [
@@ -31,14 +31,21 @@ export function PostComposer({ vattams }: { vattams: Vattam[] }) {
     immediatelyRender: false,
   });
 
-  // Clear editor and vattam selection on successful post
   useEffect(() => {
     if (state?.error === null && editor) {
       editor.commands.clearContent();
       setBodyHtml("");
-      setSelectedVattamId("");
+      setSelectedIds(new Set());
     }
   }, [state, editor]);
+
+  function toggleVattam(id: string) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  }
 
   const textLength = editor?.getText().length ?? 0;
   const isOver = textLength > POST_MAX;
@@ -49,9 +56,8 @@ export function PostComposer({ vattams }: { vattams: Vattam[] }) {
       className="k-card"
       style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}
     >
-      {/* Hidden inputs carry body and vattam_id to the server action */}
       <input type="hidden" name="body" value={bodyHtml} />
-      <input type="hidden" name="vattam_id" value={selectedVattamId} />
+      <input type="hidden" name="vattam_ids" value={[...selectedIds].join(",")} />
 
       <div className="k-rte-wrap">
         <RichTextToolbar editor={editor} />
@@ -63,61 +69,55 @@ export function PostComposer({ vattams }: { vattams: Vattam[] }) {
         )}
       </div>
 
-      {/* Vattam picker + submit row */}
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.75rem", flexWrap: "wrap" }}>
-        {vattams.length > 0 && (
-          <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-            <select
-              value={selectedVattamId}
-              onChange={(e) => setSelectedVattamId(e.target.value)}
-              style={{
-                fontSize: "0.8rem",
-                color: selectedVattamId ? "var(--teal)" : "var(--text-muted)",
-                background: selectedVattamId ? "rgba(13,148,136,0.06)" : "var(--surface)",
-                border: `1px solid ${selectedVattamId ? "rgba(13,148,136,0.35)" : "var(--card-border)"}`,
-                borderRadius: "999px",
-                padding: "0.25rem 0.65rem",
-                cursor: "pointer",
-                outline: "none",
-              }}
-            >
-              <option value="">Tag a Vattam…</option>
-              {vattams.map((v) => (
-                <option key={v.id} value={v.id}>
+      {/* Vattam toggle chips */}
+      {vattams.length > 0 && (
+        <div>
+          <p style={{ fontSize: "0.72rem", color: "var(--text-muted)", margin: "0 0 0.4rem", fontWeight: 500, textTransform: "uppercase", letterSpacing: "0.05em" }}>
+            Tag Vattams
+          </p>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem" }}>
+            {vattams.map((v) => {
+              const selected = selectedIds.has(v.id);
+              return (
+                <button
+                  key={v.id}
+                  type="button"
+                  onClick={() => toggleVattam(v.id)}
+                  style={{
+                    fontSize: "0.78rem",
+                    fontWeight: selected ? 600 : 400,
+                    fontFamily: "inherit",
+                    cursor: "pointer",
+                    border: `1px solid ${selected ? "rgba(13,148,136,0.5)" : "var(--card-border)"}`,
+                    borderRadius: "999px",
+                    padding: "0.2rem 0.65rem",
+                    background: selected ? "rgba(13,148,136,0.1)" : "transparent",
+                    color: selected ? "var(--teal)" : "var(--text-muted)",
+                    transition: "all 0.12s",
+                  }}
+                >
                   {v.emoji} {v.name}
-                </option>
-              ))}
-            </select>
-            {selectedVattamId && (
-              <button
-                type="button"
-                onClick={() => setSelectedVattamId("")}
-                style={{
-                  background: "none", border: "none", cursor: "pointer",
-                  fontSize: "0.78rem", color: "var(--text-muted)", padding: 0,
-                }}
-                aria-label="Remove vattam tag"
-              >
-                ✕
-              </button>
-            )}
+                </button>
+              );
+            })}
           </div>
-        )}
-        <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", marginLeft: "auto" }}>
-          {state?.error && (
-            <span role="alert" style={{ fontSize: "0.82rem", color: "#dc2626" }}>
-              {state.error}
-            </span>
-          )}
-          <button
-            type="submit"
-            disabled={isPending || isOver || textLength === 0}
-            className="k-btn-primary"
-            style={{ height: "38px", fontSize: "0.85rem" }}
-          >
-            {isPending ? "Posting…" : "Post"}
-          </button>
         </div>
+      )}
+
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: "0.75rem" }}>
+        {state?.error && (
+          <span role="alert" style={{ fontSize: "0.82rem", color: "#dc2626" }}>
+            {state.error}
+          </span>
+        )}
+        <button
+          type="submit"
+          disabled={isPending || isOver || textLength === 0}
+          className="k-btn-primary"
+          style={{ height: "38px", fontSize: "0.85rem" }}
+        >
+          {isPending ? "Posting…" : "Post"}
+        </button>
       </div>
     </form>
   );
