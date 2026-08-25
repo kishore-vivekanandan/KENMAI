@@ -16,6 +16,7 @@ export type VattamMember = {
   can_help_with: string[];
   availability: AvailabilityKind[];
   here_to_learn: boolean;
+  want_to_learn: string;
   joined_at: string;
 };
 
@@ -31,6 +32,7 @@ export type VattamPerson = {
   can_help_with: string[];
   availability: AvailabilityKind[];
   here_to_learn: boolean;
+  want_to_learn: string;
 };
 
 /** Vattam annotated with its member count, used on the browser page */
