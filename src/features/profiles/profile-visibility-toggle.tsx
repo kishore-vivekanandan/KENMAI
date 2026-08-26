@@ -10,16 +10,22 @@ export function ProfileVisibilityToggle({
 }) {
   const [visibility, setVisibility] = useState(initialVisibility);
   const [isPending, startTransition] = useTransition();
+  const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   function handleChange(val: "public" | "connections_only") {
+    if (val === visibility) return;
     setVisibility(val);
     setError(null);
+    setSaved(false);
     startTransition(async () => {
       const result = await updateProfileVisibility(val);
       if (result.error) {
-        setVisibility(initialVisibility);
+        setVisibility(visibility); // revert
         setError(result.error);
+      } else {
+        setSaved(true);
+        setTimeout(() => setSaved(false), 2500);
       }
     });
   }
@@ -29,7 +35,7 @@ export function ProfileVisibilityToggle({
       {(["public", "connections_only"] as const).map((val) => (
         <label
           key={val}
-          style={{ display: "flex", alignItems: "flex-start", gap: "0.65rem", cursor: "pointer", padding: "0.6rem 0.75rem", borderRadius: "8px", border: `1.5px solid ${visibility === val ? "var(--teal)" : "var(--card-border)"}`, background: visibility === val ? "rgba(13,148,136,0.04)" : "#fff", opacity: isPending ? 0.6 : 1 }}
+          style={{ display: "flex", alignItems: "flex-start", gap: "0.65rem", cursor: isPending ? "wait" : "pointer", padding: "0.6rem 0.75rem", borderRadius: "8px", border: `1.5px solid ${visibility === val ? "var(--teal)" : "var(--card-border)"}`, background: visibility === val ? "rgba(13,148,136,0.04)" : "#fff", opacity: isPending ? 0.6 : 1, transition: "border-color 0.15s, background 0.15s" }}
         >
           <input
             type="radio"
@@ -52,7 +58,11 @@ export function ProfileVisibilityToggle({
           </div>
         </label>
       ))}
-      {error && <p role="alert" style={{ fontSize: "0.78rem", color: "#dc2626", margin: 0 }}>{error}</p>}
+      <div style={{ height: "1.2rem", display: "flex", alignItems: "center" }}>
+        {isPending && <span style={{ fontSize: "0.78rem", color: "var(--text-muted)" }}>Saving…</span>}
+        {saved && !isPending && <span style={{ fontSize: "0.78rem", color: "var(--teal)", fontWeight: 500 }}>✓ Saved</span>}
+        {error && <span role="alert" style={{ fontSize: "0.78rem", color: "#dc2626" }}>{error}</span>}
+      </div>
     </div>
   );
 }
