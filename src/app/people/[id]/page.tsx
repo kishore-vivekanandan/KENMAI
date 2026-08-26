@@ -9,14 +9,11 @@ import { getNetworkCounts, getRelationship } from "@/features/connections/querie
 import { getUserVattams, getProfileSkills } from "@/features/vattam/queries";
 import { getMyAffiliations } from "@/features/affiliations/queries";
 import { getBlockState } from "@/features/blocks/actions";
-import { RelationshipActions } from "@/features/connections/relationship-actions";
+import { ProfileActions } from "@/features/connections/profile-actions";
 import { OrgChip } from "@/features/discovery/org-chip";
-import { ReportButton } from "@/features/reports/report-button";
-import { BlockButton } from "@/features/blocks/block-button";
 import { CONNECTION_LIMIT, FOLLOWING_LIMIT } from "@/lib/constants";
 import { Navbar } from "@/components/navbar";
 import { BottomNav } from "@/components/bottom-nav";
-import { MessageButton } from "@/features/messaging/message-button";
 import type { AvailabilityKind } from "@/lib/types/vattam";
 
 const AVAILABILITY_LABEL: Record<AvailabilityKind, string> = {
@@ -96,20 +93,21 @@ export default async function PersonPage({
         </div>
 
         {id !== userId && (
-          <div style={{ marginBottom: "1.25rem", display: "flex", flexWrap: "wrap", alignItems: "flex-start", gap: "0.75rem" }}>
-            {!isAnyBlock && (
-              <>
-                <RelationshipActions targetId={id} targetName={name} initial={relationship} atConnectionLimit={atConnectionLimit} atFollowingLimit={atFollowingLimit} />
-                {(relationship.connection?.status === "accepted" || id === process.env.KAENMAI_ADMIN_PROFILE_ID) && (
-                  <MessageButton otherId={id} />
-                )}
-              </>
-            )}
-            {/* Only show Block/Unblock if I am the blocker or no block exists */}
-            {blockState !== "they_blocked" && (
-              <BlockButton targetId={id} initialBlocked={blockState === "i_blocked"} />
-            )}
-            {!isAnyBlock && <ReportButton targetType="user" targetId={id} label="Report user" />}
+          <div style={{ marginBottom: "1.25rem" }}>
+            {isAnyBlock && blockState === "i_blocked" ? (
+              <ProfileActions
+                targetId={id} targetName={name} initial={relationship}
+                atConnectionLimit={atConnectionLimit} atFollowingLimit={atFollowingLimit}
+                canMessage={false} initialBlocked={true}
+              />
+            ) : !isAnyBlock ? (
+              <ProfileActions
+                targetId={id} targetName={name} initial={relationship}
+                atConnectionLimit={atConnectionLimit} atFollowingLimit={atFollowingLimit}
+                canMessage={relationship.connection?.status === "accepted" || id === process.env.KAENMAI_ADMIN_PROFILE_ID}
+                initialBlocked={false}
+              />
+            ) : null}
           </div>
         )}
 
