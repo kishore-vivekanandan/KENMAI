@@ -783,7 +783,7 @@ law (GDPR, UK GDPR, CCPA, etc.). This checklist must be completed before any pub
 | ✅ | **Block user** | Bidirectional block. Hides content in feed, Vattam lists, discovery. Prevents messaging. Blocked list + unblock in profile Privacy & data section. |
 | ✅ | **Report content / user** | In-app reporting on posts (non-authors), comments (non-authors), and user profiles. 5 reason options + free text. Admin dashboard at `/admin` (admin-only, 404 for others). |
 | ✅ | **Contact / privacy email** | `kaenmai.admin@gmail.com` published in Privacy Policy and Terms. |
-| ❌ | **Supabase RLS audit** | Full audit of all RLS policies not yet done. Priority before any public launch. |
+| ✅ | **Supabase RLS audit** | Full audit completed 26 Aug 2026. Fixed: uuid/text cast mismatch on 20+ policies, privilege escalation via connection_requests requester UPDATE, uncorrelated post_vattams subquery, self-follow prevention, notifications policy type fix, comments DELETE using→WITH CHECK fix. Migration `20260826150000_rls_audit_fixes.sql`. Remaining LOW items documented below. |
 | ❌ | **OAuth / privacy disclosures** | Google and LinkedIn OAuth consent screens not yet reviewed for accuracy. |
 | ✅ | **Third-party processor list** | Sub-processors listed in Privacy Policy: Supabase Inc., Vercel Inc., Google LLC, LinkedIn Ireland. |
 | ✅ | **Data retention rules** | 30-day grace period documented. Defined in Privacy Policy section 4. |
