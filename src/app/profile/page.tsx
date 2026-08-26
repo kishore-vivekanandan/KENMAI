@@ -2,6 +2,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth, signOut } from "@/auth";
 import { guardDeletionPending } from "@/lib/guard-deletion";
+import { getMyBlocks } from "@/features/blocks/actions";
+import { BlockButton } from "@/features/blocks/block-button";
 import { createClient } from "@/lib/supabase/server";
 import { getMyAffiliations } from "@/features/affiliations/queries";
 import { getUserVattams } from "@/features/vattam/queries";
@@ -28,20 +30,13 @@ export default async function ProfilePage() {
   const userId = session.user.id;
 
   const supabase = createClient();
-  const [{ data: profile }, affiliations, { data: profileSkills }, myVattams] =
+  const [{ data: profile }, affiliations, { data: profileSkills }, myVattams, myBlocks] =
     await Promise.all([
-      supabase
-        .from("profiles")
-        .select("display_name, avatar_url, headline, location, bio")
-        .eq("id", userId)
-        .single(),
+      supabase.from("profiles").select("display_name, avatar_url, headline, location, bio").eq("id", userId).single(),
       getMyAffiliations(userId),
-      supabase
-        .from("profile_skills")
-        .select("skills, interests")
-        .eq("profile_id", userId)
-        .maybeSingle(),
+      supabase.from("profile_skills").select("skills, interests").eq("profile_id", userId).maybeSingle(),
       getUserVattams(userId),
+      getMyBlocks(userId),
     ]);
 
   return (
@@ -182,6 +177,30 @@ export default async function ProfilePage() {
             You will have a 30-day grace period to change your mind.
           </p>
           <DeleteAccountButton />
+          {myBlocks.length > 0 && (
+            <>
+              <hr style={{ border: "none", borderTop: "1px solid var(--card-border)", margin: "1.25rem 0" }} />
+              <p style={{ fontSize: "0.85rem", fontWeight: 600, color: "var(--text-primary)", margin: "0 0 0.75rem" }}>Blocked users</p>
+              <div style={{ display: "flex", flexDirection: "column", gap: "0.65rem" }}>
+                {myBlocks.map((b) => {
+                  const p = b.blocked;
+                  const name = p?.display_name ?? "Unknown";
+                  return (
+                    <div key={b.blocked_id} style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+                      <div className="k-avatar-fallback" style={{ width: 34, height: 34, fontSize: "0.85rem", flexShrink: 0 }}>
+                        {name.charAt(0).toUpperCase()}
+                      </div>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <p style={{ fontWeight: 600, fontSize: "0.875rem", color: "var(--text-primary)", margin: 0 }}>{name}</p>
+                        {p?.headline && <p style={{ fontSize: "0.78rem", color: "var(--text-muted)", margin: "0.05rem 0 0" }}>{p.headline}</p>}
+                      </div>
+                      <BlockButton targetId={b.blocked_id} initialBlocked={true} />
+                    </div>
+                  );
+                })}
+              </div>
+            </>
+          )}
           <p style={{ fontSize: "0.75rem", color: "var(--text-muted)", margin: "0.85rem 0 0", lineHeight: 1.5 }}>
             The export includes your profile, affiliations, posts, comments, reactions, connections,
             messages sent, and Vattam memberships. It does not include messages sent to you by others.

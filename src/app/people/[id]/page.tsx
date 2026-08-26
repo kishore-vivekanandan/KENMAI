@@ -7,9 +7,11 @@ import { getProfile, getSharedOrganizations } from "@/features/discovery/queries
 import { getNetworkCounts, getRelationship } from "@/features/connections/queries";
 import { getUserVattams, getProfileSkills } from "@/features/vattam/queries";
 import { getMyAffiliations } from "@/features/affiliations/queries";
+import { isBlocked } from "@/features/blocks/actions";
 import { RelationshipActions } from "@/features/connections/relationship-actions";
 import { OrgChip } from "@/features/discovery/org-chip";
 import { ReportButton } from "@/features/reports/report-button";
+import { BlockButton } from "@/features/blocks/block-button";
 import { CONNECTION_LIMIT, FOLLOWING_LIMIT } from "@/lib/constants";
 import { Navbar } from "@/components/navbar";
 import { BottomNav } from "@/components/bottom-nav";
@@ -33,7 +35,7 @@ export default async function PersonPage({
   await guardDeletionPending(session.user.id);
   const userId = session.user.id;
 
-  const [profile, shared, relationship, counts, theirVattams, theirSkills, theirAffiliations] = await Promise.all([
+  const [profile, shared, relationship, counts, theirVattams, theirSkills, theirAffiliations, blocked] = await Promise.all([
     getProfile(id),
     getSharedOrganizations(id, userId),
     getRelationship(id, userId),
@@ -41,6 +43,7 @@ export default async function PersonPage({
     getUserVattams(id),
     getProfileSkills(id),
     getMyAffiliations(id),
+    isBlocked(userId, id),
   ]);
 
   if (!profile) notFound();
@@ -78,15 +81,28 @@ export default async function PersonPage({
 
         {id !== userId && (
           <div style={{ marginBottom: "1.25rem", display: "flex", flexWrap: "wrap", alignItems: "flex-start", gap: "0.75rem" }}>
-            <RelationshipActions targetId={id} targetName={name} initial={relationship} atConnectionLimit={atConnectionLimit} atFollowingLimit={atFollowingLimit} />
-            {(relationship.connection?.status === "accepted" || id === process.env.KAENMAI_ADMIN_PROFILE_ID) && (
-              <MessageButton otherId={id} />
+            {!blocked && (
+              <>
+                <RelationshipActions targetId={id} targetName={name} initial={relationship} atConnectionLimit={atConnectionLimit} atFollowingLimit={atFollowingLimit} />
+                {(relationship.connection?.status === "accepted" || id === process.env.KAENMAI_ADMIN_PROFILE_ID) && (
+                  <MessageButton otherId={id} />
+                )}
+              </>
             )}
-            <ReportButton targetType="user" targetId={id} label="Report user" />
+            <BlockButton targetId={id} initialBlocked={blocked} />
+            {!blocked && <ReportButton targetType="user" targetId={id} label="Report user" />}
           </div>
         )}
 
-        {id !== userId && (
+        {blocked && id !== userId && (
+          <div className="k-card" style={{ marginBottom: "1.25rem" }}>
+            <p style={{ fontSize: "0.875rem", color: "var(--text-muted)", margin: 0 }}>
+              You have blocked this user. Their profile is hidden.
+            </p>
+          </div>
+        )}
+
+        {!blocked && id !== userId && (
           <section className="k-card">
             <h2 className="k-section-title" style={{ marginBottom: "0.85rem" }}>What you share</h2>
             {shared.length === 0 ? (
@@ -105,7 +121,7 @@ export default async function PersonPage({
           </section>
         )}
 
-        {theirAffiliations.length > 0 && (
+        {!blocked && theirAffiliations.length > 0 && (
           <section className="k-card" style={{ marginTop: "1.25rem" }}>
             <h2 className="k-section-title" style={{ marginBottom: "0.85rem" }}>Affiliations</h2>
             <div style={{ display: "flex", flexDirection: "column", gap: "0.65rem" }}>
@@ -140,7 +156,7 @@ export default async function PersonPage({
           </section>
         )}
 
-        {theirVattams.length > 0 && (
+        {!blocked && theirVattams.length > 0 && (
           <section className="k-card" style={{ marginTop: "1.25rem" }}>
             <h2 className="k-section-title" style={{ marginBottom: "0.85rem" }}>Vattams</h2>
             <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
@@ -155,27 +171,14 @@ export default async function PersonPage({
                   {m.can_help_with.length > 0 && (
                     <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem", marginTop: "0.4rem" }}>
                       {m.can_help_with.map((item) => (
-                        <span
-                          key={item}
-                          className="k-chip"
-                          style={{ background: "rgba(13,148,136,0.06)", color: "var(--teal)", fontSize: "0.72rem" }}
-                        >
-                          {item}
-                        </span>
+                        <span key={item} className="k-chip" style={{ background: "rgba(13,148,136,0.06)", color: "var(--teal)", fontSize: "0.72rem" }}>{item}</span>
                       ))}
                     </div>
                   )}
                   {m.availability.length > 0 && (
                     <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem", marginTop: "0.35rem" }}>
                       {m.availability.map((a) => (
-                        <span
-                          key={a}
-                          style={{
-                            fontSize: "0.7rem", fontWeight: 500, color: "var(--text-secondary)",
-                            border: "1px solid var(--card-border)", borderRadius: "999px",
-                            padding: "0.1rem 0.5rem", background: "var(--surface)",
-                          }}
-                        >
+                        <span key={a} style={{ fontSize: "0.7rem", fontWeight: 500, color: "var(--text-secondary)", border: "1px solid var(--card-border)", borderRadius: "999px", padding: "0.1rem 0.5rem", background: "var(--surface)" }}>
                           {AVAILABILITY_LABEL[a as AvailabilityKind]}
                         </span>
                       ))}
