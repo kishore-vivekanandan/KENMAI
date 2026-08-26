@@ -69,7 +69,7 @@ export default async function AccountDeletionPendingPage() {
 
         <p style={{ fontSize: "0.75rem", color: "var(--text-muted)", margin: 0 }}>
           If you didn&rsquo;t request this, please contact{" "}
-          <a href="mailto:privacy@kaenmai.com" style={{ color: "var(--teal)" }}>privacy@kaenmai.com</a>
+          <a href="mailto:kaenmai.admin@gmail.com" style={{ color: "var(--teal)" }}>kaenmai.admin@gmail.com</a>
         </p>
       </div>
     </div>
