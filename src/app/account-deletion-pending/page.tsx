@@ -1,7 +1,6 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { createClient } from "@/lib/supabase/server";
-import { cancelAccountDeletion } from "@/features/privacy/account-actions";
 
 export default async function AccountDeletionPendingPage() {
   const session = await auth();
@@ -47,7 +46,18 @@ export default async function AccountDeletionPendingPage() {
           Changed your mind? You can cancel the deletion and restore your account immediately.
         </p>
 
-        <form action={async () => { await cancelAccountDeletion(); }} style={{ width: "100%", display: "flex", flexDirection: "column", gap: "0.65rem" }}>
+        <form action={async () => {
+          "use server";
+          const session = await auth();
+          if (!session?.user) redirect("/login");
+          const supabase = createClient();
+          await supabase.from("profiles").update({
+            account_status: "active",
+            deletion_requested_at: null,
+            scheduled_deletion_at: null,
+          }).eq("id", session.user.id);
+          redirect("/feed");
+        }} style={{ width: "100%", display: "flex", flexDirection: "column", gap: "0.65rem" }}>
           <button
             type="submit"
             className="k-btn-primary"
