@@ -138,11 +138,10 @@ export default function TermsPage() {
         service, is zero).
       </p>
 
-      <h2>10. Governing law</h2>
+      <h2>10. Applicable law</h2>
       <p>
-        These Terms are governed by the laws of Germany. Any disputes shall be subject
-        to the exclusive jurisdiction of the courts of Germany, without prejudice to
-        your rights as a consumer under the law of your country of residence.
+        These Terms are subject to applicable law. Nothing in these Terms affects
+        your statutory rights as a consumer under the law of your country of residence.
       </p>
 
       <h2>11. Contact</h2>
