@@ -11,6 +11,7 @@ import { getUserVattams } from "@/features/vattam/queries";
 import { ProfileForm } from "@/features/profiles/profile-form";
 import { SkillsForm } from "@/features/profiles/skills-form";
 import { AffiliationsSection } from "@/features/affiliations/affiliations-section";
+import { ProfileVisibilityToggle } from "@/features/profiles/profile-visibility-toggle";
 import { DataExportButton } from "@/features/privacy/data-export-button";
 import { DeleteAccountButton } from "@/features/privacy/delete-account-button";
 import { AvatarUpload } from "@/features/profiles/avatar-upload";
@@ -34,7 +35,7 @@ export default async function ProfilePage() {
   const supabase = createClient();
   const [{ data: profile }, affiliations, { data: profileSkills }, myVattams, myBlocks] =
     await Promise.all([
-      supabase.from("profiles").select("display_name, avatar_url, headline, location, bio").eq("id", userId).single(),
+      supabase.from("profiles").select("display_name, avatar_url, headline, location, bio, profile_visibility").eq("id", userId).single(),
       getMyAffiliations(userId),
       supabase.from("profile_skills").select("skills, interests").eq("profile_id", userId).maybeSingle(),
       getUserVattams(userId),
@@ -171,6 +172,12 @@ export default async function ProfilePage() {
             Under GDPR Article 20 you have the right to receive a copy of all personal data
             you have provided to Kaenmai in a portable, machine-readable format.
           </p>
+
+          <p style={{ fontSize: "0.85rem", fontWeight: 600, color: "var(--text-primary)", margin: "0 0 0.5rem" }}>Profile visibility</p>
+          <ProfileVisibilityToggle
+            initialVisibility={(profile?.profile_visibility ?? "public") as "public" | "connections_only"}
+          />
+          <hr style={{ border: "none", borderTop: "1px solid var(--card-border)", margin: "1.25rem 0" }} />
           <DataExportButton />
           <p style={{ fontSize: "0.75rem", color: "var(--text-muted)", margin: "0.6rem 0 0", lineHeight: 1.5 }}>
             The export includes your profile, affiliations, posts, comments, reactions, connections,

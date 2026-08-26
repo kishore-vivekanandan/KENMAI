@@ -57,6 +57,13 @@ export default async function PersonPage({
   const atConnectionLimit = counts.connectionCount >= CONNECTION_LIMIT;
   const atFollowingLimit = counts.followingCount >= FOLLOWING_LIMIT;
 
+  const isConnected = relationship.connection?.status === "accepted";
+  // Connections-only: hide bio/skills/Vattams from non-connections (affiliations always visible)
+  const isRestrictedView = !isAnyBlock
+    && id !== userId
+    && profile.profile_visibility === "connections_only"
+    && !isConnected;
+
   return (
     <>
       <Navbar />
@@ -80,7 +87,12 @@ export default async function PersonPage({
               {profile.location && <p style={{ fontSize: "0.82rem", color: "var(--text-muted)", margin: "0.15rem 0 0" }}>📍 {profile.location}</p>}
             </div>
           </div>
-          {profile.bio && <p style={{ fontSize: "0.9rem", color: "var(--text-secondary)", lineHeight: 1.65, paddingTop: "0.75rem", borderTop: "1px solid var(--card-border)" }}>{profile.bio}</p>}
+          {profile.bio && !isRestrictedView && <p style={{ fontSize: "0.9rem", color: "var(--text-secondary)", lineHeight: 1.65, paddingTop: "0.75rem", borderTop: "1px solid var(--card-border)" }}>{profile.bio}</p>}
+          {isRestrictedView && (
+            <p style={{ fontSize: "0.82rem", color: "var(--text-muted)", paddingTop: "0.75rem", borderTop: "1px solid var(--card-border)", margin: 0, lineHeight: 1.55 }}>
+              Connect with {name} to see their full profile.
+            </p>
+          )}
         </div>
 
         {id !== userId && (
@@ -165,7 +177,7 @@ export default async function PersonPage({
           </section>
         )}
 
-        {!isAnyBlock && theirVattams.length > 0 && (
+        {!isAnyBlock && !isRestrictedView && theirVattams.length > 0 && (
           <section className="k-card" style={{ marginTop: "1.25rem" }}>
             <h2 className="k-section-title" style={{ marginBottom: "0.85rem" }}>Vattams</h2>
             <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
@@ -199,7 +211,7 @@ export default async function PersonPage({
           </section>
         )}
 
-        {!isAnyBlock && (theirSkills?.skills.length || theirSkills?.interests.length) ? (
+        {!isAnyBlock && !isRestrictedView && (theirSkills?.skills.length || theirSkills?.interests.length) ? (
           <section className="k-card" style={{ marginTop: "1.25rem" }}>
             <h2 className="k-section-title" style={{ marginBottom: "0.85rem" }}>Interests & Skills</h2>
             {theirSkills.skills.length > 0 && (
