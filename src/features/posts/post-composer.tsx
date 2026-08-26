@@ -95,12 +95,15 @@ export function PostComposer({
         )}
       </div>
 
+      <p style={{ fontSize: "0.78rem", margin: 0, color: hasVattam ? "var(--teal)" : "var(--text-muted)" }}>
+        {hasVattam
+          ? `✓ Tagged: ${vattamIds.map(id => vattams.find(v => v.id === id)?.name ?? id).join(", ")}`
+          : "Type # to tag a Vattam — required before posting"}
+      </p>
+
       <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: "0.75rem" }}>
         {state?.error && (
           <span role="alert" style={{ fontSize: "0.82rem", color: "#dc2626" }}>{state.error}</span>
-        )}
-        {textLength > 0 && !hasVattam && (
-          <span style={{ fontSize: "0.82rem", color: "var(--text-muted)" }}>Tag a Vattam with #</span>
         )}
         <button
           type="submit"
