@@ -80,20 +80,20 @@ export default function PrivacyPage() {
 
       <h2>3. Where your data is stored</h2>
       <p>
-        Your data is stored in a PostgreSQL database hosted by Supabase in the{" "}
-        <strong>European Union (Frankfurt, Germany)</strong>. The application is served
-        via Vercel (global CDN). Profile photos are stored in Supabase Storage (EU region).
-        Authentication sessions are managed via Auth.js with session data stored in the same
-        EU database.
+        Your data is stored on servers located in the{" "}
+        <strong>European Union (Frankfurt, Germany)</strong>. The application is
+        served via a global content delivery network. All data transmission is
+        encrypted in transit (HTTPS).
       </p>
       <p>
-        We use the following third-party sub-processors:
+        We use the following third-party sub-processors, each bound by appropriate
+        data processing agreements:
       </p>
       <ul className="ml-5 list-disc [&>li]:mt-1">
-        <li><strong>Supabase</strong> — database and file storage (EU region)</li>
-        <li><strong>Vercel</strong> — application hosting and serving</li>
-        <li><strong>Google</strong> — OAuth sign-in and email delivery (Gmail SMTP)</li>
-        <li><strong>LinkedIn</strong> — OAuth sign-in</li>
+        <li><strong>Supabase Inc.</strong> — database and file storage (EU region)</li>
+        <li><strong>Vercel Inc.</strong> — application hosting and content delivery</li>
+        <li><strong>Google LLC</strong> — sign-in (OAuth) and transactional email delivery</li>
+        <li><strong>LinkedIn Ireland Unlimited Company</strong> — sign-in (OAuth)</li>
       </ul>
 
       <h2>4. How long we keep your data</h2>
