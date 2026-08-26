@@ -1237,6 +1237,9 @@ body {
   text-decoration: none;
 }
 .k-vattam-tag-link:hover { text-decoration: underline; }
+
+/* Mention links in rendered posts/comments */
+.k-mention-link {
   color: var(--teal);
   font-weight: 600;
   text-decoration: none;
