@@ -167,23 +167,31 @@ export default async function ProfilePage() {
         )}
 
         <section className="k-card" style={{ marginTop: "1.25rem" }}>
-          <h2 className="k-section-title" style={{ marginBottom: "0.5rem" }}>Privacy &amp; data</h2>
-          <p style={{ fontSize: "0.85rem", color: "var(--text-secondary)", margin: "0 0 1rem", lineHeight: 1.6 }}>
-            Under GDPR Article 20 you have the right to receive a copy of all personal data
-            you have provided to Kaenmai in a portable, machine-readable format.
-          </p>
+          <h2 className="k-section-title" style={{ marginBottom: "1.25rem" }}>Privacy &amp; data</h2>
 
+          {/* 1. Profile visibility */}
           <p style={{ fontSize: "0.85rem", fontWeight: 600, color: "var(--text-primary)", margin: "0 0 0.5rem" }}>Profile visibility</p>
           <ProfileVisibilityToggle
             initialVisibility={(profile?.profile_visibility ?? "public") as "public" | "connections_only"}
           />
+
           <hr style={{ border: "none", borderTop: "1px solid var(--card-border)", margin: "1.25rem 0" }} />
+
+          {/* 2. Data export */}
+          <p style={{ fontSize: "0.85rem", fontWeight: 600, color: "var(--text-primary)", margin: "0 0 0.35rem" }}>Download your data</p>
+          <p style={{ fontSize: "0.82rem", color: "var(--text-secondary)", margin: "0 0 0.85rem", lineHeight: 1.6 }}>
+            Under GDPR Article 20 you have the right to a portable copy of all personal data
+            you have provided to Kaenmai.
+          </p>
           <DataExportButton />
           <p style={{ fontSize: "0.75rem", color: "var(--text-muted)", margin: "0.6rem 0 0", lineHeight: 1.5 }}>
-            The export includes your profile, affiliations, posts, comments, reactions, connections,
-            messages sent, and Vattam memberships. It does not include messages sent to you by others.
+            Includes profile, affiliations, posts, comments, reactions, connections,
+            messages sent, and Vattam memberships. Does not include messages sent to you by others.
           </p>
+
           <hr style={{ border: "none", borderTop: "1px solid var(--card-border)", margin: "1.25rem 0" }} />
+
+          {/* 3. Delete account */}
           <p style={{ fontSize: "0.85rem", fontWeight: 600, color: "var(--text-primary)", margin: "0 0 0.35rem" }}>Delete account</p>
           <p style={{ fontSize: "0.82rem", color: "var(--text-secondary)", margin: "0 0 0.85rem", lineHeight: 1.6 }}>
             Permanently delete your Kaenmai account and all associated data.
