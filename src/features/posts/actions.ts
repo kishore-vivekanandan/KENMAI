@@ -59,6 +59,7 @@ export async function createPost(
 
   const rawVattamIds = String(formData.get("vattam_ids") ?? "").trim();
   const vattamIds = rawVattamIds ? rawVattamIds.split(",").map((s) => s.trim()).filter(Boolean) : [];
+  if (vattamIds.length === 0) return { error: "Tag at least one Vattam with #." };
 
   const supabase = createClient();
   const { data: post, error } = await supabase

@@ -1220,8 +1220,23 @@ body {
   cursor: default;
 }
 
-/* Mention links in rendered posts/comments */
-.k-mention-link {
+/* Vattam tag nodes in the editor */
+.k-rte-wrap .ProseMirror .k-vattam-tag {
+  color: #7c3aed;
+  font-weight: 600;
+  background: rgba(124,58,237,0.08);
+  border-radius: 4px;
+  padding: 0.05em 0.25em;
+  cursor: default;
+}
+
+/* Vattam tag links in rendered posts */
+.k-vattam-tag-link {
+  color: #7c3aed;
+  font-weight: 600;
+  text-decoration: none;
+}
+.k-vattam-tag-link:hover { text-decoration: underline; }
   color: var(--teal);
   font-weight: 600;
   text-decoration: none;

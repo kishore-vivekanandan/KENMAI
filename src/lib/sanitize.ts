@@ -8,7 +8,8 @@ const ALLOWED_TAGS = new Set(["p", "strong", "em", "u", "a", "br", "span"]);
 const ALLOWED_ATTR: Record<string, Set<string>> = {
   a: new Set(["href", "target", "rel"]),
   // mention nodes serialise as <span data-mention data-id="..." data-label="...">
-  span: new Set(["data-mention", "data-id", "data-label"]),
+  // vattam-tag nodes serialise as <span data-type="vattam-tag" data-id="..." data-label="...">
+  span: new Set(["data-mention", "data-id", "data-label", "data-type"]),
 };
 
 export function sanitizePostHtml(html: string): string {

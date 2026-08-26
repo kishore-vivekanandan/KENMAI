@@ -105,21 +105,27 @@ describe("createPost", () => {
     });
   });
 
+  it("returns error when no vattam tagged", async () => {
+    expect(await createPost(undefined, makeFormData({ body: "hello", vattam_ids: "" }))).toEqual({
+      error: "Tag at least one Vattam with #.",
+    });
+  });
+
   it("surfaces DB error from insert→single", async () => {
     mockSingle.mockResolvedValueOnce({ data: null, error: { message: "DB exploded" } });
-    expect(await createPost(undefined, makeFormData({ body: "hello" }))).toEqual({
+    expect(await createPost(undefined, makeFormData({ body: "hello", vattam_ids: "v1" }))).toEqual({
       error: "DB exploded",
     });
   });
 
   it("returns { error: null } on success", async () => {
-    expect(await createPost(undefined, makeFormData({ body: "hello world" }))).toEqual({
+    expect(await createPost(undefined, makeFormData({ body: "hello world", vattam_ids: "v1" }))).toEqual({
       error: null,
     });
   });
 
   it("revalidates /feed on success", async () => {
-    await createPost(undefined, makeFormData({ body: "hello world" }));
+    await createPost(undefined, makeFormData({ body: "hello world", vattam_ids: "v1" }));
     expect(revalidatePath).toHaveBeenCalledWith("/feed");
   });
 
@@ -129,10 +135,10 @@ describe("createPost", () => {
     ).toEqual({ error: null });
   });
 
-  it("succeeds without vattam_ids", async () => {
+  it("returns error without vattam_ids", async () => {
     expect(
       await createPost(undefined, makeFormData({ body: "hello", vattam_ids: "" }))
-    ).toEqual({ error: null });
+    ).toEqual({ error: "Tag at least one Vattam with #." });
   });
 });
 
