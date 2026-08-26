@@ -779,7 +779,7 @@ law (GDPR, UK GDPR, CCPA, etc.). This checklist must be completed before any pub
 | ✅ | **30-day soft deletion / recovery window** | `account_status = 'deletion_pending'`, `scheduled_deletion_at = now+30d`. User blocked from app but can cancel. `/account-deletion-pending` page. |
 | ✅ | **Permanent deletion job** | pg_cron runs daily at 03:00 UTC (`process_scheduled_deletions()`). Vercel cron at 04:00 UTC deletes from `auth.users`. |
 | ✅ | **Data export** | GDPR Art. 20 — JSON export at Profile → Privacy & data → Download my data. Covers profile, affiliations, posts, comments, reactions, connections, messages sent, Vattam memberships. |
-| ⚠️ | **Profile privacy controls** | Block user implemented (removes from discovery, hides content, prevents messaging). Full "connections only" profile visibility toggle not yet implemented. |
+| ✅ | **Profile privacy controls** | Profile visibility toggle in Profile → Privacy & data. "Connections only" hides bio, skills, and Vattams from non-connections; affiliations always visible to preserve discovery. |
 | ✅ | **Block user** | Bidirectional block. Hides content in feed, Vattam lists, discovery. Prevents messaging. Blocked list + unblock in profile Privacy & data section. |
 | ✅ | **Report content / user** | In-app reporting on posts (non-authors), comments (non-authors), and user profiles. 5 reason options + free text. Admin dashboard at `/admin` (admin-only, 404 for others). |
 | ✅ | **Contact / privacy email** | `kaenmai.admin@gmail.com` published in Privacy Policy and Terms. |
