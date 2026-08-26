@@ -26,13 +26,19 @@ vi.mock("@/features/posts/actions", () => ({
   deleteComment: vi.fn(),
 }));
 
-// PostMenu owns Edit, Delete, Share — stub it so TipTap doesn't load in tests
+// PostMenu shows different items for authors vs non-authors
 vi.mock("@/features/posts/post-menu", () => ({
-  PostMenu: () => (
+  PostMenu: ({ isMine }: { isMine?: boolean }) => (
     <div>
-      <button type="button">Edit</button>
-      <button type="button">Delete</button>
-      <button type="button" data-testid="share-btn">Share</button>
+      {isMine ? (
+        <>
+          <button type="button">Edit</button>
+          <button type="button">Delete</button>
+          <button type="button" data-testid="share-btn">Share</button>
+        </>
+      ) : (
+        <button type="button">Report post</button>
+      )}
     </div>
   ),
 }));
@@ -84,6 +90,7 @@ describe("PostCard", () => {
     render(<PostCard post={makePost({ author_id: "author-1" })} currentUserId="viewer-99" />);
     expect(screen.queryByRole("button", { name: /edit/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /delete/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /report post/i })).toBeInTheDocument();
   });
 
   it("renders vattam tags as links", () => {

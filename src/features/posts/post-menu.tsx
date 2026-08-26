@@ -10,6 +10,7 @@ import { deletePost, updatePost } from "./actions";
 import { RichTextToolbar } from "./rich-text-toolbar";
 import { buildMentionSuggestion } from "./mention-suggestion";
 import { buildVattamSuggestion } from "./vattam-tag-suggestion";
+import { ReportModal } from "@/features/reports/report-modal";
 import type { VattamTag } from "@/lib/types/posts";
 import type { Vattam } from "@/lib/types/vattam";
 
@@ -34,14 +35,17 @@ export function PostMenu({
   currentVattamTags = [],
   allVattams = [],
   myVattamIds = [],
+  isMine = true,
 }: {
   postId: string;
   currentBody: string;
   currentVattamTags?: VattamTag[];
   allVattams?: Vattam[];
   myVattamIds?: string[];
+  isMine?: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  const [reporting, setReporting] = useState(false);
   const [mode, setMode] = useState<"menu" | "edit">("menu");
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -160,24 +164,37 @@ export function PostMenu({
       </button>
       {open && (
         <div style={{ position: "absolute", top: "calc(100% + 4px)", right: 0, zIndex: 50, background: "#fff", border: "1.5px solid var(--card-border)", borderRadius: "10px", boxShadow: "0 8px 24px rgba(0,0,0,0.10)", minWidth: 140, overflow: "hidden" }}>
-          <button type="button" onClick={() => { setOpen(false); setMode("edit"); }}
-            style={{ display: "flex", alignItems: "center", gap: "0.5rem", width: "100%", padding: "0.6rem 0.85rem", background: "none", border: "none", cursor: "pointer", fontSize: "0.85rem", color: "var(--text-primary)", fontFamily: "inherit", textAlign: "left" }}>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-            Edit
-          </button>
-          <button type="button" onClick={handleShare}
-            style={{ display: "flex", alignItems: "center", gap: "0.5rem", width: "100%", padding: "0.6rem 0.85rem", background: "none", border: "none", cursor: "pointer", fontSize: "0.85rem", color: "var(--text-primary)", fontFamily: "inherit", textAlign: "left" }}>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
-            Copy link
-          </button>
-          <div style={{ height: "1px", background: "var(--card-border)", margin: "0.1rem 0" }} />
-          <button type="button" onClick={handleDelete} disabled={isPending}
-            style={{ display: "flex", alignItems: "center", gap: "0.5rem", width: "100%", padding: "0.6rem 0.85rem", background: "none", border: "none", cursor: "pointer", fontSize: "0.85rem", color: "#dc2626", fontFamily: "inherit", textAlign: "left" }}>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
-            {isPending ? "Deleting…" : "Delete"}
-          </button>
+          {isMine ? (
+            <>
+              <button type="button" onClick={() => { setOpen(false); setMode("edit"); }}
+                style={{ display: "flex", alignItems: "center", gap: "0.5rem", width: "100%", padding: "0.6rem 0.85rem", background: "none", border: "none", cursor: "pointer", fontSize: "0.85rem", color: "var(--text-primary)", fontFamily: "inherit", textAlign: "left" }}>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                Edit
+              </button>
+              <button type="button" onClick={handleShare}
+                style={{ display: "flex", alignItems: "center", gap: "0.5rem", width: "100%", padding: "0.6rem 0.85rem", background: "none", border: "none", cursor: "pointer", fontSize: "0.85rem", color: "var(--text-primary)", fontFamily: "inherit", textAlign: "left" }}>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+                Copy link
+              </button>
+              <div style={{ height: "1px", background: "var(--card-border)", margin: "0.1rem 0" }} />
+              <button type="button" onClick={handleDelete} disabled={isPending}
+                style={{ display: "flex", alignItems: "center", gap: "0.5rem", width: "100%", padding: "0.6rem 0.85rem", background: "none", border: "none", cursor: "pointer", fontSize: "0.85rem", color: "#dc2626", fontFamily: "inherit", textAlign: "left" }}>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                {isPending ? "Deleting…" : "Delete"}
+              </button>
+            </>
+          ) : (
+            <button type="button" onClick={() => { setOpen(false); setReporting(true); }}
+              style={{ display: "flex", alignItems: "center", gap: "0.5rem", width: "100%", padding: "0.6rem 0.85rem", background: "none", border: "none", cursor: "pointer", fontSize: "0.85rem", color: "var(--text-primary)", fontFamily: "inherit", textAlign: "left" }}>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+              Report post
+            </button>
+          )}
           {error && <p role="alert" style={{ fontSize: "0.75rem", color: "#dc2626", margin: "0 0.85rem 0.6rem" }}>{error}</p>}
         </div>
+      )}
+      {reporting && (
+        <ReportModal target={{ type: "post", id: postId }} onClose={() => setReporting(false)} />
       )}
     </div>
   );

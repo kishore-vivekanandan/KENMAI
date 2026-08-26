@@ -12,6 +12,7 @@ import { getAllVattams } from "@/features/vattam/queries";
 import { ShareButton } from "@/features/posts/share-button";
 import { CommentComposer } from "@/features/posts/comment-composer";
 import { DeleteCommentButton } from "@/features/posts/delete-comment-button";
+import { ReportButton } from "@/features/reports/report-button";
 import { timeAgo } from "@/lib/time";
 import { REACTION_KINDS } from "@/lib/types/posts";
 import { Navbar } from "@/components/navbar";
@@ -130,6 +131,7 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
                       <Link href={`/people/${c.author_id}`} style={{ fontSize: "0.85rem", fontWeight: 600, color: "var(--text-primary)", textDecoration: "none" }}>{cName}</Link>
                       <span style={{ fontSize: "0.72rem", color: "var(--text-muted)" }}>{timeAgo(c.created_at)}</span>
                       {mine && <DeleteCommentButton commentId={c.id} postId={post.id} />}
+                      {!mine && <ReportButton targetType="comment" targetId={c.id} label="" />}
                     </div>
                     {HTML_RE.test(c.body) ? (
                       <div className="k-post-body" style={{ fontSize: "0.875rem" }} dangerouslySetInnerHTML={{ __html: renderMentions(sanitizePostHtml(c.body)) }} />

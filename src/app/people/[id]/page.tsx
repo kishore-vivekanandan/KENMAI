@@ -9,6 +9,7 @@ import { getUserVattams, getProfileSkills } from "@/features/vattam/queries";
 import { getMyAffiliations } from "@/features/affiliations/queries";
 import { RelationshipActions } from "@/features/connections/relationship-actions";
 import { OrgChip } from "@/features/discovery/org-chip";
+import { ReportButton } from "@/features/reports/report-button";
 import { CONNECTION_LIMIT, FOLLOWING_LIMIT } from "@/lib/constants";
 import { Navbar } from "@/components/navbar";
 import { BottomNav } from "@/components/bottom-nav";
@@ -81,6 +82,7 @@ export default async function PersonPage({
             {(relationship.connection?.status === "accepted" || id === process.env.KAENMAI_ADMIN_PROFILE_ID) && (
               <MessageButton otherId={id} />
             )}
+            <ReportButton targetType="user" targetId={id} label="Report user" />
           </div>
         )}
 

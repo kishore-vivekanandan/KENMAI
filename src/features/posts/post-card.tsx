@@ -65,15 +65,14 @@ export function PostCard({
             {timeAgo(post.created_at)}
           </p>
         </div>
-        {isMine && (
-          <PostMenu
-            postId={post.id}
-            currentBody={post.body}
-            currentVattamTags={post.vattam_tags ?? []}
-            allVattams={allVattams}
-            myVattamIds={myVattamIds}
-          />
-        )}
+        <PostMenu
+          postId={post.id}
+          currentBody={post.body}
+          currentVattamTags={post.vattam_tags ?? []}
+          allVattams={allVattams}
+          myVattamIds={myVattamIds}
+          isMine={isMine}
+        />
       </div>
 
       <PostBody body={post.body} />
