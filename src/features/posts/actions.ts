@@ -151,15 +151,15 @@ export async function addComment(
   if (!trimmed) return { error: "Write something first." };
 
   const supabase = createClient();
-  const { data: comment, error } = await supabase.from("comments").insert({
+  const { error } = await supabase.from("comments").insert({
     post_id: postId,
     author_id: uid,
     body: trimmed.slice(0, COMMENT_MAX),
-  }).select("id").single();
+  });
   if (error) return { error: error.message };
 
   const mentionedIds = extractMentionIds(trimmed);
-  if (mentionedIds.length > 0 && comment) await notifyMentions(supabase, uid, comment.id, mentionedIds);
+  if (mentionedIds.length > 0) await notifyMentions(supabase, uid, postId, mentionedIds);
 
   revalidatePath(`/feed/${postId}`);
   revalidatePath("/feed");

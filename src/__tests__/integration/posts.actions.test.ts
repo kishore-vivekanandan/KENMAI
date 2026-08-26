@@ -192,7 +192,7 @@ describe("addComment", () => {
   });
 
   it("surfaces DB error", async () => {
-    mockSingle.mockResolvedValueOnce({ data: null, error: { message: "insert failed" } });
+    resolveWith = { error: { message: "insert failed" } };
     expect(await addComment("post-1", "hi")).toEqual({ error: "insert failed" });
   });
 });
