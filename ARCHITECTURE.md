@@ -760,6 +760,67 @@ who people are, what they know, what they want to learn, and who they should
 meet — feeding a **matching engine** for mentors, jobs, and co-founders. This
 is where Kaenmai diverges from being "another social network."
 
+---
+
+## Pre-launch legal & compliance checklist
+
+Kaenmai processes personal data (names, email addresses, employment history, profile photos,
+messages) for users who may be in the EU, UK, and other jurisdictions with data protection
+law (GDPR, UK GDPR, CCPA, etc.). This checklist must be completed before any public launch.
+
+### 🔴 Must have — blocking for public launch
+
+| Item | Notes |
+|------|-------|
+| **Privacy Policy** | What data is collected, why, how long it's kept, who it's shared with, user rights. Must be GDPR-compliant if any EU users. |
+| **Terms of Service** | Acceptable use, content rules, liability, termination. |
+| **Impressum** | Required by German law (and several other EU countries) for any commercially operated website. Name, address, contact email of the operator. |
+| **Account deletion** | Users must be able to delete their account and all associated personal data. Must propagate to all tables (profiles, affiliations, posts, messages, notifications, etc.). |
+| **30-day soft deletion / recovery window** | Mark accounts as `pending_deletion` for 30 days before hard delete, allowing accidental deletion recovery. |
+| **Permanent deletion job** | Scheduled job (cron) that hard-deletes accounts past the recovery window and purges Supabase Storage files (avatars). |
+| **Data export** | Users must be able to download all their personal data (GDPR Article 20 — right to data portability). JSON or CSV export of profile, affiliations, posts, comments, connections. |
+| **Profile privacy controls** | At minimum: control who can see your profile (public / connections only). |
+| **Block user** | Ability to block another user — removes them from discovery, hides their content, prevents messaging. |
+| **Report content / user** | In-app reporting flow for abusive content or users. Reports must be stored and actionable. |
+| **Contact / privacy email** | A dedicated `privacy@kaenmai.com` (or equivalent) address published in the Privacy Policy for data subject requests. |
+| **Supabase RLS audit** | Full audit of all RLS policies to confirm no personal data is readable by unauthenticated users or by users who shouldn't have access. |
+| **OAuth / privacy disclosures** | Google and LinkedIn OAuth screens must accurately reflect what data is requested and why. Review OAuth consent screen content. |
+| **Third-party processor list** | Document all sub-processors: Supabase (data + storage), Vercel (hosting), Google (OAuth + SMTP), LinkedIn (OAuth). Required in Privacy Policy under GDPR. |
+| **Data retention rules** | Define and document how long each data type is kept (messages, notifications, deleted posts, etc.). Implement automatic purge where applicable. |
+| **Security / breach process** | Written incident response plan. GDPR requires breach notification to supervisory authority within 72 hours and to affected users without undue delay. |
+
+### 🟡 Strongly recommended — implement before significant user growth
+
+| Item | Notes |
+|------|-------|
+| **Cookie / consent management** | Required if any non-essential cookies or tracking (analytics, ads) are introduced. Not needed yet if the app uses only session cookies, but add a CMP (e.g. Cookiebot) before adding any analytics. |
+| **Moderation / admin dashboard** | Internal tool to act on content reports, review flagged users, and apply warnings / suspensions. |
+| **Moderation audit log** | Every moderation action (warning, suspension, content removal) logged with timestamp, moderator, reason. Required for accountability and potential DSA compliance. |
+| **Appeal mechanism** | Users whose content is removed or accounts suspended must have a way to appeal the decision. |
+| **Rate limiting / anti-spam** | API-level rate limiting on post creation, messaging, and connection requests. Prevents abuse at scale. |
+| **Account recovery process** | Documented flow for users who lose access to their OAuth provider or email. |
+| **Session management** | "Log out of all devices" / active session list so users can revoke sessions from lost/stolen devices. |
+| **18+ age policy** | Explicit age requirement in Terms of Service. Consider age gate at signup if the product could attract minors. |
+
+### 🟢 Later — when Kaenmai grows
+
+| Item | Notes |
+|------|-------|
+| Sophisticated moderation tooling | ML-assisted content moderation, hash-matching for known CSAM, etc. |
+| Automated abuse detection | Pattern detection for spam, coordinated inauthentic behaviour, credential stuffing. |
+| DSA transparency reporting | EU Digital Services Act requires large platforms (>45M EU users) to publish transparency reports. Not applicable yet but worth designing for. |
+| Formal data protection governance | Documented policies, staff training, internal DPO if legally required (GDPR Article 37). |
+| DPIAs | Data Protection Impact Assessments for higher-risk processing (e.g. if recommendation engine or AI features are introduced). |
+| Dedicated DPO | Required under GDPR if processing at scale or processing special-category data. |
+| Advanced privacy controls | Granular control over who sees each field, activity status, read receipts, etc. |
+| Regional data architecture | EU data residency (Supabase EU region), data localisation for other jurisdictions. |
+
+> **Note:** Privacy Policy and Terms of Service pages (`/privacy`, `/terms`) already exist as
+> routes in the app. The legal text needs to be written and reviewed by a lawyer before launch.
+> The Impressum can be a static page or a footer link added to `/privacy`.
+
+
+
 ### Public sharing: separate route vs ungating existing page
 **Decision:** Created `/p/[id]` as a new public route rather than making `/feed/[id]` conditionally render based on auth state.
 **Why:** Keeping the two concerns separate avoids conditional logic branching throughout the existing page (reaction bar, comment composer, delete button all depend on auth). The public page is a clean read-only view; the authenticated page retains full interactivity. No shared component needed beyond the post body renderer.
