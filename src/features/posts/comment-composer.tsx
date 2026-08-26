@@ -11,6 +11,7 @@ import { buildMentionSuggestion } from "./mention-suggestion";
 export function CommentComposer({ postId }: { postId: string }) {
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [text, setText] = useState("");
 
   const editor = useEditor({
     extensions: [
@@ -22,19 +23,20 @@ export function CommentComposer({ postId }: { postId: string }) {
         suggestion: buildMentionSuggestion(),
       }),
     ],
+    onUpdate({ editor }) {
+      setText(editor.getText().trim());
+    },
     immediatelyRender: false,
   });
 
   function submit() {
-    if (!editor) return;
+    if (!editor || !text) return;
     const html = editor.getHTML();
-    const text = editor.getText().trim();
-    if (!text) return;
     setError(null);
     startTransition(async () => {
       const result = await addComment(postId, html);
       if (result.error) setError(result.error);
-      else editor.commands.clearContent();
+      else { editor.commands.clearContent(); setText(""); }
     });
   }
 
@@ -50,7 +52,7 @@ export function CommentComposer({ postId }: { postId: string }) {
         <button
           type="button"
           onClick={submit}
-          disabled={isPending || !editor?.getText().trim()}
+          disabled={isPending || !text}
           className="k-btn-primary"
           style={{ height: "36px", fontSize: "0.82rem" }}
         >
