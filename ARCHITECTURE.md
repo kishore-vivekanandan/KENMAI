@@ -774,7 +774,7 @@ law (GDPR, UK GDPR, CCPA, etc.). This checklist must be completed before any pub
 |--------|------|-------|
 | ✅ | **Privacy Policy** | Full GDPR-compliant policy at `/privacy` — data categories, legal basis, sub-processors, retention, all 7 GDPR rights, breach notification. Updated 26 Aug 2026. |
 | ✅ | **Terms of Service** | Full ToS at `/terms` — 18+ eligibility, acceptable use, block/report tools, deletion, data portability, liability, governing law. Updated 26 Aug 2026. |
-| ❌ | **Impressum** | Required by German law for commercially operated websites. Kaenmai is non-commercial but should add one before public launch. Needs operator's full name and address. |
+| N/A | **Impressum** | Required by §5 TMG (Germany) for **commercially operated** websites. Kaenmai is currently a non-commercial, invite-only community experiment with no revenue or advertising — the obligation does not apply at this stage. Revisit if/when Kaenmai becomes commercial; use a virtual office or registered agent address, not a home address. |
 | ✅ | **Account deletion** | Implemented: Profile → Privacy & data → Delete account. Cascades to all tables via FK. |
 | ✅ | **30-day soft deletion / recovery window** | `account_status = 'deletion_pending'`, `scheduled_deletion_at = now+30d`. User blocked from app but can cancel. `/account-deletion-pending` page. |
 | ✅ | **Permanent deletion job** | pg_cron runs daily at 03:00 UTC (`process_scheduled_deletions()`). Vercel cron at 04:00 UTC deletes from `auth.users`. |
