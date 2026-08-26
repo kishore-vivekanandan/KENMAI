@@ -7,6 +7,7 @@ import { getUserVattams } from "@/features/vattam/queries";
 import { ProfileForm } from "@/features/profiles/profile-form";
 import { SkillsForm } from "@/features/profiles/skills-form";
 import { AffiliationsSection } from "@/features/affiliations/affiliations-section";
+import { DataExportButton } from "@/features/privacy/data-export-button";
 import { AvatarUpload } from "@/features/profiles/avatar-upload";
 import { Navbar } from "@/components/navbar";
 import { BottomNav } from "@/components/bottom-nav";
@@ -163,6 +164,19 @@ export default async function ProfilePage() {
             </p>
           </section>
         )}
+
+        <section className="k-card" style={{ marginTop: "1.25rem" }}>
+          <h2 className="k-section-title" style={{ marginBottom: "0.5rem" }}>Privacy &amp; data</h2>
+          <p style={{ fontSize: "0.85rem", color: "var(--text-secondary)", margin: "0 0 1rem", lineHeight: 1.6 }}>
+            Under GDPR Article 20 you have the right to receive a copy of all personal data
+            you have provided to Kaenmai in a portable, machine-readable format.
+          </p>
+          <DataExportButton />
+          <p style={{ fontSize: "0.75rem", color: "var(--text-muted)", margin: "0.85rem 0 0", lineHeight: 1.5 }}>
+            The export includes your profile, affiliations, posts, comments, reactions, connections,
+            messages sent, and Vattam memberships. It does not include messages sent to you by others.
+          </p>
+        </section>
       </div>
       <BottomNav active="profile" />
     </>
