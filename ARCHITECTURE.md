@@ -770,37 +770,37 @@ law (GDPR, UK GDPR, CCPA, etc.). This checklist must be completed before any pub
 
 ### 🔴 Must have — blocking for public launch
 
-| Item | Notes |
-|------|-------|
-| **Privacy Policy** | What data is collected, why, how long it's kept, who it's shared with, user rights. Must be GDPR-compliant if any EU users. |
-| **Terms of Service** | Acceptable use, content rules, liability, termination. |
-| **Impressum** | Required by German law (and several other EU countries) for any commercially operated website. Name, address, contact email of the operator. |
-| **Account deletion** | Users must be able to delete their account and all associated personal data. Must propagate to all tables (profiles, affiliations, posts, messages, notifications, etc.). |
-| **30-day soft deletion / recovery window** | Mark accounts as `pending_deletion` for 30 days before hard delete, allowing accidental deletion recovery. |
-| **Permanent deletion job** | Scheduled job (cron) that hard-deletes accounts past the recovery window and purges Supabase Storage files (avatars). |
-| **Data export** | Users must be able to download all their personal data (GDPR Article 20 — right to data portability). JSON or CSV export of profile, affiliations, posts, comments, connections. |
-| **Profile privacy controls** | At minimum: control who can see your profile (public / connections only). |
-| **Block user** | Ability to block another user — removes them from discovery, hides their content, prevents messaging. |
-| **Report content / user** | In-app reporting flow for abusive content or users. Reports must be stored and actionable. |
-| **Contact / privacy email** | A dedicated `privacy@kaenmai.com` (or equivalent) address published in the Privacy Policy for data subject requests. |
-| **Supabase RLS audit** | Full audit of all RLS policies to confirm no personal data is readable by unauthenticated users or by users who shouldn't have access. |
-| **OAuth / privacy disclosures** | Google and LinkedIn OAuth screens must accurately reflect what data is requested and why. Review OAuth consent screen content. |
-| **Third-party processor list** | Document all sub-processors: Supabase (data + storage), Vercel (hosting), Google (OAuth + SMTP), LinkedIn (OAuth). Required in Privacy Policy under GDPR. |
-| **Data retention rules** | Define and document how long each data type is kept (messages, notifications, deleted posts, etc.). Implement automatic purge where applicable. |
-| **Security / breach process** | Written incident response plan. GDPR requires breach notification to supervisory authority within 72 hours and to affected users without undue delay. |
+| Status | Item | Notes |
+|--------|------|-------|
+| ✅ | **Privacy Policy** | Full GDPR-compliant policy at `/privacy` — data categories, legal basis, sub-processors, retention, all 7 GDPR rights, breach notification. Updated 26 Aug 2026. |
+| ✅ | **Terms of Service** | Full ToS at `/terms` — 18+ eligibility, acceptable use, block/report tools, deletion, data portability, liability, governing law. Updated 26 Aug 2026. |
+| ❌ | **Impressum** | Required by German law for commercially operated websites. Kaenmai is non-commercial but should add one before public launch. Needs operator's full name and address. |
+| ✅ | **Account deletion** | Implemented: Profile → Privacy & data → Delete account. Cascades to all tables via FK. |
+| ✅ | **30-day soft deletion / recovery window** | `account_status = 'deletion_pending'`, `scheduled_deletion_at = now+30d`. User blocked from app but can cancel. `/account-deletion-pending` page. |
+| ✅ | **Permanent deletion job** | pg_cron runs daily at 03:00 UTC (`process_scheduled_deletions()`). Vercel cron at 04:00 UTC deletes from `auth.users`. |
+| ✅ | **Data export** | GDPR Art. 20 — JSON export at Profile → Privacy & data → Download my data. Covers profile, affiliations, posts, comments, reactions, connections, messages sent, Vattam memberships. |
+| ⚠️ | **Profile privacy controls** | Block user implemented (removes from discovery, hides content, prevents messaging). Full "connections only" profile visibility toggle not yet implemented. |
+| ✅ | **Block user** | Bidirectional block. Hides content in feed, Vattam lists, discovery. Prevents messaging. Blocked list + unblock in profile Privacy & data section. |
+| ✅ | **Report content / user** | In-app reporting on posts (non-authors), comments (non-authors), and user profiles. 5 reason options + free text. Admin dashboard at `/admin` (admin-only, 404 for others). |
+| ✅ | **Contact / privacy email** | `kaenmai.admin@gmail.com` published in Privacy Policy and Terms. |
+| ❌ | **Supabase RLS audit** | Full audit of all RLS policies not yet done. Priority before any public launch. |
+| ❌ | **OAuth / privacy disclosures** | Google and LinkedIn OAuth consent screens not yet reviewed for accuracy. |
+| ✅ | **Third-party processor list** | Sub-processors listed in Privacy Policy: Supabase Inc., Vercel Inc., Google LLC, LinkedIn Ireland. |
+| ✅ | **Data retention rules** | 30-day grace period documented. Defined in Privacy Policy section 4. |
+| ✅ | **Security / breach process** | Breach notification process (72h supervisory authority, users without undue delay) documented in Privacy Policy section 9. |
 
 ### 🟡 Strongly recommended — implement before significant user growth
 
-| Item | Notes |
-|------|-------|
-| **Cookie / consent management** | Required if any non-essential cookies or tracking (analytics, ads) are introduced. Not needed yet if the app uses only session cookies, but add a CMP (e.g. Cookiebot) before adding any analytics. |
-| **Moderation / admin dashboard** | Internal tool to act on content reports, review flagged users, and apply warnings / suspensions. |
-| **Moderation audit log** | Every moderation action (warning, suspension, content removal) logged with timestamp, moderator, reason. Required for accountability and potential DSA compliance. |
-| **Appeal mechanism** | Users whose content is removed or accounts suspended must have a way to appeal the decision. |
-| **Rate limiting / anti-spam** | API-level rate limiting on post creation, messaging, and connection requests. Prevents abuse at scale. |
-| **Account recovery process** | Documented flow for users who lose access to their OAuth provider or email. |
-| **Session management** | "Log out of all devices" / active session list so users can revoke sessions from lost/stolen devices. |
-| **18+ age policy** | Explicit age requirement in Terms of Service. Consider age gate at signup if the product could attract minors. |
+| Status | Item | Notes |
+|--------|------|-------|
+| ✅ | **Cookie / consent management** | Session-only cookies — no consent banner needed currently. Documented in Privacy Policy. Add CMP before introducing any analytics. |
+| ✅ | **Moderation / admin dashboard** | `/admin` route (404 for non-admins). Reports list with Review / Action / Dismiss status workflow. Stats strip. |
+| ❌ | **Moderation audit log** | Actions taken on reports not yet logged with timestamp + moderator. Needed for DSA compliance. |
+| ❌ | **Appeal mechanism** | No formal appeal flow for users whose content is removed or accounts suspended. |
+| ❌ | **Rate limiting / anti-spam** | No API-level rate limiting on post creation, messaging, or connection requests. |
+| ❌ | **Account recovery process** | No documented flow for users who lose access to their OAuth provider or email. |
+| ❌ | **Session management** | No "log out of all devices" or active session list. |
+| ✅ | **18+ age policy** | Age gate at `/onboarding/age` (day/month/year picker, blocks under-18). DOB + `age_verified_at` stored on profile. Documented in ToS (section 1) and Privacy Policy (section 7). |
 
 ### 🟢 Later — when Kaenmai grows
 
