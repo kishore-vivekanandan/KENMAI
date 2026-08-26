@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { auth } from "@/auth";
-import { sanitizePostHtml, HTML_RE } from "@/lib/sanitize";
+import { sanitizePostHtml, HTML_RE, renderMentions } from "@/lib/sanitize";
 import { getComments, getPost, getReactionSummary } from "@/features/posts/queries";
 import { linkify } from "@/features/posts/linkify";
 import { ReactionBar } from "@/features/posts/reaction-bar";
@@ -131,7 +131,11 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
                       <span style={{ fontSize: "0.72rem", color: "var(--text-muted)" }}>{timeAgo(c.created_at)}</span>
                       {mine && <DeleteCommentButton commentId={c.id} postId={post.id} />}
                     </div>
-                    <p style={{ whiteSpace: "pre-wrap", fontSize: "0.875rem", color: "var(--text-primary)", margin: 0 }}>{linkify(c.body)}</p>
+                    {HTML_RE.test(c.body) ? (
+                      <div className="k-post-body" style={{ fontSize: "0.875rem" }} dangerouslySetInnerHTML={{ __html: renderMentions(sanitizePostHtml(c.body)) }} />
+                    ) : (
+                      <p style={{ whiteSpace: "pre-wrap", fontSize: "0.875rem", color: "var(--text-primary)", margin: 0 }}>{linkify(c.body)}</p>
+                    )}
                   </div>
                 </li>
               );

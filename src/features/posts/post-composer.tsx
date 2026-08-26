@@ -41,8 +41,12 @@ export function PostComposer({
   const [state, formAction, isPending] = useActionState(createPost, initialState);
   const [bodyHtml, setBodyHtml] = useState("");
 
-  // Build suggestion once — vattams list won't change during a session
-  const vattamSuggestion = useMemo(() => buildVattamSuggestion(vattams), [vattams]);
+  // Only allow tagging Vattams the user has joined
+  const joinedVattams = useMemo(
+    () => vattams.filter((v) => myVattamIds.includes(v.id)).map((v) => ({ id: v.id, name: v.name, emoji: v.emoji, slug: v.slug })),
+    [vattams, myVattamIds]
+  );
+  const vattamSuggestion = useMemo(() => buildVattamSuggestion(joinedVattams), [joinedVattams]);
 
   const editor = useEditor({
     extensions: [
@@ -97,7 +101,7 @@ export function PostComposer({
 
       <p style={{ fontSize: "0.78rem", margin: 0, color: hasVattam ? "var(--teal)" : "var(--text-muted)" }}>
         {hasVattam
-          ? `✓ Tagged: ${vattamIds.map(id => vattams.find(v => v.id === id)?.name ?? id).join(", ")}`
+          ? `✓ Tagged: ${vattamIds.map(id => joinedVattams.find(v => v.id === id)?.name ?? id).join(", ")}`
           : "Type # to tag a Vattam — required before posting"}
       </p>
 

@@ -28,3 +28,15 @@ export function sanitizePostHtml(html: string): string {
 }
 
 export const HTML_RE = /<[a-z][\s\S]*>/i;
+
+export function renderMentions(html: string): string {
+  let out = html.replace(
+    /<span[^>]*data-mention[^>]*data-id="([^"]*)"[^>]*data-label="([^"]*)"[^>]*>.*?<\/span>/g,
+    (_m, id: string, label: string) => `<a href="/people/${id}" class="k-mention-link">@${label}</a>`
+  );
+  out = out.replace(
+    /<span[^>]*data-type="vattam-tag"[^>]*data-id="([^"]*)"[^>]*data-label="([^"]*)"[^>]*>.*?<\/span>/g,
+    (_m, _id: string, label: string) => `<a href="/discovery/${label.toLowerCase().replace(/\s+/g, "-")}" class="k-vattam-tag-link">#${label}</a>`
+  );
+  return out;
+}

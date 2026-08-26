@@ -3,11 +3,10 @@
 import { ReactRenderer } from "@tiptap/react";
 import type { SuggestionProps, SuggestionKeyDownProps } from "@tiptap/suggestion";
 import { VattamList, type VattamListRef } from "./vattam-list";
-import type { Vattam } from "@/lib/types/vattam";
 
 export type VattamItem = { id: string; name: string; emoji: string | null; slug: string };
 
-export function buildVattamSuggestion(vattams: Vattam[]) {
+export function buildVattamSuggestion(vattams: VattamItem[]) {
   return {
     char: "#",
     items: ({ query }: { query: string }): VattamItem[] => {

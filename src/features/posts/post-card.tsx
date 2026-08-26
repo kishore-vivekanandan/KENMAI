@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { sanitizePostHtml, HTML_RE } from "@/lib/sanitize";
+import { sanitizePostHtml, HTML_RE, renderMentions } from "@/lib/sanitize";
 import { linkify } from "./linkify";
 import { ReactionBar } from "./reaction-bar";
 import { DeletePostButton } from "./delete-post-button";
@@ -9,20 +9,6 @@ import { ShareButton } from "./share-button";
 import { timeAgo } from "@/lib/time";
 import type { FeedItem } from "@/lib/types/posts";
 import type { Vattam } from "@/lib/types/vattam";
-
-function renderMentions(html: string): string {
-  // People mentions: <span data-mention data-id="ID" data-label="NAME">
-  let out = html.replace(
-    /<span[^>]*data-mention[^>]*data-id="([^"]*)"[^>]*data-label="([^"]*)"[^>]*>.*?<\/span>/g,
-    (_m, id: string, label: string) => `<a href="/people/${id}" class="k-mention-link">@${label}</a>`
-  );
-  // Vattam tags: <span data-type="vattam-tag" data-id="ID" data-label="NAME">
-  out = out.replace(
-    /<span[^>]*data-type="vattam-tag"[^>]*data-id="([^"]*)"[^>]*data-label="([^"]*)"[^>]*>.*?<\/span>/g,
-    (_m, _id: string, label: string) => `<a href="/discovery/${label.toLowerCase().replace(/\s+/g, "-")}" class="k-vattam-tag-link">#${label}</a>`
-  );
-  return out;
-}
 
 function PostBody({ body }: { body: string }) {
   if (HTML_RE.test(body)) {
