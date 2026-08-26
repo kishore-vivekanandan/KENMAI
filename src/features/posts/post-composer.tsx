@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useMemo } from "react";
+import { useActionState, useEffect, useMemo, useState } from "react";
 import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Underline from "@tiptap/extension-underline";
@@ -17,10 +17,17 @@ const POST_MAX = 3000;
 const initialState: ActionResult | undefined = undefined;
 
 function extractVattamIds(html: string): string[] {
+  // Match spans that have data-type="vattam-tag" anywhere in their opening tag,
+  // then separately extract data-id — attribute order varies by TipTap version.
   const ids: string[] = [];
-  const re = /data-type="vattam-tag"[^>]*data-id="([^"]+)"/g;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(html)) !== null) ids.push(m[1]);
+  const spanRe = /<span([^>]*)>/g;
+  let span: RegExpExecArray | null;
+  while ((span = spanRe.exec(html)) !== null) {
+    const attrs = span[1];
+    if (!attrs.includes('data-type="vattam-tag"')) continue;
+    const idMatch = attrs.match(/data-id="([^"]+)"/);
+    if (idMatch) ids.push(idMatch[1]);
+  }
   return [...new Set(ids)];
 }
 
@@ -32,6 +39,7 @@ export function PostComposer({
   myVattamIds?: string[];
 }) {
   const [state, formAction, isPending] = useActionState(createPost, initialState);
+  const [bodyHtml, setBodyHtml] = useState("");
 
   // Build suggestion once — vattams list won't change during a session
   const vattamSuggestion = useMemo(() => buildVattamSuggestion(vattams), [vattams]);
@@ -53,25 +61,28 @@ export function PostComposer({
         suggestion: vattamSuggestion,
       }),
     ],
+    onUpdate({ editor }) {
+      setBodyHtml(editor.getHTML());
+    },
     immediatelyRender: false,
   });
 
   useEffect(() => {
     if (state?.error === null && editor) {
       editor.commands.clearContent();
+      setBodyHtml("");
     }
   }, [state, editor]);
 
-  const html = editor?.getHTML() ?? "";
   const textLength = editor?.getText().length ?? 0;
   const isOver = textLength > POST_MAX;
-  const vattamIds = extractVattamIds(html);
+  const vattamIds = extractVattamIds(bodyHtml);
   const hasVattam = vattamIds.length > 0;
   const canSubmit = !isPending && !isOver && textLength > 0 && hasVattam;
 
   return (
     <form action={formAction} className="k-card" style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
-      <input type="hidden" name="body" value={html} />
+      <input type="hidden" name="body" value={bodyHtml} />
       <input type="hidden" name="vattam_ids" value={vattamIds.join(",")} />
 
       <div className="k-rte-wrap">
