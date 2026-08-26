@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { guardDeletionPending } from "@/lib/guard-deletion";
+import { guardAgeVerification } from "@/lib/guard-age";
 import { searchAll } from "@/features/search/queries";
 import { PeopleResults } from "@/features/search/people-results";
 import { PostResults } from "@/features/search/post-results";
@@ -21,6 +22,7 @@ export default async function SearchPage({
   const session = await auth();
   if (!session?.user) redirect("/login");
   await guardDeletionPending(session.user.id);
+  await guardAgeVerification(session.user.id);
 
   const sp = await searchParams;
   const q = sp.q?.trim() ?? "";

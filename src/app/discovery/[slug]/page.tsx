@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { guardDeletionPending } from "@/lib/guard-deletion";
+import { guardAgeVerification } from "@/lib/guard-age";
 import {
   getVattamBySlug,
   getVattamPeople,
@@ -24,6 +25,7 @@ export default async function VattamPage({
   const session = await auth();
   if (!session?.user) redirect("/login");
   await guardDeletionPending(session.user.id);
+  await guardAgeVerification(session.user.id);
   const userId = session.user.id;
 
   const vattam = await getVattamBySlug(slug);

@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { auth } from "@/auth";
 import { guardDeletionPending } from "@/lib/guard-deletion";
+import { guardAgeVerification } from "@/lib/guard-age";
 import { getConversations } from "@/features/messaging/queries";
 import { ConversationList } from "@/features/messaging/conversation-list";
 import { Navbar } from "@/components/navbar";
@@ -10,6 +11,7 @@ export default async function MessagesPage() {
   const session = await auth();
   if (!session?.user) redirect("/login");
   await guardDeletionPending(session.user.id);
+  await guardAgeVerification(session.user.id);
 
   const conversations = await getConversations(session.user.id);
 

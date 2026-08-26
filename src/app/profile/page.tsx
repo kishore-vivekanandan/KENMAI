@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth, signOut } from "@/auth";
 import { guardDeletionPending } from "@/lib/guard-deletion";
+import { guardAgeVerification } from "@/lib/guard-age";
 import { getMyBlocks } from "@/features/blocks/actions";
 import { BlockButton } from "@/features/blocks/block-button";
 import { createClient } from "@/lib/supabase/server";
@@ -27,6 +28,7 @@ export default async function ProfilePage() {
   const session = await auth();
   if (!session?.user) redirect("/login");
   await guardDeletionPending(session.user.id);
+  await guardAgeVerification(session.user.id);
   const userId = session.user.id;
 
   const supabase = createClient();

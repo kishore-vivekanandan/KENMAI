@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { guardDeletionPending } from "@/lib/guard-deletion";
+import { guardAgeVerification } from "@/lib/guard-age";
 import { getAllVattams, getUserVattams } from "@/features/vattam/queries";
 import { VattamCard } from "@/features/vattam/vattam-card";
 import { Navbar } from "@/components/navbar";
@@ -10,6 +11,7 @@ export default async function DiscoveryPage() {
   const session = await auth();
   if (!session?.user) redirect("/login");
   await guardDeletionPending(session.user.id);
+  await guardAgeVerification(session.user.id);
   const userId = session.user.id;
 
   const [vattams, myMemberships] = await Promise.all([
