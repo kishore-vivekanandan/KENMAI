@@ -54,12 +54,17 @@ export async function getMyBlocks(userId: string) {
   }[];
 }
 
-export async function isBlocked(userId: string, targetId: string): Promise<boolean> {
+export async function getBlockState(userId: string, targetId: string): Promise<"none" | "i_blocked" | "they_blocked"> {
   const supabase = createClient();
   const { data } = await supabase
     .from("blocks")
-    .select("id")
+    .select("blocker_id")
     .or(`and(blocker_id.eq.${userId},blocked_id.eq.${targetId}),and(blocker_id.eq.${targetId},blocked_id.eq.${userId})`)
     .maybeSingle();
-  return !!data;
+  if (!data) return "none";
+  return data.blocker_id === userId ? "i_blocked" : "they_blocked";
+}
+
+export async function isBlocked(userId: string, targetId: string): Promise<boolean> {
+  return (await getBlockState(userId, targetId)) !== "none";
 }

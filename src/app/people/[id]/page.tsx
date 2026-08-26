@@ -7,7 +7,7 @@ import { getProfile, getSharedOrganizations } from "@/features/discovery/queries
 import { getNetworkCounts, getRelationship } from "@/features/connections/queries";
 import { getUserVattams, getProfileSkills } from "@/features/vattam/queries";
 import { getMyAffiliations } from "@/features/affiliations/queries";
-import { isBlocked } from "@/features/blocks/actions";
+import { getBlockState } from "@/features/blocks/actions";
 import { RelationshipActions } from "@/features/connections/relationship-actions";
 import { OrgChip } from "@/features/discovery/org-chip";
 import { ReportButton } from "@/features/reports/report-button";
@@ -35,7 +35,7 @@ export default async function PersonPage({
   await guardDeletionPending(session.user.id);
   const userId = session.user.id;
 
-  const [profile, shared, relationship, counts, theirVattams, theirSkills, theirAffiliations, blocked] = await Promise.all([
+  const [profile, shared, relationship, counts, theirVattams, theirSkills, theirAffiliations, blockState] = await Promise.all([
     getProfile(id),
     getSharedOrganizations(id, userId),
     getRelationship(id, userId),
@@ -43,8 +43,10 @@ export default async function PersonPage({
     getUserVattams(id),
     getProfileSkills(id),
     getMyAffiliations(id),
-    isBlocked(userId, id),
+    getBlockState(userId, id),
   ]);
+
+  const isAnyBlock = blockState !== "none";
 
   if (!profile) notFound();
 
@@ -81,7 +83,7 @@ export default async function PersonPage({
 
         {id !== userId && (
           <div style={{ marginBottom: "1.25rem", display: "flex", flexWrap: "wrap", alignItems: "flex-start", gap: "0.75rem" }}>
-            {!blocked && (
+            {!isAnyBlock && (
               <>
                 <RelationshipActions targetId={id} targetName={name} initial={relationship} atConnectionLimit={atConnectionLimit} atFollowingLimit={atFollowingLimit} />
                 {(relationship.connection?.status === "accepted" || id === process.env.KAENMAI_ADMIN_PROFILE_ID) && (
@@ -89,20 +91,25 @@ export default async function PersonPage({
                 )}
               </>
             )}
-            <BlockButton targetId={id} initialBlocked={blocked} />
-            {!blocked && <ReportButton targetType="user" targetId={id} label="Report user" />}
+            {/* Only show Block/Unblock if I am the blocker or no block exists */}
+            {blockState !== "they_blocked" && (
+              <BlockButton targetId={id} initialBlocked={blockState === "i_blocked"} />
+            )}
+            {!isAnyBlock && <ReportButton targetType="user" targetId={id} label="Report user" />}
           </div>
         )}
 
-        {blocked && id !== userId && (
+        {isAnyBlock && id !== userId && (
           <div className="k-card" style={{ marginBottom: "1.25rem" }}>
             <p style={{ fontSize: "0.875rem", color: "var(--text-muted)", margin: 0 }}>
-              You have blocked this user. Their profile is hidden.
+              {blockState === "i_blocked"
+                ? "You have blocked this user. Their profile is hidden."
+                : "This profile is not available."}
             </p>
           </div>
         )}
 
-        {!blocked && id !== userId && (
+        {!isAnyBlock && id !== userId && (
           <section className="k-card">
             <h2 className="k-section-title" style={{ marginBottom: "0.85rem" }}>What you share</h2>
             {shared.length === 0 ? (
@@ -121,7 +128,7 @@ export default async function PersonPage({
           </section>
         )}
 
-        {!blocked && theirAffiliations.length > 0 && (
+        {!isAnyBlock && theirAffiliations.length > 0 && (
           <section className="k-card" style={{ marginTop: "1.25rem" }}>
             <h2 className="k-section-title" style={{ marginBottom: "0.85rem" }}>Affiliations</h2>
             <div style={{ display: "flex", flexDirection: "column", gap: "0.65rem" }}>
@@ -156,7 +163,7 @@ export default async function PersonPage({
           </section>
         )}
 
-        {!blocked && theirVattams.length > 0 && (
+        {!isAnyBlock && theirVattams.length > 0 && (
           <section className="k-card" style={{ marginTop: "1.25rem" }}>
             <h2 className="k-section-title" style={{ marginBottom: "0.85rem" }}>Vattams</h2>
             <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
@@ -190,7 +197,7 @@ export default async function PersonPage({
           </section>
         )}
 
-        {(theirSkills?.skills.length || theirSkills?.interests.length) ? (
+        {!isAnyBlock && (theirSkills?.skills.length || theirSkills?.interests.length) ? (
           <section className="k-card" style={{ marginTop: "1.25rem" }}>
             <h2 className="k-section-title" style={{ marginBottom: "0.85rem" }}>Interests & Skills</h2>
             {theirSkills.skills.length > 0 && (
