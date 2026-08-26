@@ -39,8 +39,8 @@ V1 targets the fastest path to validation at ~€0, no credit card required.
 | Email/password   | Supabase Auth (email verification via Gmail SMTP)                   |
 | Notifications    | Polling via `/api/notifications/count` (20s interval)               |
 | Messaging        | Polling via `/api/messages` (5s interval while conversation open)   |
-| Rich text        | TipTap (headless) — Bold, Italic, Underline, Hyperlinks             |
-| HTML sanitization| Custom allowlist sanitizer (`src/lib/sanitize.ts`) — zero deps      |
+| Rich text        | TipTap (headless) — Bold, Italic, Underline, Hyperlinks, `@` mentions, `#` Vattam tags |
+| HTML sanitization| Custom allowlist sanitizer (`src/lib/sanitize.ts`) — zero deps, allows mention/vattam-tag spans |
 | Email            | Gmail SMTP via Supabase (kaenmai.admin@gmail.com)                   |
 | CDN / WAF        | Cloudflare (added in Stage 2)                                       |
 | Mobile           | React Native + Expo (later phase)                                   |
@@ -79,6 +79,24 @@ cp .env.example .env.local
 npm run dev
 ```
 
+## Testing
+
+```bash
+npm test              # run all tests once
+npm run test:watch    # watch mode during development
+npm run test:coverage # coverage report
+```
+
+The test suite has three layers — all mocked, no external services needed:
+
+| Layer | Location | What it covers |
+|-------|----------|----------------|
+| Unit | `src/__tests__/unit/` | Pure logic: HTML sanitizer, invite gate, time formatting, network limits |
+| Integration | `src/__tests__/integration/` | Server actions (posts, connections, vattam, profiles) and all API routes — Supabase mocked |
+| Component | `src/__tests__/components/` | React components via `@testing-library/react` — server actions mocked |
+
+Tests run automatically on every pull request and push to `main` via `.github/workflows/test.yml`.
+
 ## Environment variables
 
 Copy [`.env.example`](./.env.example) to `.env.local` and fill in the values. Never commit `.env.local`.
@@ -97,6 +115,7 @@ Copy [`.env.example`](./.env.example) to `.env.local` and fill in the values. Ne
 | `AUTH_LINKEDIN_SECRET` | LinkedIn App Client Secret |
 | `NEXT_PUBLIC_SITE_URL` | App base URL (e.g. `https://kaenmai.vercel.app`) |
 | `KAENMAI_INVITE_EMAILS` | Comma-separated list of invited emails for Alpha access. Leave empty to disable the gate. |
+| `KAENMAI_ADMIN_PROFILE_ID` | `authjs_users.id` of the admin account — all new users auto-follow this profile; admin can message anyone without a connection. |
 
 ---
 
@@ -108,59 +127,41 @@ Copy [`.env.example`](./.env.example) to `.env.local` and fill in the values. Ne
 - [x] Next.js 16 App Router scaffold with DM Sans / Inter fonts
 - [x] Custom `k-` CSS design system (navy/teal palette)
 - [x] Supabase schema + migrations (profiles, organizations, affiliations)
-- [x] **Auth.js (NextAuth v5)** — Google OAuth + LinkedIn OIDC via own domain (`kaenmai.vercel.app/api/auth/callback/*`)
+- [x] **Auth.js (NextAuth v5)** — Google OAuth + LinkedIn OIDC via own domain
   - Account linking: same email across Google + LinkedIn → one profile, no duplicates
   - Database sessions stored in Supabase Postgres via Prisma adapter
-  - OAuth callbacks go through `kaenmai.vercel.app` — no third-party auth domain in the browser
 - [x] Email + Password auth (signup / signin / reset) via Supabase Auth + Gmail SMTP
 - [x] Deployed to Vercel (https://kaenmai.vercel.app)
 - [x] Profiles + affiliations (edit profile, add/list/remove affiliations, org dedup)
-- [x] **Profile enrichment** — global skills/interests (comma-separated, saved to `profile_skills` table)
-  - Shown on `/profile` as editable "Interests & Skills" section
-  - Shown on `/people/[id]` as read-only chips
-- [x] **Profile picture upload** — camera overlay on avatar, uploads via `/api/profile/avatar`, stored in Supabase Storage (`avatars` bucket), no direct browser→Supabase calls
-- [x] Discovery (`/discovery`) — **Vattam browser** (interest circles) + people within each Vattam ranked by affiliation overlap
-- [x] **Vattams** — curated interest circles (Running, Painting, Public Speaking, AI, Reading, Fitness, Entrepreneurship, Leadership)
-  - Join a Vattam with optional `can_help_with` tags and availability signals (questions / mentorship / coffee chat)
-  - Vattam people list: shows shared affiliation chips + help chips + availability badges
-  - `/people/[id]` shows target's joined Vattams with their help signals
-  - Vattams appear in navbar typeahead and full `/search` results
+- [x] **Affiliations UX** — list and add form merged into single section (no split cards)
+- [x] **Profile enrichment** — global skills/interests (`profile_skills` table)
+- [x] **Profile picture upload** — camera overlay, uploads via `/api/profile/avatar`, Supabase Storage
+- [x] **User avatar on Profile nav link** — desktop navbar and mobile bottom tab bar show the user's own avatar
+- [x] Discovery (`/discovery`) — **Vattam browser** (joined Vattams sorted to top) + people within each Vattam ranked by affiliation overlap
+- [x] **Vattams** — curated interest circles (Running, Painting, Public Speaking, AI, Reading, Fitness, Entrepreneurship, Leadership, Philosophy, Finance)
+  - Join with `can_help_with` tags, availability signals (questions / mentorship / coffee chat)
+  - **"What do you want to learn?"** free-text field — sets `here_to_learn` boolean automatically; shown on person card as "Wants to learn …"
+  - Empty Vattams show "Be the first to join" instead of "0 members"
+  - **Vattam person cards** show "You both share SAP · Leadership · Running" — shared orgs + shared Vattams in one contextual line
 - [x] Social graph — follow (one-way, limit 1,000) and connect (mutual, limit 150)
-- [x] **Rich text post composer** — TipTap editor with Bold / Italic / Underline / Hyperlink toolbar
-  - HTML stored in existing `body text` column, sanitized server-side and client-side
-  - Backward-compatible: existing plain-text posts render unchanged
-  - Custom zero-dependency HTML sanitizer (`src/lib/sanitize.ts`) — no `jsdom` runtime dep
-  - **Optional Vattam tag** — pill-style selector tags a post to a Vattam; appears as a teal chip next to the author name in the feed, links to `/discovery/[slug]`
+- [x] **Rich text post composer** — TipTap editor with Bold / Italic / Underline / Hyperlink
+  - **`#` Vattam tagging** inline (mandatory) — type `#` to tag a Vattam you've joined; scoped to joined Vattams only; hint shown below composer
+  - **`@` people mentions** inline — type `@` to tag an accepted connection; fires `post_mention` notification; mention node renders as teal link
+  - Vattam tags render as purple `#Name` links in the feed
+  - Both `@` and `#` available in the edit flow (post menu → Edit)
+- [x] **Comments** — TipTap editor with `@` mention support; renders mention/vattam-tag links correctly
+- [x] **Post card `···` menu** — Edit / Copy link / Delete in a dropdown (owner only); Comment link stands alone at the bottom for all users
 - [x] Posts / comments / typed reactions (feed scoped to follows + connections)
-- [x] **Time-based greeting on feed** — "Good morning/afternoon/evening, [name]" replacing plain "Your feed" heading
-- [x] **Connections page redesigned** — sections for Your Connections (with count) and Following (with count + Unfollow)
-- [x] **Notifications** — polling-based in-app bell (every 20s via `/api/notifications/count`)
-  - Triggers: follow, connection request/accepted, post reaction, post comment
-  - Direct messages excluded from bell — shown in messages badge only
-- [x] **Direct messaging** — polling-based 1:1 between accepted connections (5s when conversation open)
-  - Side panel (navbar chat icon) + dedicated `/messages` and `/messages/[id]` pages
-- [x] **No direct browser → Supabase calls** — all client-side fetching proxied through `/api/*` routes
-- [x] **Search** — navbar typeahead + `/search` page
-  - Sectioned results: **Vattams**, People, Posts, Organizations
-  - Vattams: matched by name (ilike), links directly to `/discovery/[slug]`
-  - People: sort by most shared / recent / alphabetical; filter by org type + org name
-  - Posts: ranked by tier (own → connections/follows → affiliation peers)
-  - Organizations: inline member expansion with pagination
-- [x] **Public post sharing** — share any post via `/p/{id}` without requiring login
-  - Share button on every post card copies the direct link to clipboard
-  - Public view shows post body, author, read-only reaction counts, comment count
-  - "Join Kaenmai" banner below the post for non-member conversion
-  - Open Graph meta tags for rich link previews in Slack, WhatsApp, iMessage
-  - `/feed/[id]` remains auth-gated with full interactive features unchanged
-- [x] **Full mobile responsiveness**
-  - Bottom tab bar (Feed / Discover / Connect / Profile) on mobile — desktop keeps top navbar
-  - Instagram-style full-width search takeover on mobile
-  - Sign-out moved to Profile page header on mobile
-  - All panels, dropdowns, and inputs constrained to viewport width
-  - `100dvh` for message thread (accounts for mobile browser chrome)
-- [x] Kaenmai logo (people-as-K mark) across all pages
-- [x] Favicon set (16px, 32px, 180px Apple touch, 192/512px Android)
-- [x] Google Search Console verification + SEO metadata
+- [x] **Time-based greeting on feed**
+- [x] **Connections page** — sections for Your Connections and Following with counts
+- [x] **Notifications** — bell (all types except `direct_message`); `post_mention` type added; clicking any notification routes correctly
+- [x] **Direct messaging** — unread dot + bold name on conversation list; badge clears when conversation opened (panel or page); `markConversationRead` RPC scoped per conversation
+- [x] **No direct browser → Supabase calls** — all client-side fetching via `/api/*` routes
+- [x] **Search** — navbar typeahead + `/search` page (Vattams / People / Posts / Orgs)
+- [x] **Public post sharing** — `/p/[id]` unauthenticated view, OG tags, join banner
+- [x] **Full mobile responsiveness** — bottom tab bar with user avatar on Profile tab
+- [x] Kaenmai logo + favicons + SEO metadata
+- [x] **Test suite** — 247 tests (unit / integration / component); CI via GitHub Actions
 
 ### Planned
 

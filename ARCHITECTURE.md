@@ -43,6 +43,8 @@ project URL) to users.
 | `GET /api/notifications/count` | Unread bell + message badge counts (polled every 20s) |
 | `GET /api/notifications` | Full notification list for bell panel |
 | `GET /api/messages?conversation_id=` | Message thread polling (every 5s) + side panel load |
+| `GET /api/conversations` | Conversation list with current `has_unread` state (refreshed when badge changes) |
+| `GET /api/mentions?q=` | Mention autocomplete — returns accepted connections only |
 | `GET /api/search/typeahead?q=` | Navbar search dropdown |
 | `GET /api/search/org-members?org_id=` | Org member expansion in search results |
 | `GET /api/organizations/search?q=&kind=` | Affiliation autocomplete |
@@ -141,18 +143,22 @@ Full entity chain:
   or plain text (legacy). Sanitized on write (server action) and read (post-card).
   Optional `vattam_id` FK — tags a post to an interest circle. The `feed()` RPC LEFT JOINs
   `vattams` and returns `vattam_name`, `vattam_emoji`, `vattam_slug` for tagged posts.
-- **comments** — replies to posts (plain text).
+- **comments** — replies to posts (HTML via TipTap, supports `@` mentions). Sanitized the same way as posts.
 - **reactions** — typed reactions on posts: like / celebrate / insightful / support.
 - **conversations** — one row per accepted-connection pair (canonical order enforced by trigger).
 - **messages** — 1:1 direct messages within a conversation.
 - **notifications** — per-profile activity feed. Types: `follow`, `connection_request`,
-  `connection_accepted`, `post_reaction`, `post_comment`, `direct_message`.
+  `connection_accepted`, `post_reaction`, `post_comment`, `direct_message`, `post_mention`.
+  `direct_message` notifications store the **message id** in `entity_id` (not conversation id);
+  resolving to conversation requires a join through `messages`. `post_mention` stores the post id.
 - **vattams** — curated interest circles (app-owner seeded, not user-created). Fields: `name`,
-  `slug` (unique), `description`, `emoji`. Initial eight: Running, Painting, Public Speaking,
-  AI, Reading, Fitness, Entrepreneurship, Leadership. New circles added via SQL INSERT.
+  `slug` (unique), `description`, `emoji`. Ten circles: Running, Painting, Public Speaking,
+  AI, Reading, Fitness, Entrepreneurship, Leadership, Philosophy, Finance.
 - **vattam_members** — a user's membership in a Vattam. `can_help_with text[]` (free-form tags),
-  `availability text[]` (CHECK: subset of `{questions, mentorship, coffee_chat}`). Unique on
-  `(profile_id, vattam_id)`. Upsert pattern: joining again updates availability without duplication.
+  `availability text[]` (CHECK: subset of `{questions, mentorship, coffee_chat}`),
+  `here_to_learn boolean` (derived — set true when `want_to_learn` is non-empty),
+  `want_to_learn text` (free-form: what the member wants to learn in this Vattam).
+  Unique on `(profile_id, vattam_id)`. Upsert pattern: joining again updates availability without duplication.
 - **profile_skills** — 1:1 extension of profiles. `skills text[]` and `interests text[]`,
   both free-form comma-split on the client. Omitted if empty (no row created until first save).
 
@@ -196,13 +202,14 @@ All RPCs accept an explicit `p_user_id text` parameter — they no longer use `a
 | `network_counts` | `(p_user_id)` | Connection + following counts |
 | `respond_to_connection_request` | `(p_user_id, p_request_id, p_status)` | Atomic accept with limit enforcement |
 | `get_or_create_conversation` | `(p_user_id, p_other_id)` | Find/create DM conversation (connections only) |
-| `mark_notifications_read` | `(p_user_id)` | Batch mark all unread notifications read |
+| `mark_notifications_read` | `(p_user_id, p_exclude_type?)` | Mark unread notifications read, optionally excluding a type (bell excludes `direct_message`) |
+| `mark_conversation_read` | `(p_user_id, p_conversation_id)` | Mark all unread direct_message notifications for a specific conversation read |
 | `search_people` | `(p_user_id, query, sort, org_type, org_name)` | Affiliation-gated people search |
 | `search_posts` | `(p_user_id, query)` | Tiered post search (own → connections → peers) |
 | `search_orgs` | `(p_user_id, query)` | Org search with peer member count |
 | `search_org_members` | `(p_user_id, org_id, limit, offset)` | Paginated org member list |
-| `vattam_people` | `(p_vattam_id, p_user_id)` | Vattam members ranked by affiliation overlap with caller; LEFT JOIN so zero-overlap members appear last |
-| `vattam_member_counts` | `()` | Member count per vattam — used to annotate the Vattam browser grid |
+| `vattam_people` | `(p_vattam_id, p_user_id)` | Vattam members ranked by affiliation overlap; returns `shared_org_names`, `shared_vattam_names`, `here_to_learn`, `want_to_learn` |
+| `vattam_member_counts` | `()` | Member count per vattam |
 
 ---
 
@@ -222,6 +229,8 @@ No Tailwind utility classes in components. Key classes:
 - Notifications: `k-panel`, `k-notif-item`
 - Rich text editor: `k-rte-wrap`, `k-rte-toolbar`, `k-rte-btn`, `k-rte-divider`, `k-rte-link-row`
 - Rich text output: `k-post-body` (HTML post rendering)
+- Mention nodes: `k-mention` (teal, in editor), `k-mention-link` (teal, in rendered output)
+- Vattam tag nodes: `k-vattam-tag` (purple, in editor), `k-vattam-tag-link` (purple, in rendered output)
 - Mobile sign-out: `k-mobile-signout`, `k-mobile-signout-btn`
 
 Fonts: **DM Sans** (primary) + **Inter** (fallback), loaded via `next/font/google`.
@@ -413,7 +422,159 @@ and keeps the no-direct-Supabase-browser-calls rule intact with no new API route
 relatively static data (Vattam list rarely changes). If the list grew very large or changed
 frequently, a dedicated API route would be warranted.
 
-### Edit tool can leave duplicate content on partial `old_string` matches
+### `direct_message` notifications store message id, not conversation id
+
+**Problem:** The `notify_on_message` DB trigger inserts `entity_id = new.id` (the message id),
+not the conversation id. The unread detection query was filtering `entity_id IN (convIds)` —
+never matching because message ids ≠ conversation ids. `has_unread` was always false.
+
+**Fix:** Two-step query: fetch unread `entity_id`s from notifications, then look up their
+`conversation_id` via a second `messages` query. A `messages!inner` PostgREST embedded join
+was attempted first but silently returned no rows with the service role key — explicitly
+querying the `messages` table works reliably.
+
+**Rule:** When `entity_id` stores a foreign key to a non-conversation table, always resolve
+via an explicit query rather than assuming PostgREST embedded joins work with the service role.
+
+### Unread message badge cleared too eagerly by `markAllRead`
+
+**Problem:** `markAllRead` was called when the messages panel was opened, marking all
+notifications read including `direct_message` ones. By the time `/messages` rendered
+server-side, `has_unread` was already false everywhere.
+
+**Fix:** Split into two functions:
+- `markAllRead` now excludes `direct_message` type (bell only marks non-message notifications)
+- `markConversationRead(conversationId)` marks only that conversation's message notifications
+
+`mark_notifications_read` RPC gained an optional `p_exclude_type text` parameter.
+A new `mark_conversation_read(p_user_id, p_conversation_id)` RPC was added.
+
+**Rule:** Notification marking must be scoped to the surface that triggered it. A bell click
+should not clear message notifications; opening a conversation should.
+
+### Server actions cannot be awaited directly inside server component bodies (React error #441)
+
+**Problem:** Calling a `"use server"` action directly with `await` inside a server component
+body (e.g. inside `Promise.all`) triggers React error #441: "An async function was passed to
+a Server Component event handler." Server actions are designed to be invoked from forms or
+client components, not awaited inline in server component render logic.
+
+**Fix:** Extract the operation into a plain async query function (no `"use server"` directive)
+that calls the RPC directly using the Supabase client. Server components can await regular
+async functions freely.
+
+**Example:** `markConversationReadQuery(conversationId, userId)` in `messaging/queries.ts`
+replaces a server action call on the `/messages/[id]` page.
+
+### TipTap `onUpdate` is required for reactive state — `editor.getHTML()` at render time is stale
+
+**Problem:** In two places (PostComposer, CommentComposer), button disabled state was computed
+as `!editor?.getText().trim()` directly in JSX. This evaluates at render time; since TipTap
+mutations don't trigger React re-renders, the button stays disabled even after typing.
+
+**Fix:** Add `useState` + `onUpdate({ editor }) { setState(editor.getHTML()) }` so every
+keystroke triggers a re-render. Use the state value for disabled checks and hidden inputs,
+not the editor instance directly.
+
+**Rule:** Never read editor content directly in JSX render. Always mirror it into React state
+via `onUpdate`.
+
+### Two Mention extension instances for `@` and `#` — different `name` required
+
+**Problem:** TipTap's Mention extension can be configured with a custom `char` trigger, but
+if two instances share the same extension name (`"mention"`), they conflict and only one
+suggestion fires.
+
+**Fix:** `Mention.extend({ name: "vattam-tag" }).configure({ ... })` for the `#` trigger.
+Different `name` → different node type → separate schema node, separate serialisation,
+separate suggestion lifecycle. Both coexist cleanly.
+
+**Serialisation:** TipTap serialises mention nodes as `<span data-type="<name>" data-id="..." data-label="...">`.
+Attribute order in the rendered HTML varies — regex extraction must check for `data-type` and
+`data-id` independently, not in a fixed-order pattern.
+
+### Extracting mention/vattam-tag IDs from HTML — attribute order varies
+
+**Problem:** `data-id="..."` and `data-type="vattam-tag"` may appear in any order in the
+serialised `<span>` tag depending on TipTap version. A regex like
+`/data-type="vattam-tag"[^>]*data-id="..."/` fails when `data-id` comes first.
+
+**Fix:** Scan all `<span>` opening tags, check if the full `attrs` string contains
+`data-type="vattam-tag"`, then extract `data-id` separately with its own regex. Works
+regardless of attribute order.
+
+### `#` Vattam tagging scoped to joined Vattams only
+
+**Decision:** The `#` dropdown in the post composer and edit form only shows Vattams the
+author has joined — not all Vattams. A post tagged to a Vattam the author isn't part of
+would be confusing (appearing in a circle they don't belong to) and potentially spammy.
+
+**Implementation:** `buildVattamSuggestion` accepts a `VattamItem[]` array (not fetched —
+passed as prop from the server component that already has both full and joined Vattam lists).
+The composer filters `allVattams` to `myVattamIds` before passing to the suggestion builder.
+
+### Vattam tagging mandatory on post creation and editing
+
+**Decision:** A post without a Vattam tag has no context for discovery — it won't surface in
+any Vattam feed and gives readers no signal about relevance. Making it mandatory forces useful
+tagging and keeps the feed structured.
+
+**UX:** The submit/save button stays disabled until at least one `#Vattam` is present.
+A persistent hint below the editor reads "Type # to tag a Vattam — required before posting"
+and turns teal with the Vattam name once satisfied.
+
+### `@` mentions scoped to accepted connections only
+
+**Decision:** Mentioning someone notifies them. Allowing mentions of anyone (all affiliations,
+all Vattam members) would enable spammy unsolicited notifications from strangers.
+
+**Implementation:** `/api/mentions?q=` queries `connection_requests` where `status = 'accepted'`
+and the current user is either requester or addressee. The suggestion fires only for this
+set — typically small and personally meaningful.
+
+### Post menu consolidation: three-dot ··· replaces scattered buttons
+
+**Decision:** Edit and Delete were top-right buttons; Share was bottom-right. This fragmented
+the affordances and cluttered the card for viewers (Share was visible to everyone).
+
+**Fix:** Single `···` button (owner-only) opens a dropdown with Edit / Copy link / Delete.
+Comment link stays alone at the bottom for all users — it's the primary social action.
+
+**`PostMenu` is a single client component** that owns the dropdown state, the inline edit
+form (with TipTap + `@` + `#`), and the delete flow. `PostCard` is a server component
+with `PostMenu` as a client island.
+
+### `renderMentions` extracted to `lib/sanitize.ts`
+
+Both `post-card.tsx` and `feed/[id]/page.tsx` (for comment rendering) needed to turn
+`<span data-mention ...>` and `<span data-type="vattam-tag" ...>` nodes into clickable links.
+Extracted `renderMentions(html)` to `src/lib/sanitize.ts` — co-located with `sanitizePostHtml`
+since both operate on post HTML. Always run `renderMentions(sanitizePostHtml(body))` together.
+
+### `@testing-library/dom` dehoisted by npm — required explicit declaration
+
+**Problem:** After installing `tippy.js` via `--legacy-peer-deps`, npm rehoisted packages and
+`@testing-library/dom` (a transitive dep of `@testing-library/jest-dom`) was no longer
+available to Vitest. All 21 test files failed with "Cannot find package @testing-library/dom".
+
+**Fix:** Added `@testing-library/dom` as an explicit `devDependency`. Transitive dependencies
+must not be relied upon — declare everything you use directly.
+
+### tsconfig.json must exclude test files and vitest config for Vercel builds
+
+**Problem:** Vercel runs `npm ci` (prod deps only) then `tsc` over all files. Test files import
+`vitest` and `@testing-library/react` — devDependencies absent in the prod install — causing
+TS2307 errors that fail the build. Similarly `vitest.config.ts` imports `vitest/config` which
+is absent.
+
+**Fix:**
+- `tsconfig.json` `exclude`: added `src/__tests__` and `vitest.config.ts` and `vitest.setup.ts`
+- `tsconfig.test.json`: extends main tsconfig but re-includes `__tests__` and vitest files
+- `vitest.config.ts`: points `vite-tsconfig-paths` at `tsconfig.test.json` so path aliases
+  still resolve in tests
+
+**Rule:** The build tsconfig and the test tsconfig must be kept separate when devDependencies
+are imported in test files.
 
 **Problem:** When the `old_string` in an `Edit` tool call partially overlaps with the
 replacement content, the tool can produce files with the new content inserted AND the old
@@ -566,18 +727,19 @@ Applied to `src/app/login/page.tsx`.
 
 - **Identity:** Auth.js (NextAuth v5) — Google OAuth + LinkedIn OIDC on own domain, account linking with strict email verification
 - **Email/password:** Supabase Auth validates password; Auth.js session created manually via `src/lib/auth-session.ts`; email verification via Gmail SMTP; callback creates Auth.js session on verification
-- **Profile:** photo (uploadable), headline, location, bio, affiliations, skills/interests; "View public profile" link on profile page
-- **Discovery:** `/discovery` — Vattam browser (interest circles) → people within each Vattam ranked by affiliation overlap
-- **Vattams:** curated interest circles with join/leave/edit, can_help_with tags, availability signals
+- **Profile:** photo (uploadable), headline, location, bio, affiliations, skills/interests; "View public profile" link on profile page; user avatar shown on Profile nav link (desktop + mobile)
+- **Discovery:** `/discovery` — Vattam browser (interest circles, joined Vattams sorted to top) → people within each Vattam ranked by affiliation overlap
+- **Vattams:** curated interest circles with join/leave/edit, `can_help_with` tags, `want_to_learn` free-text (sets `here_to_learn` automatically), availability signals; empty Vattams show "Be the first to join" CTA
+- **Vattam person cards:** show "You both share SAP · Leadership · Running" — shared affiliations and shared Vattams contextualised in one line
 - **Social graph:** follow / connect with network limits (150 connections, 1,000 follows)
-- **Content:** rich text posts (TipTap) with optional Vattam tag, comments, typed reactions, feed with personalised greeting; edit and delete own posts on both feed and post detail page
-- **Notifications:** polling via `/api/notifications/count` every 20s
-- **Messaging:** polling via `/api/messages` every 5s while a conversation is open; admin always pinned in messages panel
+- **Content:** rich text posts (TipTap) with mandatory `#Vattam` inline tag and optional `@mention` (connections only), comments with `@mention` support, typed reactions, feed; post card has `···` menu (Edit / Copy link / Delete); Comment link always visible at bottom
+- **Notifications:** polling (20s); bell excludes `direct_message`; clicking `post_mention` notification goes to the post
+- **Messaging:** polling (5s when open); unread dot + bold name on conversation list; badge clears when conversation opened in panel or page; `markConversationRead` RPC scoped per conversation
 - **Search:** navbar typeahead + `/search` page with Vattams / People / Posts / Orgs sections; HTML stripped from post previews
-- **Mobile:** full responsive layout — bottom tab bar, search takeover, safe-area handling; icon sizes matched between top and bottom nav
-- **Public sharing:** `/p/[id]` unauthenticated post view with share button, OG tags, join banner
+- **Mobile:** full responsive layout — bottom tab bar with user avatar on Profile tab, search takeover, safe-area handling
+- **Public sharing:** `/p/[id]` unauthenticated post view with share link, OG tags, join banner
 - **Alpha gate:** `KAENMAI_INVITE_EMAILS` env var; all new users auto-follow admin; admin open messaging without connection
-- **Error boundary:** root `src/app/error.tsx` surfaces crashes instead of blank pages
+- **Test suite:** 247 tests across unit / integration / component layers; CI via GitHub Actions
 
 ### Later phases
 
@@ -609,7 +771,60 @@ is where Kaenmai diverges from being "another social network."
 
 ---
 
-## Deployment
+## Testing
+
+**Stack:** Vitest + `@testing-library/react` + jsdom. No real database or Supabase project needed — all external calls are mocked.
+
+```bash
+npm test              # run all tests once (used in CI)
+npm run test:watch    # watch mode during development
+npm run test:coverage # lcov + text coverage report
+```
+
+### Layout
+
+| Layer | Directory | Count | What it covers |
+|-------|-----------|-------|----------------|
+| Unit | `src/__tests__/unit/` | 63 | `sanitize.ts`, `invite.ts`, `time.ts`, `constants.ts` |
+| Integration | `src/__tests__/integration/` | 110 | All server actions + all API route handlers |
+| Component | `src/__tests__/components/` | 66 | React components via `@testing-library/react` |
+
+### Supabase mock pattern
+
+All integration tests share a "thenable-self" mock: a single object where every chainable method (`from`, `select`, `insert`, `delete`, `eq`, `or`, …) returns `self`, and `self` is thenable so `await chain.eq(...)` resolves to a controllable `resolveWith` value. Terminal calls (`single`, `maybeSingle`, `upsert`) are `vi.fn()` and can be overridden per-test.
+
+```ts
+let resolveWith: unknown = { error: null };
+const self: Record<string, unknown> = {};
+const chainFn = () => self;
+
+function wireChain() {
+  for (const m of ["from", "select", "insert", "update", "delete", "eq", "or", ...]) {
+    self[m] = chainFn;
+  }
+  self.then = (resolve, reject) => Promise.resolve(resolveWith).then(resolve, reject);
+  self.single = mockSingle;      // vi.fn() — override per test
+  self.maybeSingle = mockMaybeSingle;
+}
+
+vi.mock("@/lib/supabase/server", () => ({ createClient: () => self }));
+```
+
+To simulate a DB error in any test: `resolveWith = { error: { message: "..." } }`.  
+To simulate a specific terminal result: `mockSingle.mockResolvedValueOnce({ data: ..., error: null })`.
+
+### Adding tests for new code
+
+- **New server action** → add a file in `src/__tests__/integration/` following the thenable-self pattern above.
+- **New API route** → same directory; mock `@/auth` and `@/lib/supabase/server`.
+- **New React component** → add a file in `src/__tests__/components/`; mock server actions with `vi.mock("@/features/.../actions", () => ({ ... }))`.
+- **New pure utility** → add a file in `src/__tests__/unit/`; no mocks needed.
+
+### CI
+
+`.github/workflows/test.yml` runs `npm test` on every pull request and every push to `main`. No secrets are required — all Supabase calls are mocked offline.
+
+---
 
 - **App:** Next.js on Vercel
 - **Data / Storage:** Supabase (Postgres + Storage)
