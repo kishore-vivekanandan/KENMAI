@@ -3,9 +3,7 @@ import Link from "next/link";
 import { sanitizePostHtml, HTML_RE, renderMentions } from "@/lib/sanitize";
 import { linkify } from "./linkify";
 import { ReactionBar } from "./reaction-bar";
-import { DeletePostButton } from "./delete-post-button";
-import { EditPostButton } from "./edit-post-button";
-import { ShareButton } from "./share-button";
+import { PostMenu } from "./post-menu";
 import { timeAgo } from "@/lib/time";
 import type { FeedItem } from "@/lib/types/posts";
 import type { Vattam } from "@/lib/types/vattam";
@@ -55,12 +53,7 @@ export function PostCard({
               <Link
                 key={v.id}
                 href={`/discovery/${v.slug}`}
-                style={{
-                  fontSize: "0.72rem", fontWeight: 500, color: "var(--teal)",
-                  textDecoration: "none", border: "1px solid rgba(13,148,136,0.3)",
-                  borderRadius: "999px", padding: "0.05rem 0.45rem",
-                  background: "rgba(13,148,136,0.06)", whiteSpace: "nowrap",
-                }}
+                style={{ fontSize: "0.72rem", fontWeight: 500, color: "var(--teal)", textDecoration: "none", border: "1px solid rgba(13,148,136,0.3)", borderRadius: "999px", padding: "0.05rem 0.45rem", background: "rgba(13,148,136,0.06)", whiteSpace: "nowrap" }}
               >
                 {v.emoji} {v.name}
               </Link>
@@ -71,15 +64,12 @@ export function PostCard({
           </p>
         </div>
         {isMine && (
-          <div style={{ display: "flex", alignItems: "center", gap: "0.25rem", flexShrink: 0 }}>
-            <EditPostButton
-              postId={post.id}
-              currentBody={post.body}
-              currentVattamTags={post.vattam_tags ?? []}
-              allVattams={allVattams}
-            />
-            <DeletePostButton postId={post.id} />
-          </div>
+          <PostMenu
+            postId={post.id}
+            currentBody={post.body}
+            currentVattamTags={post.vattam_tags ?? []}
+            allVattams={allVattams}
+          />
         )}
       </div>
 
@@ -88,12 +78,9 @@ export function PostCard({
 
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "0.5rem" }}>
         <ReactionBar postId={post.id} reactionCount={post.reaction_count} myReaction={post.my_reaction} />
-        <div style={{ display: "flex", alignItems: "center", gap: "0.85rem" }}>
-          <Link href={`/feed/${post.id}`} className="k-comment-link">
-            {post.comment_count === 0 ? "Comment" : `${post.comment_count} comment${post.comment_count === 1 ? "" : "s"}`}
-          </Link>
-          <ShareButton postId={post.id} />
-        </div>
+        <Link href={`/feed/${post.id}`} className="k-comment-link">
+          {post.comment_count === 0 ? "Comment" : `${post.comment_count} comment${post.comment_count === 1 ? "" : "s"}`}
+        </Link>
       </div>
     </article>
   );
