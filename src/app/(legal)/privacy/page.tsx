@@ -8,52 +8,197 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy Policy" lastUpdated="21 August 2026">
+    <LegalPage title="Privacy Policy" lastUpdated="26 August 2026">
       <p>
-        Kaenmai (&ldquo;we&rdquo;, &ldquo;us&rdquo;) is a platform for
-        connecting with people from your affiliated organizations — companies,
-        universities, teams, and communities. This policy explains what data we
-        collect and how we use it. Kaenmai is currently an early-stage non-commercial
-        experiment under active development.
+        Kaenmai (&ldquo;we&rdquo;, &ldquo;us&rdquo;) is a platform for connecting with people
+        from your affiliated organisations — companies, universities, teams, and communities.
+        This policy explains what personal data we collect, how we use it, and your rights
+        under the General Data Protection Regulation (GDPR) and UK GDPR.
+      </p>
+      <p>
+        Kaenmai is currently an early-stage, invite-only platform. The operator is an
+        individual and can be contacted at{" "}
+        <a href="mailto:kaenmai.admin@gmail.com">kaenmai.admin@gmail.com</a>.
       </p>
 
-      <h2>Information we collect</h2>
+      <h2>1. Data we collect and why</h2>
+      <p>We collect the following categories of personal data:</p>
+      <ul className="ml-5 list-disc [&>li]:mt-1">
+        <li>
+          <strong>Account data</strong> — your name, email address, and profile photo,
+          provided either directly or via Google or LinkedIn OAuth. Used to create and
+          identify your account.
+        </li>
+        <li>
+          <strong>Profile data</strong> — your headline, location, bio, avatar, skills,
+          and interests. Used to display your profile to other members.
+        </li>
+        <li>
+          <strong>Affiliation data</strong> — the organisations you have belonged to and
+          when. This is the core primitive of Kaenmai — it powers discovery of people
+          who share your past.
+        </li>
+        <li>
+          <strong>Date of birth</strong> — collected at sign-up to verify that you are
+          18 or older, as required by our Terms of Service. Stored securely and never
+          displayed to other members.
+        </li>
+        <li>
+          <strong>Content</strong> — posts, comments, reactions, and direct messages
+          you create on the platform.
+        </li>
+        <li>
+          <strong>Connection and follow data</strong> — the people you choose to connect
+          with or follow.
+        </li>
+        <li>
+          <strong>Vattam membership data</strong> — the interest circles you join and
+          what you share about yourself within them (availability, what you can help with,
+          what you want to learn).
+        </li>
+        <li>
+          <strong>Usage data</strong> — standard server logs (IP address, browser, pages
+          visited) necessary to operate and secure the service.
+        </li>
+      </ul>
+
+      <h2>2. Legal basis for processing (GDPR)</h2>
+      <ul className="ml-5 list-disc [&>li]:mt-1">
+        <li>
+          <strong>Contract performance</strong> — processing your account, profile, and
+          content data to provide the service you signed up for (Art. 6(1)(b) GDPR).
+        </li>
+        <li>
+          <strong>Legitimate interests</strong> — operating and improving the platform,
+          detecting abuse, and keeping the service secure (Art. 6(1)(f) GDPR).
+        </li>
+        <li>
+          <strong>Legal obligation</strong> — retaining certain records where required
+          by applicable law.
+        </li>
+      </ul>
+
+      <h2>3. Where your data is stored</h2>
       <p>
-        When you sign in with Google, we receive your name, email address, and
-        profile photo from your Google account. We do not receive your Google
-        password. We also store the information you choose to add to Kaenmai:
-        your profile details (headline, location, bio) and your affiliations
-        (the organizations you have belonged to and when).
+        Your data is stored in a PostgreSQL database hosted by Supabase in the{" "}
+        <strong>European Union (Frankfurt, Germany)</strong>. The application is served
+        via Vercel (global CDN). Profile photos are stored in Supabase Storage (EU region).
+        Authentication sessions are managed via Auth.js with session data stored in the same
+        EU database.
+      </p>
+      <p>
+        We use the following third-party sub-processors:
+      </p>
+      <ul className="ml-5 list-disc [&>li]:mt-1">
+        <li><strong>Supabase</strong> — database and file storage (EU region)</li>
+        <li><strong>Vercel</strong> — application hosting and serving</li>
+        <li><strong>Google</strong> — OAuth sign-in and email delivery (Gmail SMTP)</li>
+        <li><strong>LinkedIn</strong> — OAuth sign-in</li>
+      </ul>
+
+      <h2>4. How long we keep your data</h2>
+      <ul className="ml-5 list-disc [&>li]:mt-1">
+        <li>
+          <strong>Active accounts</strong> — data is kept for as long as your account is active.
+        </li>
+        <li>
+          <strong>Deletion requests</strong> — when you request account deletion, your account
+          is marked for deletion immediately and permanently deleted after a{" "}
+          <strong>30-day grace period</strong>. During this period your profile is invisible to
+          other members and you can cancel the deletion at any time.
+        </li>
+        <li>
+          <strong>Server logs</strong> — retained for up to 90 days for security purposes.
+        </li>
+      </ul>
+
+      <h2>5. Your rights</h2>
+      <p>Under GDPR you have the right to:</p>
+      <ul className="ml-5 list-disc [&>li]:mt-1">
+        <li>
+          <strong>Access</strong> — request a copy of the personal data we hold about you.
+          You can download your data at any time from your Profile page (Privacy &amp; data →
+          Download my data).
+        </li>
+        <li>
+          <strong>Portability</strong> — receive your data in a structured, machine-readable
+          format (JSON). Available via the data export feature in your profile.
+        </li>
+        <li>
+          <strong>Rectification</strong> — correct inaccurate data via your profile settings.
+        </li>
+        <li>
+          <strong>Erasure</strong> — delete your account and all associated data via Profile →
+          Privacy &amp; data → Delete account. Permanent deletion completes after 30 days.
+        </li>
+        <li>
+          <strong>Objection</strong> — object to processing based on legitimate interests.
+          Contact us at the address below.
+        </li>
+        <li>
+          <strong>Restriction</strong> — request that we restrict processing of your data
+          in certain circumstances.
+        </li>
+        <li>
+          <strong>Lodge a complaint</strong> — you have the right to lodge a complaint with
+          your national supervisory authority (e.g. the ICO in the UK, or the relevant DPA
+          in your EU member state).
+        </li>
+      </ul>
+
+      <h2>6. Safety features</h2>
+      <p>
+        Kaenmai provides in-app tools to help you manage your experience:
+      </p>
+      <ul className="ml-5 list-disc [&>li]:mt-1">
+        <li>
+          <strong>Block</strong> — blocking a user removes them from your discovery feed,
+          hides their content, and prevents messaging in either direction.
+        </li>
+        <li>
+          <strong>Report</strong> — you can report posts, comments, and users for review.
+          Reports are reviewed by Kaenmai and appropriate action is taken where guidelines
+          are violated.
+        </li>
+      </ul>
+
+      <h2>7. Age restriction</h2>
+      <p>
+        Kaenmai is for people aged <strong>18 and over</strong>. We ask for your date of
+        birth at sign-up to verify this. We do not knowingly collect data from anyone
+        under 18. If you believe a person under 18 has registered, please contact us
+        immediately.
       </p>
 
-      <h2>How we use it</h2>
+      <h2>8. Cookies and tracking</h2>
       <p>
-        We use your data to operate the service: to create and display your
-        profile, and to identify people you share an affiliation with so we
-        can suggest reconnections. We do not sell your personal data.
+        Kaenmai uses only functional session cookies necessary to keep you signed in.
+        We do not use tracking cookies, advertising cookies, or third-party analytics
+        at this time. No consent banner is required.
       </p>
 
-      <h2>Where it is stored</h2>
+      <h2>9. Security</h2>
       <p>
-        Your data is stored using the database hosted in the European
-        Union (Frankfurt), and the application is served via Vercel. Access to
-        your data is governed by database-level security policies.
+        We take reasonable technical and organisational measures to protect your personal
+        data, including row-level database security policies, HTTPS-only transmission, and
+        server-side-only access to your data (no direct browser-to-database calls).
+        In the event of a data breach that is likely to result in risk to your rights, we
+        will notify the relevant supervisory authority within 72 hours and affected members
+        without undue delay.
       </p>
 
-      <h2>Your choices</h2>
+      <h2>10. Changes to this policy</h2>
       <p>
-        You can edit or delete your profile and affiliations at any time.
-        Deleting your account removes your profile and associated data. To
-        request deletion or ask a question, contact us at the email below.
+        We may update this policy as Kaenmai evolves. The date at the top of this page
+        reflects when it was last updated. Continued use of Kaenmai after an update
+        constitutes acceptance of the revised policy.
       </p>
 
-      <h2>Contact</h2>
+      <h2>11. Contact</h2>
       <p>
-        Questions about this policy? Email{" "}
-        <a href="mailto:kaenmai.admin@gmail.com">
-          kaenmai.admin@gmail.com
-        </a>
-        .
+        For any questions about this policy, data requests, or to exercise your rights,
+        contact us at{" "}
+        <a href="mailto:kaenmai.admin@gmail.com">kaenmai.admin@gmail.com</a>.
       </p>
     </LegalPage>
   );

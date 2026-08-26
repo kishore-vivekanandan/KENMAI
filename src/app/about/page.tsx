@@ -151,6 +151,18 @@ export default function AboutPage() {
             <strong>It should represent people who matter to your journey.</strong>
           </p>
 
+          <h2>Safety and trust</h2>
+          <p>
+            A network only works if people feel safe in it. Kaenmai provides tools
+            to protect your experience:
+          </p>
+          <ul className="ml-5 list-disc [&>li]:mt-1">
+            <li><strong>Block</strong> — remove someone from your world entirely. They disappear from your feed, Vattams, and discovery, and cannot message you.</li>
+            <li><strong>Report</strong> — flag content or a user for review. Every report is stored and acted on.</li>
+            <li><strong>18+ only</strong> — Kaenmai is for adults. We verify age at sign-up.</li>
+            <li><strong>Your data, your choice</strong> — download everything or delete your account at any time from your profile settings.</li>
+          </ul>
+
           <h2>An evolving experiment</h2>
           <p>Kaenmai is still early.</p>
           <p>
