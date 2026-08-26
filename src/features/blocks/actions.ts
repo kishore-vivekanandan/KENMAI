@@ -59,8 +59,7 @@ export async function isBlocked(userId: string, targetId: string): Promise<boole
   const { data } = await supabase
     .from("blocks")
     .select("id")
-    .eq("blocker_id", userId)
-    .eq("blocked_id", targetId)
+    .or(`and(blocker_id.eq.${userId},blocked_id.eq.${targetId}),and(blocker_id.eq.${targetId},blocked_id.eq.${userId})`)
     .maybeSingle();
   return !!data;
 }

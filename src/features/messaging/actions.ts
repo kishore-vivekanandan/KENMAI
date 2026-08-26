@@ -43,6 +43,24 @@ export async function sendMessage(
   if (!trimmed) return { error: "Message cannot be empty." };
 
   const supabase = createClient();
+
+  // Find the other participant and check for blocks
+  const { data: conv } = await supabase
+    .from("conversations")
+    .select("participant_a, participant_b")
+    .eq("id", conversationId)
+    .single();
+
+  if (conv) {
+    const otherId = conv.participant_a === uid ? conv.participant_b : conv.participant_a;
+    const { data: block } = await supabase
+      .from("blocks")
+      .select("id")
+      .or(`and(blocker_id.eq.${uid},blocked_id.eq.${otherId}),and(blocker_id.eq.${otherId},blocked_id.eq.${uid})`)
+      .maybeSingle();
+    if (block) return { error: "You cannot message this user." };
+  }
+
   const { error } = await supabase.from("messages").insert({
     conversation_id: conversationId,
     sender_id: uid,
