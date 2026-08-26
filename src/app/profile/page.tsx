@@ -170,6 +170,10 @@ export default async function ProfilePage() {
             you have provided to Kaenmai in a portable, machine-readable format.
           </p>
           <DataExportButton />
+          <p style={{ fontSize: "0.75rem", color: "var(--text-muted)", margin: "0.6rem 0 0", lineHeight: 1.5 }}>
+            The export includes your profile, affiliations, posts, comments, reactions, connections,
+            messages sent, and Vattam memberships. It does not include messages sent to you by others.
+          </p>
           <hr style={{ border: "none", borderTop: "1px solid var(--card-border)", margin: "1.25rem 0" }} />
           <p style={{ fontSize: "0.85rem", fontWeight: 600, color: "var(--text-primary)", margin: "0 0 0.35rem" }}>Delete account</p>
           <p style={{ fontSize: "0.82rem", color: "var(--text-secondary)", margin: "0 0 0.85rem", lineHeight: 1.6 }}>
@@ -201,10 +205,6 @@ export default async function ProfilePage() {
               </div>
             </>
           )}
-          <p style={{ fontSize: "0.75rem", color: "var(--text-muted)", margin: "0.85rem 0 0", lineHeight: 1.5 }}>
-            The export includes your profile, affiliations, posts, comments, reactions, connections,
-            messages sent, and Vattam memberships. It does not include messages sent to you by others.
-          </p>
         </section>
       </div>
       <BottomNav active="profile" />
