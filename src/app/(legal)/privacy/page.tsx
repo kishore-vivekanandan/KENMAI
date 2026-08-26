@@ -10,13 +10,13 @@ export default function PrivacyPage() {
   return (
     <LegalPage title="Privacy Policy" lastUpdated="26 August 2026">
       <p>
-        Kaenmai (&ldquo;we&rdquo;, &ldquo;us&rdquo;) is a platform for connecting with people
+        Kaenmai (&ldquo;we&rdquo;, &ldquo;us&rdquo;) is a non-commercial community experiment for connecting with people
         from your affiliated organisations — companies, universities, teams, and communities.
         This policy explains what personal data we collect, how we use it, and your rights
         under the General Data Protection Regulation (GDPR) and UK GDPR.
       </p>
       <p>
-        Kaenmai is currently an early-stage, invite-only platform. The operator is an
+        Kaenmai is currently an early-stage, invite-only community experiment. The operator is an
         individual and can be contacted at{" "}
         <a href="mailto:kaenmai.admin@gmail.com">kaenmai.admin@gmail.com</a>.
       </p>
@@ -45,7 +45,7 @@ export default function PrivacyPage() {
         </li>
         <li>
           <strong>Content</strong> — posts, comments, reactions, and direct messages
-          you create on the platform.
+          you create on the service.
         </li>
         <li>
           <strong>Connection and follow data</strong> — the people you choose to connect
@@ -69,7 +69,7 @@ export default function PrivacyPage() {
           content data to provide the service you signed up for (Art. 6(1)(b) GDPR).
         </li>
         <li>
-          <strong>Legitimate interests</strong> — operating and improving the platform,
+          <strong>Legitimate interests</strong> — operating and improving the service,
           detecting abuse, and keeping the service secure (Art. 6(1)(f) GDPR).
         </li>
         <li>

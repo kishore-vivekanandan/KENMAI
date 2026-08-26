@@ -15,7 +15,7 @@ export default function TermsPage() {
         in to or using Kaenmai, you agree to these Terms. Please read them carefully.
       </p>
       <p>
-        Kaenmai is an early-stage, invite-only platform currently under active development.
+        Kaenmai is an early-stage, invite-only non-commercial community experiment currently under active development.
         Features, limits, and aspects of the service may change as Kaenmai evolves.
       </p>
 
@@ -85,7 +85,7 @@ export default function TermsPage() {
         relationships, capped at <strong>150</strong>) from <strong>Following</strong>
         (one-way discovery, capped at <strong>1,000</strong>). These limits are deliberate
         design choices to encourage meaningful relationships over nominal contact counts.
-        Kaenmai may adjust these limits as the platform evolves.
+        Kaenmai may adjust these limits as the experiment evolves.
       </p>
 
       <h2>6. Safety tools</h2>
