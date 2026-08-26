@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { auth } from "@/auth";
+import { guardDeletionPending } from "@/lib/guard-deletion";
 import { getProfile, getSharedOrganizations } from "@/features/discovery/queries";
 import { getNetworkCounts, getRelationship } from "@/features/connections/queries";
 import { getUserVattams, getProfileSkills } from "@/features/vattam/queries";
@@ -28,6 +29,7 @@ export default async function PersonPage({
   const { id } = await params;
   const session = await auth();
   if (!session?.user) redirect("/login");
+  await guardDeletionPending(session.user.id);
   const userId = session.user.id;
 
   const [profile, shared, relationship, counts, theirVattams, theirSkills, theirAffiliations] = await Promise.all([

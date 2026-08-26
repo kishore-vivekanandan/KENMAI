@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { auth } from "@/auth";
+import { guardDeletionPending } from "@/lib/guard-deletion";
 import { getConversation, getMessages, markConversationReadQuery } from "@/features/messaging/queries";
 import { MessageThread } from "@/features/messaging/message-thread";
 import { MessageComposer } from "@/features/messaging/message-composer";
@@ -15,6 +16,7 @@ export default async function ConversationPage({
   const { id } = await params;
   const session = await auth();
   if (!session?.user) redirect("/login");
+  await guardDeletionPending(session.user.id);
 
   const [conv, messages] = await Promise.all([
     getConversation(id, session.user.id),

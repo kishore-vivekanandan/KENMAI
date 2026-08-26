@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
+import { guardDeletionPending } from "@/lib/guard-deletion";
 import { getFeed } from "@/features/posts/queries";
 import { PostComposer } from "@/features/posts/post-composer";
 import { PostCard } from "@/features/posts/post-card";
@@ -13,6 +14,7 @@ import { createClient } from "@/lib/supabase/server";
 export default async function FeedPage() {
   const session = await auth();
   if (!session?.user) redirect("/login");
+  await guardDeletionPending(session.user.id);
 
   const supabase = createClient();
   const [posts, { data: profile }, vattams, { count: affiliationCount }, myVattamMemberships] = await Promise.all([

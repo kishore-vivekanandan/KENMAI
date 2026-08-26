@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth, signOut } from "@/auth";
+import { guardDeletionPending } from "@/lib/guard-deletion";
 import { createClient } from "@/lib/supabase/server";
 import { getMyAffiliations } from "@/features/affiliations/queries";
 import { getUserVattams } from "@/features/vattam/queries";
@@ -23,6 +24,7 @@ const AVAILABILITY_LABEL: Record<AvailabilityKind, string> = {
 export default async function ProfilePage() {
   const session = await auth();
   if (!session?.user) redirect("/login");
+  await guardDeletionPending(session.user.id);
   const userId = session.user.id;
 
   const supabase = createClient();
