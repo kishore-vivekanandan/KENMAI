@@ -24,10 +24,12 @@ export function PostCard({
   post,
   currentUserId,
   allVattams = [],
+  myVattamIds = [],
 }: {
   post: FeedItem;
   currentUserId: string;
   allVattams?: Vattam[];
+  myVattamIds?: string[];
 }) {
   const name = post.author_name ?? "Someone";
   const isMine = post.author_id === currentUserId;
@@ -69,6 +71,7 @@ export function PostCard({
             currentBody={post.body}
             currentVattamTags={post.vattam_tags ?? []}
             allVattams={allVattams}
+            myVattamIds={myVattamIds}
           />
         )}
       </div>

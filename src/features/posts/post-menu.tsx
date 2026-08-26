@@ -1,61 +1,92 @@
 "use client";
 
-import { useState, useTransition, useEffect, useRef } from "react";
+import { useState, useTransition, useEffect, useRef, useMemo } from "react";
 import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Underline from "@tiptap/extension-underline";
 import Link from "@tiptap/extension-link";
+import Mention from "@tiptap/extension-mention";
 import { deletePost, updatePost } from "./actions";
 import { RichTextToolbar } from "./rich-text-toolbar";
+import { buildMentionSuggestion } from "./mention-suggestion";
+import { buildVattamSuggestion } from "./vattam-tag-suggestion";
 import type { VattamTag } from "@/lib/types/posts";
 import type { Vattam } from "@/lib/types/vattam";
 
 const POST_MAX = 3000;
+
+function extractVattamIds(html: string): string[] {
+  const ids: string[] = [];
+  const spanRe = /<span([^>]*)>/g;
+  let span: RegExpExecArray | null;
+  while ((span = spanRe.exec(html)) !== null) {
+    const attrs = span[1];
+    if (!attrs.includes('data-type="vattam-tag"')) continue;
+    const idMatch = attrs.match(/data-id="([^"]+)"/);
+    if (idMatch) ids.push(idMatch[1]);
+  }
+  return [...new Set(ids)];
+}
 
 export function PostMenu({
   postId,
   currentBody,
   currentVattamTags = [],
   allVattams = [],
+  myVattamIds = [],
 }: {
   postId: string;
   currentBody: string;
   currentVattamTags?: VattamTag[];
   allVattams?: Vattam[];
+  myVattamIds?: string[];
 }) {
   const [open, setOpen] = useState(false);
-  const [mode, setMode] = useState<"menu" | "edit" | "delete">("menu");
+  const [mode, setMode] = useState<"menu" | "edit">("menu");
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(
-    new Set(currentVattamTags.map((v) => v.id))
-  );
+  const [bodyHtml, setBodyHtml] = useState(currentBody);
   const menuRef = useRef<HTMLDivElement>(null);
+
+  const joinedVattams = useMemo(
+    () => allVattams.filter((v) => myVattamIds.includes(v.id)).map((v) => ({ id: v.id, name: v.name, emoji: v.emoji, slug: v.slug })),
+    [allVattams, myVattamIds]
+  );
+  const vattamSuggestion = useMemo(() => buildVattamSuggestion(joinedVattams), [joinedVattams]);
 
   const editor = useEditor({
     extensions: [
       StarterKit,
       Underline,
       Link.configure({ openOnClick: false }),
+      Mention.configure({
+        HTMLAttributes: { class: "k-mention" },
+        renderText: ({ node }) => `@${node.attrs.label}`,
+        suggestion: buildMentionSuggestion(),
+      }),
+      Mention.extend({ name: "vattam-tag" }).configure({
+        HTMLAttributes: { class: "k-vattam-tag" },
+        renderText: ({ node }) => `#${node.attrs.label}`,
+        suggestion: vattamSuggestion,
+      }),
     ],
     content: currentBody,
+    onUpdate({ editor }) { setBodyHtml(editor.getHTML()); },
     immediatelyRender: false,
   });
 
   useEffect(() => {
     if (mode === "edit" && editor) {
       editor.commands.setContent(currentBody);
-      setSelectedIds(new Set(currentVattamTags.map((v) => v.id)));
+      setBodyHtml(currentBody);
     }
-  }, [mode, editor, currentBody, currentVattamTags]);
+  }, [mode, editor, currentBody]);
 
   // Close menu on outside click
   useEffect(() => {
     if (!open) return;
     function handler(e: MouseEvent) {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setOpen(false);
     }
     document.addEventListener("mousedown", handler);
     return () => document.removeEventListener("mousedown", handler);
@@ -65,11 +96,8 @@ export function PostMenu({
     const url = `${window.location.origin}/p/${postId}`;
     navigator.clipboard.writeText(url).catch(() => {
       const el = document.createElement("input");
-      el.value = url;
-      document.body.appendChild(el);
-      el.select();
-      document.execCommand("copy");
-      document.body.removeChild(el);
+      el.value = url; document.body.appendChild(el); el.select();
+      document.execCommand("copy"); document.body.removeChild(el);
     });
     setOpen(false);
   }
@@ -79,45 +107,38 @@ export function PostMenu({
     startTransition(async () => {
       const result = await deletePost(postId);
       if (result.error) setError(result.error);
-      else setMode("menu");
     });
   }
 
   function handleSave() {
     if (!editor) return;
-    const html = editor.getHTML();
     const text = editor.getText().trim();
     if (!text) { setError("Write something first."); return; }
     if (text.length > POST_MAX) { setError(`Post exceeds ${POST_MAX} characters.`); return; }
+    const vattamIds = extractVattamIds(bodyHtml);
+    if (vattamIds.length === 0) { setError("Tag at least one Vattam with #."); return; }
     setError(null);
     startTransition(async () => {
-      const result = await updatePost(postId, html, [...selectedIds]);
+      const result = await updatePost(postId, bodyHtml, vattamIds);
       if (result.error) { setError(result.error); return; }
       setMode("menu");
     });
   }
 
   if (mode === "edit") {
+    const vattamIds = extractVattamIds(bodyHtml);
+    const hasVattam = vattamIds.length > 0;
     return (
       <div style={{ display: "flex", flexDirection: "column", gap: "0.6rem", width: "100%" }}>
         <div className="k-rte-wrap">
           <RichTextToolbar editor={editor} />
           <EditorContent editor={editor} />
         </div>
-        {allVattams.length > 0 && (
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem" }}>
-            {allVattams.map((v) => {
-              const selected = selectedIds.has(v.id);
-              return (
-                <button key={v.id} type="button"
-                  onClick={() => setSelectedIds((prev) => { const n = new Set(prev); n.has(v.id) ? n.delete(v.id) : n.add(v.id); return n; })}
-                  style={{ fontSize: "0.75rem", fontWeight: selected ? 600 : 400, fontFamily: "inherit", cursor: "pointer", border: `1px solid ${selected ? "rgba(13,148,136,0.5)" : "var(--card-border)"}`, borderRadius: "999px", padding: "0.2rem 0.6rem", background: selected ? "rgba(13,148,136,0.1)" : "transparent", color: selected ? "var(--teal)" : "var(--text-muted)", transition: "all 0.12s" }}>
-                  {v.emoji} {v.name}
-                </button>
-              );
-            })}
-          </div>
-        )}
+        <p style={{ fontSize: "0.78rem", margin: 0, color: hasVattam ? "var(--teal)" : "var(--text-muted)" }}>
+          {hasVattam
+            ? `✓ Tagged: ${vattamIds.map(id => joinedVattams.find(v => v.id === id)?.name ?? id).join(", ")}`
+            : "Type # to tag a Vattam — required"}
+        </p>
         {error && <p role="alert" style={{ fontSize: "0.78rem", color: "#dc2626", margin: 0 }}>{error}</p>}
         <div style={{ display: "flex", gap: "0.5rem" }}>
           <button type="button" onClick={handleSave} disabled={isPending} className="k-btn-primary" style={{ height: "32px", fontSize: "0.8rem" }}>
@@ -133,15 +154,10 @@ export function PostMenu({
 
   return (
     <div style={{ position: "relative", flexShrink: 0 }} ref={menuRef}>
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-label="Post options"
-        style={{ background: "none", border: "none", cursor: "pointer", color: "var(--text-muted)", padding: "0.1rem 0.3rem", borderRadius: "6px", lineHeight: 1, fontSize: "1.1rem", fontFamily: "inherit" }}
-      >
+      <button type="button" onClick={() => setOpen((v) => !v)} aria-label="Post options"
+        style={{ background: "none", border: "none", cursor: "pointer", color: "var(--text-muted)", padding: "0.1rem 0.3rem", borderRadius: "6px", lineHeight: 1, fontSize: "1.1rem", fontFamily: "inherit" }}>
         ···
       </button>
-
       {open && (
         <div style={{ position: "absolute", top: "calc(100% + 4px)", right: 0, zIndex: 50, background: "#fff", border: "1.5px solid var(--card-border)", borderRadius: "10px", boxShadow: "0 8px 24px rgba(0,0,0,0.10)", minWidth: 140, overflow: "hidden" }}>
           <button type="button" onClick={() => { setOpen(false); setMode("edit"); }}
