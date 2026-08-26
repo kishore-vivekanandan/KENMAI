@@ -209,10 +209,6 @@ begin
 end;
 $$;
 
--- ── 6. Schedule daily cleanup via pg_cron (runs at 03:00 UTC) ────────────────
-
-select cron.schedule(
-  'process-account-deletions',
-  '0 3 * * *',
-  $$ select public.process_scheduled_deletions(); $$
-);
+-- ── 6. Enable pg_cron extension ─────────────────────────────────────────────
+-- pg_cron must be enabled before scheduling jobs.
+create extension if not exists pg_cron with schema extensions;
