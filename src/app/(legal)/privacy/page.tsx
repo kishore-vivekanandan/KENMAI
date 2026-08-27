@@ -39,9 +39,8 @@ export default function PrivacyPage() {
           who share your past.
         </li>
         <li>
-          <strong>Date of birth</strong> — collected at sign-up to verify that you are
-          18 or older, as required by our Terms of Service. Stored securely and never
-          displayed to other members.
+          <strong>Age confirmation</strong> — when you confirm you are 18 or older at sign-up,
+          we record the timestamp of that confirmation. We do not collect or store your date of birth.
         </li>
         <li>
           <strong>Content</strong> — posts, comments, reactions, and direct messages

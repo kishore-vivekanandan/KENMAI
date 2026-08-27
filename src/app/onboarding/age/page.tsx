@@ -1,35 +1,19 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { submitAgeVerification } from "@/features/onboarding/actions";
-
-const currentYear = new Date().getFullYear();
-const MONTHS = [
-  "January","February","March","April","May","June",
-  "July","August","September","October","November","December"
-];
+import { confirmAge } from "@/features/onboarding/actions";
 
 export default function AgeVerificationPage() {
-  const [day, setDay] = useState("");
-  const [month, setMonth] = useState("");
-  const [year, setYear] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [checked, setChecked] = useState(false);
   const [isPending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (!checked) return;
     setError(null);
-    const d = parseInt(day), m = parseInt(month), y = parseInt(year);
-    if (!d || !m || !y || y < 1900 || y > currentYear) {
-      setError("Please enter a valid date of birth.");
-      return;
-    }
     startTransition(async () => {
-      const result = await submitAgeVerification(y, m, d);
-      if (result.error === "under_18") {
-        setError("You must be 18 or older to use Kaenmai.");
-        return;
-      }
+      const result = await confirmAge();
       if (result.error) setError(result.error);
     });
   }
@@ -39,72 +23,40 @@ export default function AgeVerificationPage() {
       <div style={{ background: "#fff", borderRadius: "16px", border: "1px solid var(--card-border)", boxShadow: "0 4px 24px rgba(0,0,0,0.07)", padding: "2.5rem 2rem", maxWidth: 420, width: "100%", display: "flex", flexDirection: "column", gap: "1.25rem" }}>
         <div>
           <h1 style={{ fontSize: "1.2rem", fontWeight: 700, color: "var(--text-primary)", margin: "0 0 0.4rem" }}>
-            Confirm your age
+            One quick thing
           </h1>
           <p style={{ fontSize: "0.875rem", color: "var(--text-secondary)", margin: 0, lineHeight: 1.65 }}>
-            Kaenmai is for people aged 18 and over. Please enter your date of birth to continue.
-            This is stored securely and never shared.
+            Kaenmai is for people aged 18 and over.
           </p>
         </div>
 
-        <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1.6fr 1.2fr", gap: "0.65rem" }}>
-            <label className="k-label">
-              Day
-              <input
-                type="number" min={1} max={31} placeholder="DD"
-                value={day} onChange={(e) => setDay(e.target.value)}
-                className="k-input"
-                style={{ marginTop: "0.35rem", fontWeight: 400, textTransform: "none", letterSpacing: "normal" }}
-                required
-              />
-            </label>
-            <label className="k-label">
-              Month
-              <select
-                value={month} onChange={(e) => setMonth(e.target.value)}
-                className="k-input"
-                style={{ marginTop: "0.35rem", fontWeight: 400, textTransform: "none", letterSpacing: "normal" }}
-                required
-              >
-                <option value="">Month</option>
-                {MONTHS.map((m, i) => (
-                  <option key={m} value={i + 1}>{m}</option>
-                ))}
-              </select>
-            </label>
-            <label className="k-label">
-              Year
-              <input
-                type="number" min={1900} max={currentYear} placeholder="YYYY"
-                value={year} onChange={(e) => setYear(e.target.value)}
-                className="k-input"
-                style={{ marginTop: "0.35rem", fontWeight: 400, textTransform: "none", letterSpacing: "normal" }}
-                required
-              />
-            </label>
-          </div>
+        <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
+          <label style={{ display: "flex", alignItems: "flex-start", gap: "0.75rem", cursor: "pointer", padding: "0.85rem 0.9rem", borderRadius: "10px", border: `1.5px solid ${checked ? "var(--teal)" : "var(--card-border)"}`, background: checked ? "rgba(13,148,136,0.04)" : "#fff", transition: "border-color 0.15s" }}>
+            <input
+              type="checkbox"
+              checked={checked}
+              onChange={(e) => setChecked(e.target.checked)}
+              style={{ accentColor: "var(--teal)", width: 17, height: 17, marginTop: "0.1rem", flexShrink: 0, cursor: "pointer" }}
+            />
+            <span style={{ fontSize: "0.875rem", color: "var(--text-primary)", lineHeight: 1.55 }}>
+              I confirm that I am <strong>18 years of age or older</strong> and agree to Kaenmai&rsquo;s{" "}
+              <a href="/terms" style={{ color: "var(--teal)" }} target="_blank" rel="noopener">Terms of Service</a>.
+            </span>
+          </label>
 
           {error && (
-            <p role="alert" style={{ fontSize: "0.85rem", color: "#dc2626", margin: 0, lineHeight: 1.5 }}>
-              {error}
-            </p>
+            <p role="alert" style={{ fontSize: "0.85rem", color: "#dc2626", margin: 0 }}>{error}</p>
           )}
 
           <button
             type="submit"
-            disabled={isPending || !day || !month || !year}
+            disabled={!checked || isPending}
             className="k-btn-primary"
             style={{ height: "44px", fontSize: "0.95rem" }}
           >
-            {isPending ? "Verifying…" : "Continue"}
+            {isPending ? "Continuing…" : "Continue to Kaenmai"}
           </button>
         </form>
-
-        <p style={{ fontSize: "0.72rem", color: "var(--text-muted)", margin: 0, lineHeight: 1.5 }}>
-          By continuing you confirm you are 18 or older and agree to our{" "}
-          <a href="/terms" style={{ color: "var(--teal)" }}>Terms of Service</a>.
-        </p>
       </div>
     </div>
   );
