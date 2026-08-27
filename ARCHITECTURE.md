@@ -124,9 +124,13 @@ Full entity chain:
 
 ### Core entities
 
-- **profiles** — 1:1 with `authjs_users`. Display name, headline,
-  avatar, location, bio, verification status. `id` is `text` (matches Auth.js UUID).
-  Auto-created by the Auth.js `session` callback on first login.
+- **profiles** — 1:1 with `authjs_users`. Display name, headline, avatar, location, bio,
+  verification status. `id` is `text` (matches Auth.js UUID). Auto-created by the Auth.js
+  `session` callback on first login. Additional columns:
+  - `account_status text` — `'active'` (default) or `'deletion_pending'`
+  - `deletion_requested_at`, `scheduled_deletion_at` — soft-delete timestamps (30-day grace period)
+  - `age_verified_at timestamptz` — timestamp of 18+ checkbox confirmation at `/onboarding/age`
+  - `profile_visibility text` — `'public'` (default) or `'connections_only'` (hides bio/skills/Vattams from non-connections)
 - **organizations** — canonical entities users affiliate with: companies,
   universities, schools, communities, sports. De-duplicated via `find_or_create_organization()`
   RPC so overlaps are computable (everyone who types "SAP" maps to one org row).
@@ -161,6 +165,11 @@ Full entity chain:
   Unique on `(profile_id, vattam_id)`. Upsert pattern: joining again updates availability without duplication.
 - **profile_skills** — 1:1 extension of profiles. `skills text[]` and `interests text[]`,
   both free-form comma-split on the client. Omitted if empty (no row created until first save).
+- **blocks** — `(blocker_id, blocked_id)` unique pair. Bidirectional enforcement: both parties
+  excluded from each other's feed, discovery, Vattam lists, and messaging.
+- **reports** — user-submitted content/user reports. `target_type` (`post`/`comment`/`user`),
+  `target_id`, `reason` (spam/harassment/misinformation/inappropriate/other), `details` free-text,
+  `status` (`pending`/`reviewed`/`actioned`/`dismissed`). Admin dashboard at `/admin`.
 
 ### Supabase Storage
 
@@ -719,6 +728,55 @@ function PageInner() {
 ```
 Applied to `src/app/login/page.tsx`.
 
+### Collecting DOB for age verification is unnecessary and adds GDPR burden
+
+**Problem:** Storing date of birth creates a sensitive personal data obligation under GDPR —
+it must be listed in the Privacy Policy, included in data exports, and deleted on account
+removal. For a platform where age is self-declared anyway (no third-party verification), DOB
+gives no additional security over a checkbox.
+
+**Decision:** Replaced the DOB date-picker with a single checkbox: "I confirm I am 18 or
+older." Only `age_verified_at timestamptz` is stored — the timestamp of the confirmation.
+No personal data, same legal standing (self-declaration), less friction at onboarding.
+
+**Rule:** Only collect personal data you have a specific, current use for. If the only purpose
+is "verify they're 18", a checkbox achieves the same legal outcome without storing sensitive data.
+
+### `proxy.ts` vs `middleware.ts` — Next.js only accepts one
+
+**Problem:** Added `src/middleware.ts` to redirect `deletion_pending` users, but the repo
+already had `src/proxy.ts` (a Vercel-specific middleware convention). Next.js treats both as
+middleware entry points and throws a build error when both exist.
+
+**Constraint:** Edge Runtime (middleware) cannot use Supabase or Prisma — no database access
+available. This rules out middleware-based auth guards entirely.
+
+**Fix:** Deleted `middleware.ts`. Implemented deletion/age/block guards as plain async functions
+(`guardDeletionPending`, `guardAgeVerification`) called in each protected server component
+after `auth()`. Same effect, no Edge Runtime constraints.
+
+### RLS policy: `WITH CHECK` is invalid on DELETE policies
+
+**Problem:** Several `DELETE` policies were written with `WITH CHECK` instead of `USING`.
+`WITH CHECK` is only valid on `INSERT` and `UPDATE`. On `DELETE`, PostgreSQL silently ignores
+it in some versions or errors in others — meaning the policy was either unenforced or broken.
+
+**Fix:** All DELETE policies rewritten to use `USING` exclusively. Verified during the RLS audit.
+
+### RLS privilege escalation: requester could self-accept connection requests
+
+**Problem:** The `connection_requests` table had an UPDATE policy for `requester_id`:
+`USING/CHECK auth.uid()::text = requester_id`. This allowed the requester to update the
+`status` column to `'accepted'` without the addressee ever responding — manufacturing
+accepted connections.
+
+**Fix:** Removed the requester UPDATE policy entirely. Requesters can only `DELETE` (cancel)
+their own outgoing requests. Only the addressee can UPDATE status (accept/decline).
+
+**Rule:** On tables with multi-party state machines (pending → accepted), only the party who
+should change state should have the UPDATE policy. Never give the initiating party UPDATE access
+unless you explicitly restrict which columns they can change.
+
 ---
 
 ## Feature plan
@@ -728,17 +786,24 @@ Applied to `src/app/login/page.tsx`.
 - **Identity:** Auth.js (NextAuth v5) — Google OAuth + LinkedIn OIDC on own domain, account linking with strict email verification
 - **Email/password:** Supabase Auth validates password; Auth.js session created manually via `src/lib/auth-session.ts`; email verification via Gmail SMTP; callback creates Auth.js session on verification
 - **Profile:** photo (uploadable), headline, location, bio, affiliations, skills/interests; "View public profile" link on profile page; user avatar shown on Profile nav link (desktop + mobile)
+- **Profile visibility:** `connections_only` mode hides bio/skills/Vattams from non-connections; affiliations always visible to preserve discovery
 - **Discovery:** `/discovery` — Vattam browser (interest circles, joined Vattams sorted to top) → people within each Vattam ranked by affiliation overlap
 - **Vattams:** curated interest circles with join/leave/edit, `can_help_with` tags, `want_to_learn` free-text (sets `here_to_learn` automatically), availability signals; empty Vattams show "Be the first to join" CTA
 - **Vattam person cards:** show "You both share SAP · Leadership · Running" — shared affiliations and shared Vattams contextualised in one line
 - **Social graph:** follow / connect with network limits (150 connections, 1,000 follows)
-- **Content:** rich text posts (TipTap) with mandatory `#Vattam` inline tag and optional `@mention` (connections only), comments with `@mention` support, typed reactions, feed; post card has `···` menu (Edit / Copy link / Delete); Comment link always visible at bottom
+- **People page action bar:** `ProfileActions` component — Message + Connected▾ (Unfollow/Disconnect) as primary; Block + Report user in `···` overflow menu
+- **Content:** rich text posts (TipTap) with mandatory `#Vattam` inline tag (scoped to joined Vattams) and optional `@mention` (connections only), comments with `@mention` support, typed reactions, feed; post card has `···` menu (Edit/Copy/Delete for authors, Report for others)
 - **Notifications:** polling (20s); bell excludes `direct_message`; clicking `post_mention` notification goes to the post
-- **Messaging:** polling (5s when open); unread dot + bold name on conversation list; badge clears when conversation opened in panel or page; `markConversationRead` RPC scoped per conversation
+- **Messaging:** polling (5s when open); unread dot + bold name on conversation list; badge clears when conversation opened in panel or page; block check on `sendMessage`
 - **Search:** navbar typeahead + `/search` page with Vattams / People / Posts / Orgs sections; HTML stripped from post previews
 - **Mobile:** full responsive layout — bottom tab bar with user avatar on Profile tab, search takeover, safe-area handling
 - **Public sharing:** `/p/[id]` unauthenticated post view with share link, OG tags, join banner
 - **Alpha gate:** `KAENMAI_INVITE_EMAILS` env var; all new users auto-follow admin; admin open messaging without connection
+- **Safety:** block user (bidirectional, feed/discovery/messaging enforced), report content/user (5 reasons + details), admin dashboard `/admin` (404 for non-admin)
+- **Privacy & data (GDPR):** data export (JSON, Profile → Privacy & data), account deletion (30-day soft delete + pg_cron + Vercel cron), profile visibility toggle
+- **18+ gate:** `/onboarding/age` — checkbox confirmation ("I am 18 or older"), `age_verified_at` timestamp stored; `guardAgeVerification()` on all protected pages
+- **Legal:** Privacy Policy and Terms of Service updated for GDPR compliance, sub-processors, age policy, block/report tools; governing law replaced with neutral applicable law statement
+- **RLS audit:** all 49 policies audited; fixed uuid/text cast mismatches, privilege escalation via requester UPDATE, uncorrelated post_vattams subquery, self-follow prevention
 - **Test suite:** 247 tests across unit / integration / component layers; CI via GitHub Actions
 
 ### Later phases
