@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { DM_Sans, Inter } from "next/font/google";
 import "./globals.css";
+import { ServiceWorkerRegistrar } from "@/components/service-worker-registrar";
 
 const dmSans = DM_Sans({
   variable: "--font-dm-sans",
@@ -46,6 +47,13 @@ export const metadata: Metadata = {
   verification: {
     google: "s1ENvNImsLNeMWAARNhQ41i-f_i-F4hdaNoHZcRaO20",
   },
+  // Enables standalone "Add to Home Screen" behaviour on iOS (chrome-less,
+  // uses the apple-touch-icon). Required for iOS to treat the site as an app.
+  appleWebApp: {
+    capable: true,
+    title: "Kaenmai",
+    statusBarStyle: "default",
+  },
   icons: {
     icon: [
       { url: "/favicon/favicon-16x16.png", sizes: "16x16", type: "image/png" },
@@ -65,7 +73,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${dmSans.variable} ${inter.variable} h-full`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        <ServiceWorkerRegistrar />
+        {children}
+      </body>
     </html>
   );
 }
