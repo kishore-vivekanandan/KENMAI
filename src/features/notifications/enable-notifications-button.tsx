@@ -3,9 +3,11 @@
 import { useEffect, useState } from "react";
 
 /**
- * "Enable notifications" control. Handles the full Web Push opt-in from a user
- * gesture: request permission → subscribe via the service worker with the VAPID
- * public key → persist the subscription server-side (POST /api/push/subscribe).
+ * Notifications control for the current device. Handles the full Web Push
+ * opt-in from a user gesture (request permission → subscribe via the service
+ * worker → persist server-side via POST /api/push/subscribe) and the reverse
+ * opt-out (unsubscribe from the push service → DELETE the server record via
+ * POST /api/push/unsubscribe).
  *
  * Feature-detected end to end: renders a not-supported note where push isn't
  * available (older iOS, non-installed iOS, unsupported browsers). The browser
@@ -28,6 +30,7 @@ function urlBase64ToUint8Array(base64: string): ArrayBuffer {
 // prompt        — permission not yet decided; show the enable button
 // busy          — enable in progress
 // subscribed    — permission granted AND a subscription exists on this device
+// disabling     — turn-off in progress
 // denied        — permission was denied in the browser
 // error         — an attempt failed; let the user retry
 type Status =
@@ -36,6 +39,7 @@ type Status =
   | "prompt"
   | "busy"
   | "subscribed"
+  | "disabling"
   | "denied"
   | "error";
 
@@ -114,6 +118,30 @@ export function EnableNotificationsButton() {
     }
   }
 
+  async function disable() {
+    setStatus("disabling");
+    try {
+      const registration = await navigator.serviceWorker.ready;
+      const subscription = await registration.pushManager.getSubscription();
+
+      // Remove the server-side record first (so we still have the endpoint),
+      // then unsubscribe from the browser's push service.
+      if (subscription) {
+        await fetch("/api/push/unsubscribe", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ endpoint: subscription.endpoint }),
+        });
+        await subscription.unsubscribe();
+      }
+      // Browser permission stays "granted" — the user can re-enable without a
+      // fresh permission prompt.
+      setStatus("prompt");
+    } catch {
+      setStatus("error");
+    }
+  }
+
   if (status === "checking") return null;
 
   if (status === "unsupported") {
@@ -125,11 +153,22 @@ export function EnableNotificationsButton() {
     );
   }
 
-  if (status === "subscribed") {
+  if (status === "subscribed" || status === "disabling") {
     return (
-      <p style={{ fontSize: "0.82rem", color: "var(--teal)", margin: 0, fontWeight: 600 }}>
-        ✓ Notifications are on for this device.
-      </p>
+      <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem", alignItems: "flex-start" }}>
+        <p style={{ fontSize: "0.82rem", color: "var(--teal)", margin: 0, fontWeight: 600 }}>
+          ✓ Notifications are on for this device.
+        </p>
+        <button
+          type="button"
+          className="k-btn-ghost"
+          onClick={disable}
+          disabled={status === "disabling"}
+          style={{ fontSize: "0.78rem" }}
+        >
+          {status === "disabling" ? "Turning off…" : "Turn off notifications"}
+        </button>
+      </div>
     );
   }
 
