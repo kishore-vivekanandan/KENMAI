@@ -16,6 +16,9 @@ export type Notification = {
   entity_type: "post" | "comment" | "connection_request" | "message" | null;
   read_at: string | null;
   created_at: string;
+  // Resolved server-side target link (e.g. comment ids resolved to their post).
+  // Optional so older callers/tests without it still type-check.
+  href?: string;
   actor: {
     display_name: string | null;
     avatar_url: string | null;

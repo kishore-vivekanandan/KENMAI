@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { sendPushToUser } from "@/lib/push";
+import { resolvePostId } from "@/lib/notification-target";
 import type { NotificationType } from "@/lib/types/notifications";
 
 export const dynamic = "force-dynamic";
@@ -30,14 +31,16 @@ const MESSAGE: Record<NotificationType, (actor: string) => string> = {
 };
 
 // Notification-type → in-app URL. Mirrors NOTIF_HREF in notification-item.tsx.
+// For post types, `postId` is the already-resolved post id (comments store a
+// comment id in entity_id, so it must be resolved to the post first).
 // direct_message routes to /messages (entity_id is a message id, not a
 // conversation id — the existing UI routes to the list, so we match it).
-function hrefFor(type: NotificationType, entityId: string | null): string {
+function hrefFor(type: NotificationType, postId: string | null): string {
   switch (type) {
     case "post_reaction":
     case "post_comment":
     case "post_mention":
-      return entityId ? `/feed/${entityId}` : "/feed";
+      return postId ? `/feed/${postId}` : "/feed";
     case "direct_message":
       return "/messages";
     case "follow":
@@ -67,7 +70,7 @@ export async function POST(request: NextRequest) {
   const supabase = createClient();
   const { data: notif } = await supabase
     .from("notifications")
-    .select("id, recipient_id, type, entity_id, actor:profiles!notifications_actor_id_fkey (display_name)")
+    .select("id, recipient_id, type, entity_id, entity_type, actor:profiles!notifications_actor_id_fkey (display_name)")
     .eq("id", notificationId)
     .single();
 
@@ -79,6 +82,9 @@ export async function POST(request: NextRequest) {
   const actor =
     (notif.actor as unknown as { display_name: string | null } | null)?.display_name ??
     "Someone";
+
+  // Resolve comment ids to their post before building the /feed/{postId} link.
+  const postId = await resolvePostId(notif.entity_id, notif.entity_type);
 
   // Unread count for the app-icon badge (Layer 3). Excludes direct_message so
   // it matches the bell count; harmless if the client ignores it.
@@ -93,7 +99,7 @@ export async function POST(request: NextRequest) {
     // "Kaenmai" in the header, so repeating it as the title double-printed it.
     title: MESSAGE[type]?.(actor) ?? `${actor} interacted with you`,
     body: "",
-    url: hrefFor(type, notif.entity_id),
+    url: hrefFor(type, postId),
     badge: count ?? undefined,
   });
 

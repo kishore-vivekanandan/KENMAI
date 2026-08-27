@@ -6,6 +6,13 @@ vi.mock("@/lib/push", () => ({
   sendPushToUser: (...args: unknown[]) => mockSendPushToUser(...args),
 }));
 
+// resolvePostId turns a comment entity_id into its post id. Mocked so the
+// dispatch route's URL building can be asserted without a comments lookup.
+const mockResolvePostId = vi.fn();
+vi.mock("@/lib/notification-target", () => ({
+  resolvePostId: (...args: unknown[]) => mockResolvePostId(...args),
+}));
+
 // Notification lookup (.single) then unread count (head:true → resolves via then).
 const mockSingle = vi.fn();
 let countResult: { count: number } = { count: 3 };
@@ -32,12 +39,15 @@ beforeEach(() => {
   vi.clearAllMocks();
   process.env.PUSH_DISPATCH_SECRET = SECRET;
   countResult = { count: 3 };
+  // Default: entity_id is already a post id (pass-through).
+  mockResolvePostId.mockImplementation((entityId: string | null) => Promise.resolve(entityId));
   mockSingle.mockResolvedValue({
     data: {
       id: "n-1",
       recipient_id: "user-2",
       type: "post_mention",
       entity_id: "post-9",
+      entity_type: "post",
       actor: { display_name: "Ravi" },
     },
   });
@@ -80,9 +90,30 @@ describe("POST /api/push/dispatch", () => {
     );
   });
 
+  it("resolves a comment notification to its post URL (not the comment id)", async () => {
+    mockSingle.mockResolvedValueOnce({
+      data: {
+        id: "n-c",
+        recipient_id: "user-2",
+        type: "post_comment",
+        entity_id: "comment-123",
+        entity_type: "comment",
+        actor: { display_name: "Suma" },
+      },
+    });
+    // resolvePostId maps the comment id to its post.
+    mockResolvePostId.mockResolvedValueOnce("post-42");
+    await dispatch(makeRequest({ notification_id: "n-c" }));
+    expect(mockResolvePostId).toHaveBeenCalledWith("comment-123", "comment");
+    expect(mockSendPushToUser).toHaveBeenCalledWith(
+      "user-2",
+      expect.objectContaining({ url: "/feed/post-42", title: "Suma commented on your post" }),
+    );
+  });
+
   it("routes direct_message notifications to /messages", async () => {
     mockSingle.mockResolvedValueOnce({
-      data: { id: "n-2", recipient_id: "user-2", type: "direct_message", entity_id: "msg-1", actor: { display_name: "Priya" } },
+      data: { id: "n-2", recipient_id: "user-2", type: "direct_message", entity_id: "msg-1", entity_type: "message", actor: { display_name: "Priya" } },
     });
     await dispatch(makeRequest({ notification_id: "n-2" }));
     expect(mockSendPushToUser).toHaveBeenCalledWith(
@@ -93,7 +124,7 @@ describe("POST /api/push/dispatch", () => {
 
   it("falls back to 'Someone' when the actor has no display name", async () => {
     mockSingle.mockResolvedValueOnce({
-      data: { id: "n-3", recipient_id: "user-2", type: "follow", entity_id: null, actor: null },
+      data: { id: "n-3", recipient_id: "user-2", type: "follow", entity_id: null, entity_type: null, actor: null },
     });
     await dispatch(makeRequest({ notification_id: "n-3" }));
     expect(mockSendPushToUser).toHaveBeenCalledWith(

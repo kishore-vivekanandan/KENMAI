@@ -26,7 +26,9 @@ const NOTIF_HREF: Record<NotificationType, (entityId: string | null) => string> 
 export function NotificationItem({ notif }: { notif: Notification }) {
   const name = notif.actor?.display_name ?? "Someone";
   const label = NOTIF_LABELS[notif.type]?.(name) ?? `${name} interacted with you`;
-  const href = NOTIF_HREF[notif.type]?.(notif.entity_id) ?? "/";
+  // Prefer the server-resolved href (handles comment ids → post). Fall back to
+  // the per-type builder for any caller that didn't resolve it.
+  const href = notif.href ?? NOTIF_HREF[notif.type]?.(notif.entity_id) ?? "/";
   const isUnread = !notif.read_at;
 
   return (

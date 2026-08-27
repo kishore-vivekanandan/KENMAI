@@ -1,6 +1,16 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
-import type { Notification } from "@/lib/types/notifications";
+import { resolvePostId } from "@/lib/notification-target";
+import type { Notification, NotificationType } from "@/lib/types/notifications";
+
+// Static (non-post) routes. Post types are resolved per-row (comment ids →
+// their post) so we don't build /feed/{commentId} links that 404.
+const STATIC_HREF: Partial<Record<NotificationType, string>> = {
+  follow: "/connections",
+  connection_request: "/connections",
+  connection_accepted: "/connections",
+  direct_message: "/messages",
+};
 
 export async function getNotifications(userId: string): Promise<Notification[]> {
   const supabase = createClient();
@@ -11,7 +21,16 @@ export async function getNotifications(userId: string): Promise<Notification[]> 
     .order("created_at", { ascending: false })
     .limit(30);
   if (error) return [];
-  return (data ?? []) as unknown as Notification[];
+
+  const rows = (data ?? []) as unknown as Notification[];
+  return Promise.all(
+    rows.map(async (n) => {
+      const staticHref = STATIC_HREF[n.type];
+      if (staticHref) return { ...n, href: staticHref };
+      const postId = await resolvePostId(n.entity_id, n.entity_type);
+      return { ...n, href: postId ? `/feed/${postId}` : "/feed" };
+    }),
+  );
 }
 
 export async function getUnreadCount(userId: string): Promise<number> {
