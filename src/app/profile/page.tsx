@@ -174,7 +174,8 @@ export default async function ProfilePage() {
           <p style={{ fontSize: "0.85rem", fontWeight: 600, color: "var(--text-primary)", margin: "0 0 0.35rem" }}>Notifications</p>
           <p style={{ fontSize: "0.82rem", color: "var(--text-secondary)", margin: "0 0 0.85rem", lineHeight: 1.6 }}>
             Get notified on this device when someone messages, mentions, or connects with you —
-            even when Kaenmai is closed. Install Kaenmai to your home screen first on iPhone.
+            even when Kaenmai is closed. On iPhone, add Kaenmai to your home screen first, then
+            open it from there.
           </p>
           <EnableNotificationsButton />
 
