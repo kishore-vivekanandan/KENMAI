@@ -16,6 +16,21 @@ function IconBell() {
 
 const POLL_INTERVAL = 20_000; // 20 seconds
 
+// Sync the OS app-icon badge to the true unread total (bell + messages).
+// Best-effort: unsupported on some platforms, guarded so it never throws.
+function syncAppBadge(total: number) {
+  if (typeof navigator === "undefined") return;
+  try {
+    if ("setAppBadge" in navigator && total > 0) {
+      (navigator as Navigator & { setAppBadge(n: number): Promise<void> }).setAppBadge(total);
+    } else if ("clearAppBadge" in navigator) {
+      (navigator as Navigator & { clearAppBadge(): Promise<void> }).clearAppBadge();
+    }
+  } catch {
+    /* badge unsupported — ignore */
+  }
+}
+
 export function BellButton({
   initialCount,
   initialNotifs,
@@ -38,7 +53,11 @@ export function BellButton({
       try {
         const res = await fetch("/api/notifications/count");
         if (!res.ok) return;
-        const { unread } = await res.json();
+        const { unread, messages } = await res.json();
+        // Keep the OS app-icon badge in sync with the true unread total
+        // (bell notifications + unread messages). This is the authoritative
+        // correction — it fixes a stale badge left by a push notification.
+        syncAppBadge((unread ?? 0) + (messages ?? 0));
         if (unread !== prevCount.current) {
           prevCount.current = unread;
           setCount(unread);
@@ -54,6 +73,7 @@ export function BellButton({
       } catch { /* non-fatal */ }
     }
 
+    poll(); // sync immediately on mount, don't wait for the first interval
     const id = setInterval(poll, POLL_INTERVAL);
     return () => clearInterval(id);
   }, [userId]);
@@ -75,7 +95,17 @@ export function BellButton({
     if (!open && count > 0) {
       setCount(0);
       prevCount.current = 0;
-      startTransition(async () => { await markAllRead(); });
+      startTransition(async () => {
+        await markAllRead();
+        // Re-sync the icon badge to what remains (unread messages still count).
+        try {
+          const res = await fetch("/api/notifications/count");
+          if (res.ok) {
+            const { unread, messages } = await res.json();
+            syncAppBadge((unread ?? 0) + (messages ?? 0));
+          }
+        } catch { /* non-fatal */ }
+      });
     }
   }
 

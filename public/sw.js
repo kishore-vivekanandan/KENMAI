@@ -75,6 +75,17 @@ self.addEventListener("notificationclick", (event) => {
 
   event.waitUntil(
     (async () => {
+      // Clear the app-icon badge on tap. The opened app re-syncs the badge to
+      // the true unread count when it loads/polls, so this self-corrects if
+      // other unread items remain.
+      if (self.navigator.clearAppBadge) {
+        try {
+          await self.navigator.clearAppBadge();
+        } catch {
+          /* badge unsupported — ignore */
+        }
+      }
+
       const allClients = await self.clients.matchAll({
         type: "window",
         includeUncontrolled: true,
