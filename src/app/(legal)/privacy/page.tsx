@@ -163,10 +163,10 @@ export default function PrivacyPage() {
 
       <h2>7. Age restriction</h2>
       <p>
-        Kaenmai is for people aged <strong>18 and over</strong>. We ask for your date of
-        birth at sign-up to verify this. We do not knowingly collect data from anyone
-        under 18. If you believe a person under 18 has registered, please contact us
-        immediately.
+        Kaenmai is for people aged <strong>18 and over</strong>. At sign-up you confirm
+        this with a checkbox declaration. We do not collect or store your date of birth.
+        We do not knowingly collect data from anyone under 18. If you believe a person
+        under 18 has registered, please contact us immediately.
       </p>
 
       <h2>8. Cookies and tracking</h2>

@@ -22,9 +22,8 @@ export default function TermsPage() {
       <h2>1. Eligibility</h2>
       <p>
         You must be <strong>18 years of age or older</strong> to use Kaenmai. By creating
-        an account you confirm that you are 18 or older. We collect your date of birth at
-        sign-up to verify this. Accounts found to belong to users under 18 will be
-        terminated without notice.
+        an account and confirming the age requirement at sign-up, you declare that you are
+        18 or older. Accounts found to belong to users under 18 will be terminated without notice.
       </p>
       <p>
         You must also have the legal capacity to enter into a binding agreement in your
