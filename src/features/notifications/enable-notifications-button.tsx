@@ -32,7 +32,8 @@ function urlBase64ToUint8Array(base64: string): ArrayBuffer {
 // subscribed    — permission granted AND a subscription exists on this device
 // disabling     — turn-off in progress
 // denied        — permission was denied in the browser
-// error         — an attempt failed; let the user retry
+// blocked       — the browser's push service refused (e.g. Brave blocks FCM)
+// error         — our server save failed; let the user retry
 type Status =
   | "checking"
   | "unsupported"
@@ -41,6 +42,7 @@ type Status =
   | "subscribed"
   | "disabling"
   | "denied"
+  | "blocked"
   | "error";
 
 export function EnableNotificationsButton() {
@@ -81,32 +83,50 @@ export function EnableNotificationsButton() {
 
   async function enable() {
     setStatus("busy");
+
+    // 1. Permission prompt.
+    let permission: NotificationPermission;
     try {
-      const permission = await Notification.requestPermission();
-      if (permission === "denied") {
-        setStatus("denied");
-        return;
-      }
-      if (permission !== "granted") {
-        setStatus("prompt");
-        return;
-      }
+      permission = await Notification.requestPermission();
+    } catch {
+      setStatus("error");
+      return;
+    }
+    if (permission === "denied") {
+      setStatus("denied");
+      return;
+    }
+    if (permission !== "granted") {
+      setStatus("prompt");
+      return;
+    }
 
-      const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
-      if (!publicKey) {
-        setStatus("error");
-        return;
-      }
+    const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
+    if (!publicKey) {
+      setStatus("error");
+      return;
+    }
 
+    // 2. Subscribe via the browser's push service. A rejection here usually
+    //    means the browser blocks the push service (e.g. Brave disables
+    //    Google's FCM by default) rather than a bug in our app.
+    let subscription: PushSubscription;
+    try {
       const registration = await navigator.serviceWorker.ready;
       const existing = await registration.pushManager.getSubscription();
-      const subscription =
+      subscription =
         existing ??
         (await registration.pushManager.subscribe({
           userVisibleOnly: true,
           applicationServerKey: urlBase64ToUint8Array(publicKey),
         }));
+    } catch {
+      setStatus("blocked");
+      return;
+    }
 
+    // 3. Persist server-side. A failure here is a genuine "try again".
+    try {
       const res = await fetch("/api/push/subscribe", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -192,6 +212,14 @@ export function EnableNotificationsButton() {
       >
         {status === "busy" ? "Enabling…" : "Enable notifications"}
       </button>
+      {status === "blocked" && (
+        <p style={{ fontSize: "0.78rem", color: "var(--text-muted)", margin: 0, lineHeight: 1.5 }}>
+          This browser has push messaging turned off, so notifications can&apos;t be
+          enabled here. Brave disables it by default (Settings → Privacy → &ldquo;Use
+          Google services for push messaging&rdquo;). Notifications work in Chrome, Edge,
+          or on your phone.
+        </p>
+      )}
       {status === "error" && (
         <p style={{ fontSize: "0.78rem", color: "var(--danger, #b42318)", margin: 0 }}>
           Something went wrong. Please try again.
