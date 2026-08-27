@@ -49,6 +49,14 @@ project URL) to users.
 | `GET /api/search/org-members?org_id=` | Org member expansion in search results |
 | `GET /api/organizations/search?q=&kind=` | Affiliation autocomplete |
 | `POST /api/profile/avatar` | Avatar image upload → Supabase Storage |
+| `POST /api/push/subscribe` | Store this device's Web Push subscription |
+| `POST /api/push/unsubscribe` | Remove this device's Web Push subscription |
+| `POST /api/push/dispatch` | Send a push for a new notification — invoked by a Postgres trigger via `pg_net`, not the browser; guarded by a shared secret |
+
+The browser's Web Push subscription talks to the *browser's own push service*
+(`fcm.googleapis.com` / `web.push.apple.com`), never to `supabase.co` — so push
+does not break the no-browser→Supabase rule. The only new browser→server call is
+`POST /api/push/subscribe`, on the app's own domain.
 
 When adding new client-side data fetching, always add a new `/api/*` route
 rather than importing the Supabase client into a Client Component.
@@ -170,6 +178,13 @@ Full entity chain:
 - **reports** — user-submitted content/user reports. `target_type` (`post`/`comment`/`user`),
   `target_id`, `reason` (spam/harassment/misinformation/inappropriate/other), `details` free-text,
   `status` (`pending`/`reviewed`/`actioned`/`dismissed`). Admin dashboard at `/admin`.
+- **push_subscriptions** — one row per device per user for Web Push. `(profile_id text,
+  endpoint text unique, p256dh, auth, user_agent)`. Written/read server-side only via the
+  service role; RLS denies all direct access. Dead endpoints (404/410 from the push service)
+  are pruned on send.
+- **app_config** — server-side runtime key/value config (`push_dispatch_url`,
+  `push_dispatch_secret`). Seeded out-of-band (not in a migration) so the secret is never in
+  git. Read only by the `dispatch_push_notification` trigger. RLS denies all direct access.
 
 ### Supabase Storage
 
@@ -213,6 +228,7 @@ All RPCs accept an explicit `p_user_id text` parameter — they no longer use `a
 | `get_or_create_conversation` | `(p_user_id, p_other_id)` | Find/create DM conversation (connections only) |
 | `mark_notifications_read` | `(p_user_id, p_exclude_type?)` | Mark unread notifications read, optionally excluding a type (bell excludes `direct_message`) |
 | `mark_conversation_read` | `(p_user_id, p_conversation_id)` | Mark all unread direct_message notifications for a specific conversation read |
+| `mark_post_notifications_read` | `(p_user_id, p_post_id)` | Mark the user's unread post_reaction/comment/mention notifications for a post read (comment-typed rows resolved via the comments→post join). Called on post open so the app-icon badge clears. |
 | `search_people` | `(p_user_id, query, sort, org_type, org_name)` | Affiliation-gated people search |
 | `search_posts` | `(p_user_id, query)` | Tiered post search (own → connections → peers) |
 | `search_orgs` | `(p_user_id, query)` | Org search with peer member count |
@@ -282,6 +298,60 @@ runs identically in all environments.
 ### Backward compatibility
 `isHtmlContent(body)` detects `/<[a-z][\s\S]*>/i`. All legacy posts are plain text — none
 match, so they continue through the unchanged `linkify()` render path. No migration needed.
+
+---
+
+## PWA & Web Push notifications
+
+Kaenmai is an installable PWA and sends push notifications to the phone lock/home
+screen (someone messaged, mentioned, reacted, commented, followed, or connected).
+It complements the existing polling — polling keeps in-app badges live; push covers
+the app-closed case.
+
+### Installability (Layer 1)
+- `public/favicon/site.webmanifest` — `display: standalone`, `start_url: /feed`,
+  navy `theme_color`, `any` + `maskable` icon variants (Android adaptive icons crop
+  non-maskable icons).
+- `public/sw.js` — a service worker that caches **nothing** (no `fetch` handler). It
+  exists only to make the site installable (iOS requires a registered SW) and to host
+  the push handlers. Because it caches nothing, it cannot serve stale pages.
+- Registered via a feature-detected client component in the root layout;
+  `appleWebApp` metadata enables standalone iOS launch.
+- **iOS requires "Add to Home Screen"** before push works (iOS 16.4+). Android does not.
+
+### Web Push send path (Layer 2 — "Option C")
+Notifications are created by seven paths (six DB triggers + the `post_mention` server
+action). Rather than duplicate recipient logic into all seven, a single
+`AFTER INSERT ON notifications` trigger (`dispatch_push_notification`) — the one place
+all types converge — calls `POST /api/push/dispatch` via **`pg_net`** (async, so a push
+failure never slows or rolls back the triggering action). The route verifies the shared
+secret, loads the recipient's subscriptions, and sends with the **`web-push`** library
+(VAPID + RFC 8291 payload encryption). Dead endpoints (404/410) are pruned.
+
+```
+event → existing path inserts notifications row
+   → AFTER INSERT trigger (pg_net, async) → POST /api/push/dispatch {notification_id}
+   → verify secret, load row + subscriptions → web-push → FCM / Apple → phone
+   → sw.js push handler shows it; notificationclick focuses/opens the target URL
+```
+
+- **Opt-in** is per-device in Profile → Privacy & data (user gesture; feature-detected;
+  supports enabling and turning off).
+- **`web-push@3.6.7`** is pinned. Justified per the dependency rule: VAPID signing +
+  payload encryption is security-sensitive crypto, not something to hand-roll (contrast
+  the custom `sanitize.ts`, which correctly is hand-rolled because it is *not* crypto).
+- **Activation** (runbook in `docs/pwa-push-plan.md`): generate VAPID keys, set five
+  Vercel env vars, apply the migrations, and seed `app_config`. Inert until all four done.
+
+### App-icon badge (Layer 3)
+The badge always reflects the true unread total (bell + messages) from
+`/api/notifications/count`:
+- The bell (present in the navbar app-wide) syncs the badge on mount and every poll.
+- The SW clears the badge on notification tap; the app then re-syncs on load.
+- Opening a post marks that post's bell notifications read (`mark_post_notifications_read`),
+  and opening a conversation marks its messages read — so the badge drops to the correct
+  remaining count. iOS badge reliability is confirmed on-device; Android launcher badges
+  are OEM-dependent (best-effort).
 
 ---
 
@@ -777,6 +847,63 @@ their own outgoing requests. Only the addressee can UPDATE status (accept/declin
 should change state should have the UPDATE policy. Never give the initiating party UPDATE access
 unless you explicitly restrict which columns they can change.
 
+### Web Push doesn't break the no-browser→Supabase rule
+
+**Concern:** would push notifications force browser calls to `supabase.co` (blocked by
+corporate DNS filters)? **No.** The browser's push subscription talks to the *browser's own*
+push service (`fcm.googleapis.com` / `web.push.apple.com`) — Google/Apple domains, never
+`supabase.co`. The only new browser→server call is `POST /api/push/subscribe`, on the app's
+own domain. All sending is server-side (Vercel/Postgres → push service → Supabase reads).
+
+### Send push from a `notifications` trigger, not from each action (Option C)
+
+**Problem:** six of the seven notification types are created by DB triggers, only
+`post_mention` in TypeScript. Sending push from each originating server action would
+duplicate recipient logic in ~7 places and drift from the triggers.
+**Decision:** one `AFTER INSERT ON notifications` trigger (the single convergence point)
+calls `/api/push/dispatch` via `pg_net`. Sending stays in Next.js + `web-push`; recipient
+logic is never duplicated (the dispatcher reads the already-correct row). This also touches
+**none** of the seven working notification paths — push is purely additive.
+**`pg_net`** is a Supabase-managed extension available on all tiers (same enable mechanism as
+the already-used `pg_cron`); its HTTP calls are async, so a dispatch failure never slows or
+rolls back the triggering action.
+
+### Notification `entity_id` is not always a post id — resolve before linking
+
+**Problem:** `post_comment` notifications store the **comment** id in `entity_id` (not the
+post id), so `/feed/{entity_id}` 404'd. Reactions and top-level mentions store the post id.
+This affected the push link, the in-app bell link, and badge-clearing — all built
+`/feed/{entity_id}` blindly.
+**Fix:** `resolvePostId(entity_id, entity_type)` — when `entity_type = 'comment'`, look up
+the comment's `post_id`. Used by the dispatch route, `getNotifications` (resolves an `href`
+per row server-side), and `mark_post_notifications_read` (matches comment rows via the
+comments→post join).
+**Rule:** never assume `notifications.entity_id` is a post id — resolve by `entity_type`.
+
+### The app-icon badge must track the true unread count, not be set-once
+
+**Problem:** the push handler *set* the badge but nothing cleared it; and clearing on tap to
+zero would be wrong if other items are unread.
+**Fix:** the badge always syncs to the authoritative `/api/notifications/count` total (bell +
+messages) — on app mount, every poll, and after read actions. The SW clears on tap; the app
+re-syncs on load. Opening a post/conversation marks *those* notifications read so the count
+(and badge) drops precisely. iOS on-device confirmed; Android launcher badges are OEM-dependent.
+
+### iOS doubles the app name if the push `title` is also the app name
+
+**Problem:** an installed iOS PWA shows the app name ("Kaenmai") in the notification header
+**and** the payload `title` as the bold first line — so `title: "Kaenmai"` printed
+"Kaenmai / from Kaenmai / <message>".
+**Fix:** put the actual action in `title` (e.g. "X commented on your post"), leave `body`
+empty. iOS then shows the app name once (header) and the action once (title).
+
+### Service worker must cache nothing unless you version it
+
+**Decision:** the PWA service worker has no `fetch` handler and caches nothing. It exists only
+for installability (iOS requirement) and to host push handlers. An unversioned cache is the
+classic way a service worker serves stale pages and appears to "break" a live site — avoided
+entirely by caching nothing.
+
 ---
 
 ## Feature plan
@@ -804,7 +931,8 @@ unless you explicitly restrict which columns they can change.
 - **18+ gate:** `/onboarding/age` — checkbox confirmation ("I am 18 or older"), `age_verified_at` timestamp stored; `guardAgeVerification()` on all protected pages
 - **Legal:** Privacy Policy and Terms of Service updated for GDPR compliance, sub-processors, age policy, block/report tools; governing law replaced with neutral applicable law statement
 - **RLS audit:** all 49 policies audited; fixed uuid/text cast mismatches, privilege escalation via requester UPDATE, uncorrelated post_vattams subquery, self-follow prevention
-- **Test suite:** 247 tests across unit / integration / component layers; CI via GitHub Actions
+- **PWA & Web Push:** installable home-screen app (manifest + no-cache service worker); Web Push notifications (Option C — one `notifications` trigger → `pg_net` → `/api/push/dispatch` → `web-push`) with per-device opt-in/off; app-icon badge synced to the true unread total. See the PWA & Web Push section above.
+- **Test suite:** 269 tests across unit / integration / component layers; CI via GitHub Actions
 
 ### Later phases
 
@@ -911,9 +1039,9 @@ npm run test:coverage # lcov + text coverage report
 
 | Layer | Directory | Count | What it covers |
 |-------|-----------|-------|----------------|
-| Unit | `src/__tests__/unit/` | 63 | `sanitize.ts`, `invite.ts`, `time.ts`, `constants.ts` |
-| Integration | `src/__tests__/integration/` | 110 | All server actions + all API route handlers |
-| Component | `src/__tests__/components/` | 66 | React components via `@testing-library/react` |
+| Unit | `src/__tests__/unit/` | 71 | `sanitize.ts`, `invite.ts`, `time.ts`, `constants.ts`, `push.ts` |
+| Integration | `src/__tests__/integration/` | 127 | All server actions + all API route handlers (incl. push subscribe/unsubscribe/dispatch) |
+| Component | `src/__tests__/components/` | 71 | React components via `@testing-library/react` |
 
 ### Supabase mock pattern
 

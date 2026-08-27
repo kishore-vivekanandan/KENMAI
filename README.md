@@ -37,7 +37,8 @@ V1 targets the fastest path to validation at ~€0, no credit card required.
 | Auth             | **Auth.js (NextAuth v5)** — Google OAuth, LinkedIn OIDC             |
 | Auth sessions    | Prisma + `@auth/prisma-adapter` → stored in Supabase Postgres       |
 | Email/password   | Supabase Auth (email verification via Gmail SMTP)                   |
-| Notifications    | Polling via `/api/notifications/count` (20s interval)               |
+| Notifications    | In-app polling via `/api/notifications/count` (20s) + Web Push to the phone |
+| Push / PWA       | Installable home-screen app; Web Push via `web-push` + VAPID, dispatched by a `notifications` trigger through `pg_net` |
 | Messaging        | Polling via `/api/messages` (5s interval while conversation open)   |
 | Rich text        | TipTap (headless) — Bold, Italic, Underline, Hyperlinks, `@` mentions, `#` Vattam tags |
 | HTML sanitization| Custom allowlist sanitizer (`src/lib/sanitize.ts`) — zero deps, allows mention/vattam-tag spans |
@@ -116,6 +117,10 @@ Copy [`.env.example`](./.env.example) to `.env.local` and fill in the values. Ne
 | `NEXT_PUBLIC_SITE_URL` | App base URL (e.g. `https://kaenmai.vercel.app`) |
 | `KAENMAI_INVITE_EMAILS` | Comma-separated list of invited emails for Alpha access. Leave empty to disable the gate. |
 | `KAENMAI_ADMIN_PROFILE_ID` | `authjs_users.id` of the admin account — all new users auto-follow this profile; admin can message anyone without a connection. |
+| `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | Web Push VAPID keypair (`npx web-push generate-vapid-keys`). Private key is server-only. |
+| `VAPID_SUBJECT` | VAPID contact URI, e.g. `mailto:kaenmai.admin@gmail.com`. |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | Same as `VAPID_PUBLIC_KEY`, exposed to the browser for subscribing. |
+| `PUSH_DISPATCH_SECRET` | Shared secret guarding `POST /api/push/dispatch` (must match the `app_config` seed). See `docs/pwa-push-plan.md`. |
 
 ---
 
@@ -155,13 +160,14 @@ Copy [`.env.example`](./.env.example) to `.env.local` and fill in the values. Ne
 - [x] **Time-based greeting on feed**
 - [x] **Connections page** — sections for Your Connections and Following with counts
 - [x] **Notifications** — bell (all types except `direct_message`); `post_mention` type added; clicking any notification routes correctly
+- [x] **Web Push notifications** — installable PWA; lock/home-screen push (message / mention / reaction / comment / follow / connect); per-device enable & turn-off; app-icon badge synced to unread count; iOS 16.4+ (Add to Home Screen first) and Android
 - [x] **Direct messaging** — unread dot + bold name on conversation list; badge clears when conversation opened (panel or page); `markConversationRead` RPC scoped per conversation
 - [x] **No direct browser → Supabase calls** — all client-side fetching via `/api/*` routes
 - [x] **Search** — navbar typeahead + `/search` page (Vattams / People / Posts / Orgs)
 - [x] **Public post sharing** — `/p/[id]` unauthenticated view, OG tags, join banner
-- [x] **Full mobile responsiveness** — bottom tab bar with user avatar on Profile tab
+- [x] **Full mobile responsiveness** — bottom tab bar (incl. messages pages) with user avatar on Profile tab
 - [x] Kaenmai logo + favicons + SEO metadata
-- [x] **Test suite** — 268 tests (unit / integration / component); CI via GitHub Actions
+- [x] **Test suite** — 269 tests (unit / integration / component); CI via GitHub Actions
 
 ### Planned
 
