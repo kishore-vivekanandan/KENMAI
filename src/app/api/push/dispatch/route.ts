@@ -16,8 +16,10 @@ export const dynamic = "force-dynamic";
  * post_mention server action) has already set recipient_id correctly.
  */
 
-// Notification-type → push copy. Mirrors NOTIF_LABELS in notification-item.tsx.
-const TITLE: Record<NotificationType, (actor: string) => string> = {
+// Notification-type → the human sentence. Mirrors NOTIF_LABELS in
+// notification-item.tsx. Used as the push TITLE (the prominent line); iOS shows
+// the app name ("Kaenmai") in the header already, so we don't repeat it there.
+const MESSAGE: Record<NotificationType, (actor: string) => string> = {
   follow:              (a) => `${a} started following you`,
   connection_request:  (a) => `${a} sent you a connection request`,
   connection_accepted: (a) => `${a} accepted your connection request`,
@@ -87,8 +89,10 @@ export async function POST(request: NextRequest) {
     .is("read_at", null);
 
   await sendPushToUser(notif.recipient_id, {
-    title: "Kaenmai",
-    body: TITLE[type]?.(actor) ?? `${actor} interacted with you`,
+    // The action is the title (prominent line); iOS renders the app name
+    // "Kaenmai" in the header, so repeating it as the title double-printed it.
+    title: MESSAGE[type]?.(actor) ?? `${actor} interacted with you`,
+    body: "",
     url: hrefFor(type, notif.entity_id),
     badge: count ?? undefined,
   });

@@ -73,7 +73,7 @@ describe("POST /api/push/dispatch", () => {
     expect(mockSendPushToUser).toHaveBeenCalledWith(
       "user-2",
       expect.objectContaining({
-        body: "Ravi mentioned you in a post",
+        title: "Ravi mentioned you in a post",
         url: "/feed/post-9",
         badge: 3,
       }),
@@ -87,7 +87,7 @@ describe("POST /api/push/dispatch", () => {
     await dispatch(makeRequest({ notification_id: "n-2" }));
     expect(mockSendPushToUser).toHaveBeenCalledWith(
       "user-2",
-      expect.objectContaining({ url: "/messages", body: "Priya sent you a message" }),
+      expect.objectContaining({ url: "/messages", title: "Priya sent you a message" }),
     );
   });
 
@@ -98,7 +98,7 @@ describe("POST /api/push/dispatch", () => {
     await dispatch(makeRequest({ notification_id: "n-3" }));
     expect(mockSendPushToUser).toHaveBeenCalledWith(
       "user-2",
-      expect.objectContaining({ url: "/connections", body: "Someone started following you" }),
+      expect.objectContaining({ url: "/connections", title: "Someone started following you" }),
     );
   });
 });
