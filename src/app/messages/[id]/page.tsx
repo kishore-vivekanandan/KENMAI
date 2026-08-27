@@ -8,6 +8,7 @@ import { getConversation, getMessages, markConversationReadQuery } from "@/featu
 import { MessageThread } from "@/features/messaging/message-thread";
 import { MessageComposer } from "@/features/messaging/message-composer";
 import { Navbar } from "@/components/navbar";
+import { BottomNav } from "@/components/bottom-nav";
 
 export default async function ConversationPage({
   params,
@@ -36,7 +37,7 @@ export default async function ConversationPage({
   return (
     <>
       <Navbar />
-      <div className="k-page k-page-chat" style={{ maxWidth: 720, display: "flex", flexDirection: "column" }}>
+      <div className="k-page k-page-chat k-page-chat-with-nav" style={{ maxWidth: 720, display: "flex", flexDirection: "column" }}>
         <div style={{ display: "flex", alignItems: "center", gap: "0.85rem", marginBottom: "1.25rem", paddingBottom: "1.25rem", borderBottom: "1px solid var(--card-border)", flexShrink: 0 }}>
           <Link href="/messages" className="k-back" style={{ marginRight: "0.25rem" }}>←</Link>
           {other.avatar_url ? (
@@ -54,6 +55,7 @@ export default async function ConversationPage({
         <MessageThread conversationId={id} initialMessages={messages} currentUserId={session.user.id} />
         <MessageComposer conversationId={id} />
       </div>
+      <BottomNav />
     </>
   );
 }

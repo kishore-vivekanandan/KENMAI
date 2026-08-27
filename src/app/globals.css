@@ -1172,6 +1172,12 @@ body {
     padding-bottom: 1rem;
   }
 
+  /* When the bottom tab bar is present (56px + safe area), shrink the chat
+     area so the composer clears the bar instead of hiding behind it. */
+  .k-page-chat-with-nav {
+    height: calc(100dvh - 52px - 56px - env(safe-area-inset-bottom));
+  }
+
   /* ── Typeahead: don't overflow viewport, anchor to navbar on mobile ── */
   .k-typeahead {
     min-width: 0;

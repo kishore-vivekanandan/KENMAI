@@ -6,6 +6,7 @@ import { guardAgeVerification } from "@/lib/guard-age";
 import { getConversations } from "@/features/messaging/queries";
 import { ConversationList } from "@/features/messaging/conversation-list";
 import { Navbar } from "@/components/navbar";
+import { BottomNav } from "@/components/bottom-nav";
 
 export default async function MessagesPage() {
   const session = await auth();
@@ -27,6 +28,7 @@ export default async function MessagesPage() {
           <ConversationList conversations={conversations} />
         </div>
       </div>
+      <BottomNav />
     </>
   );
 }
