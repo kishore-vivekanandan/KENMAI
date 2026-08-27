@@ -161,7 +161,7 @@ Copy [`.env.example`](./.env.example) to `.env.local` and fill in the values. Ne
 - [x] **Public post sharing** — `/p/[id]` unauthenticated view, OG tags, join banner
 - [x] **Full mobile responsiveness** — bottom tab bar with user avatar on Profile tab
 - [x] Kaenmai logo + favicons + SEO metadata
-- [x] **Test suite** — 247 tests (unit / integration / component); CI via GitHub Actions
+- [x] **Test suite** — 268 tests (unit / integration / component); CI via GitHub Actions
 
 ### Planned
 

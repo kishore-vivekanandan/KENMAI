@@ -215,3 +215,79 @@ Code cost is small; the uncertainty is entirely OS-side, not implementation-side
 - The 7 notification-creation paths (6 triggers + `notifyMentions`).
 - Existing notification rows, types, or routing.
 ```
+
+---
+
+## Layer 2 — IMPLEMENTED (activation runbook)
+
+Code is merged. Push stays **completely inert** until the steps below are done —
+no VAPID keys → `sendPushToUser` returns early; no `app_config` rows → the
+Postgres trigger no-ops. So deploying the code changes nothing until you activate it.
+
+### 1. Generate VAPID keys (once)
+
+```bash
+npx web-push generate-vapid-keys
+```
+
+### 2. Set Vercel env vars (Production + Preview)
+
+| Var | Value |
+|-----|-------|
+| `VAPID_PUBLIC_KEY` | the generated public key |
+| `VAPID_PRIVATE_KEY` | the generated private key |
+| `VAPID_SUBJECT` | `mailto:kaenmai.admin@gmail.com` |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | same as `VAPID_PUBLIC_KEY` (exposed to browser) |
+| `PUSH_DISPATCH_SECRET` | `openssl rand -base64 32` |
+
+Redeploy so the vars take effect.
+
+### 3. Apply the two migrations
+
+`20260828100000_push_subscriptions.sql` and `20260828110000_push_dispatch_trigger.sql`
+(via `supabase db push` or the dashboard). The second enables `pg_net` and creates
+the `app_config` table + the trigger.
+
+### 4. Seed the dispatch config (so the trigger knows where to POST + the secret)
+
+Run in the Supabase SQL editor (NOT a migration — keeps the secret out of git):
+
+```sql
+insert into public.app_config (key, value) values
+  ('push_dispatch_url',    'https://kaenmai.vercel.app/api/push/dispatch'),
+  ('push_dispatch_secret', '<the same value as PUSH_DISPATCH_SECRET>')
+on conflict (key) do update set value = excluded.value;
+```
+
+### 5. Test end to end
+
+1. On an **installed** PWA (iPhone 16.4+ must Add to Home Screen first), open
+   Profile → Privacy & data → **Enable notifications**, grant permission.
+2. From another account, message or mention that user.
+3. The notification should appear on the lock/home screen; tapping it opens the
+   post/conversation.
+
+### Rollback
+
+Fully reversible without touching working code:
+- Remove the `app_config` rows → trigger no-ops (push silently off).
+- Or `drop trigger notifications_dispatch_push on public.notifications;`.
+- The seven existing notification-creation paths were never modified.
+
+### Flow (as built)
+
+```
+event (message/follow/mention/…) → existing path inserts notifications row
+   → AFTER INSERT trigger (pg_net, async) → POST /api/push/dispatch {notification_id}
+   → route verifies PUSH_DISPATCH_SECRET, loads row + recipient subs
+   → web-push → FCM / Apple push service → phone → sw.js shows notification
+   → tap → notificationclick → focus/open the target URL
+```
+
+### Notes
+- The 3 `npm audit` high-severity advisories are in `prisma`/`deepmerge-ts`
+  (pre-existing, unrelated to `web-push`); fixing them is a Prisma downgrade,
+  tracked separately.
+- Badge count (Layer 3) is already wired opportunistically: the dispatch payload
+  carries the unread count and `sw.js` calls `setAppBadge`. iOS reliability to be
+  confirmed on a real installed device before relying on it.

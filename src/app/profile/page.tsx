@@ -14,6 +14,7 @@ import { AffiliationsSection } from "@/features/affiliations/affiliations-sectio
 import { ProfileVisibilityToggle } from "@/features/profiles/profile-visibility-toggle";
 import { DataExportButton } from "@/features/privacy/data-export-button";
 import { DeleteAccountButton } from "@/features/privacy/delete-account-button";
+import { EnableNotificationsButton } from "@/features/notifications/enable-notifications-button";
 import { AvatarUpload } from "@/features/profiles/avatar-upload";
 import { Navbar } from "@/components/navbar";
 import { BottomNav } from "@/components/bottom-nav";
@@ -168,6 +169,16 @@ export default async function ProfilePage() {
 
         <section className="k-card" style={{ marginTop: "1.25rem" }}>
           <h2 className="k-section-title" style={{ marginBottom: "1.25rem" }}>Privacy &amp; data</h2>
+
+          {/* 0. Push notifications */}
+          <p style={{ fontSize: "0.85rem", fontWeight: 600, color: "var(--text-primary)", margin: "0 0 0.35rem" }}>Notifications</p>
+          <p style={{ fontSize: "0.82rem", color: "var(--text-secondary)", margin: "0 0 0.85rem", lineHeight: 1.6 }}>
+            Get notified on this device when someone messages, mentions, or connects with you —
+            even when Kaenmai is closed. Install Kaenmai to your home screen first on iPhone.
+          </p>
+          <EnableNotificationsButton />
+
+          <hr style={{ border: "none", borderTop: "1px solid var(--card-border)", margin: "1.25rem 0" }} />
 
           {/* 1. Profile visibility */}
           <p style={{ fontSize: "0.85rem", fontWeight: 600, color: "var(--text-primary)", margin: "0 0 0.5rem" }}>Profile visibility</p>

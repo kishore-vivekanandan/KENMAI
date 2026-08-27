@@ -1,15 +1,17 @@
-// Kaenmai service worker — Layer 1 (installability only).
+// Kaenmai service worker.
 //
-// Deliberately minimal: it does NOT intercept fetches and does NOT cache any
-// pages or assets. Every navigation and request hits the network exactly as it
-// would without a service worker. This eliminates the classic "PWA served me a
-// stale page" failure mode — there is no cache to go stale.
+// Deliberately minimal on the caching front: it does NOT intercept fetches and
+// does NOT cache any pages or assets. Every navigation and request hits the
+// network exactly as it would without a service worker. This eliminates the
+// classic "PWA served me a stale page" failure mode — there is no cache to go
+// stale.
 //
-// Why it exists at all:
-//   1. iOS Safari only treats a site as an installable app (and only allows Web
-//      Push later) when a service worker is registered.
-//   2. It is the future home of the `push` and `notificationclick` handlers
-//      added in Layer 2. None of that is present yet.
+// It does two things:
+//   1. Makes the site installable (iOS Safari only treats a site as an
+//      installable app, and only allows Web Push, when a service worker is
+//      registered).
+//   2. Handles Web Push: shows notifications and routes clicks (see the `push`
+//      and `notificationclick` handlers below).
 //
 // If you ever add caching here, use a versioned cache with an explicit update
 // strategy — an unversioned cache is how a service worker breaks a live site.
@@ -25,3 +27,74 @@ self.addEventListener("activate", (event) => {
 });
 
 // Intentionally no `fetch` handler: requests go straight to the network.
+
+// ── Web Push (Layer 2) ──────────────────────────────────────────────────────
+// Show a notification when the push service delivers one, even if no tab is
+// open. Payload is JSON: { title, body, url, badge? }.
+self.addEventListener("push", (event) => {
+  let payload = {};
+  try {
+    payload = event.data ? event.data.json() : {};
+  } catch {
+    payload = {};
+  }
+
+  const title = payload.title || "Kaenmai";
+  const options = {
+    body: payload.body || "",
+    icon: "/favicon/android-chrome-192x192.png",
+    badge: "/favicon/favicon-32x32.png",
+    // Stash the target URL so notificationclick can route to it.
+    data: { url: payload.url || "/feed" },
+  };
+
+  event.waitUntil(
+    (async () => {
+      await self.registration.showNotification(title, options);
+      // App-icon badge count (Layer 3). Best-effort — unsupported on some
+      // platforms; guarded so it never throws.
+      if (typeof payload.badge === "number" && self.navigator.setAppBadge) {
+        try {
+          if (payload.badge > 0) {
+            await self.navigator.setAppBadge(payload.badge);
+          } else {
+            await self.navigator.clearAppBadge();
+          }
+        } catch {
+          /* badge unsupported — ignore */
+        }
+      }
+    })(),
+  );
+});
+
+// Focus an existing tab (navigating it to the target) or open a new one.
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = (event.notification.data && event.notification.data.url) || "/feed";
+
+  event.waitUntil(
+    (async () => {
+      const allClients = await self.clients.matchAll({
+        type: "window",
+        includeUncontrolled: true,
+      });
+      for (const client of allClients) {
+        if ("focus" in client) {
+          await client.focus();
+          if ("navigate" in client) {
+            try {
+              await client.navigate(url);
+            } catch {
+              /* cross-origin or not allowed — ignore */
+            }
+          }
+          return;
+        }
+      }
+      if (self.clients.openWindow) {
+        await self.clients.openWindow(url);
+      }
+    })(),
+  );
+});
