@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { sanitizePostHtml, HTML_RE, renderMentions } from "@/lib/sanitize";
 import { getComments, getPost, getReactionSummary } from "@/features/posts/queries";
+import { markPostNotificationsReadQuery } from "@/features/notifications/queries";
 import { linkify } from "@/features/posts/linkify";
 import { ReactionBar } from "@/features/posts/reaction-bar";
 import { DeletePostButton } from "@/features/posts/delete-post-button";
@@ -31,6 +32,10 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
   ]);
 
   if (!post) notFound();
+
+  // Clear this post's bell notifications (reaction/comment/mention) now that
+  // the user is viewing it, so the app-icon badge drops after a push tap.
+  await markPostNotificationsReadQuery(id, session.user.id);
 
   const authorName = post.author_name ?? "Someone";
   const isMine = post.author_id === session.user.id;

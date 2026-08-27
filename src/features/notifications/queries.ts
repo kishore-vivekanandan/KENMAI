@@ -24,3 +24,17 @@ export async function getUnreadCount(userId: string): Promise<number> {
     .neq("type", "direct_message"); // direct_message shown in messages badge only
   return count ?? 0;
 }
+
+/**
+ * Marks the user's bell notifications for a specific post read (reaction /
+ * comment / mention). Called when the post page opens so the app-icon badge
+ * clears after tapping a push notification. A plain query (not a server
+ * action) so it can be awaited inside the server component (see React #441).
+ */
+export async function markPostNotificationsReadQuery(postId: string, userId: string): Promise<void> {
+  const supabase = createClient();
+  await supabase.rpc("mark_post_notifications_read", {
+    p_user_id: userId,
+    p_post_id: postId,
+  });
+}
