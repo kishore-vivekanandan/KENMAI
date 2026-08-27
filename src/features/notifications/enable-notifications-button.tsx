@@ -3,13 +3,14 @@
 import { useEffect, useState } from "react";
 
 /**
- * "Enable notifications" toggle. Handles the full Web Push opt-in from a user
+ * "Enable notifications" control. Handles the full Web Push opt-in from a user
  * gesture: request permission → subscribe via the service worker with the VAPID
  * public key → persist the subscription server-side (POST /api/push/subscribe).
  *
- * Feature-detected end to end: renders nothing where push isn't supported
- * (older iOS, non-installed iOS, unsupported browsers). The browser talks only
- * to its own push service and to our own /api routes — never to supabase.co.
+ * Feature-detected end to end: renders a not-supported note where push isn't
+ * available (older iOS, non-installed iOS, unsupported browsers). The browser
+ * talks only to its own push service and to our own /api routes — never to
+ * supabase.co.
  */
 
 // VAPID public keys are base64url; the PushManager needs a BufferSource.
@@ -22,36 +23,74 @@ function urlBase64ToUint8Array(base64: string): ArrayBuffer {
   return out.buffer;
 }
 
-type Status = "unsupported" | "default" | "granted" | "denied" | "busy";
+// checking      — determining current state on mount
+// unsupported   — this browser/context can't do push
+// prompt        — permission not yet decided; show the enable button
+// busy          — enable in progress
+// subscribed    — permission granted AND a subscription exists on this device
+// denied        — permission was denied in the browser
+// error         — an attempt failed; let the user retry
+type Status =
+  | "checking"
+  | "unsupported"
+  | "prompt"
+  | "busy"
+  | "subscribed"
+  | "denied"
+  | "error";
 
 export function EnableNotificationsButton() {
-  const [status, setStatus] = useState<Status>("busy");
+  const [status, setStatus] = useState<Status>("checking");
 
   useEffect(() => {
-    if (
-      typeof window === "undefined" ||
-      !("serviceWorker" in navigator) ||
-      !("PushManager" in window) ||
-      !("Notification" in window)
-    ) {
-      setStatus("unsupported");
-      return;
+    async function detect() {
+      if (
+        typeof window === "undefined" ||
+        !("serviceWorker" in navigator) ||
+        !("PushManager" in window) ||
+        !("Notification" in window)
+      ) {
+        setStatus("unsupported");
+        return;
+      }
+      if (Notification.permission === "denied") {
+        setStatus("denied");
+        return;
+      }
+      if (Notification.permission === "granted") {
+        // Granted at the browser level — but is this device actually
+        // subscribed? (Permission can be granted while the subscription was
+        // never created or was cleared.)
+        try {
+          const registration = await navigator.serviceWorker.ready;
+          const existing = await registration.pushManager.getSubscription();
+          setStatus(existing ? "subscribed" : "prompt");
+        } catch {
+          setStatus("prompt");
+        }
+        return;
+      }
+      setStatus("prompt");
     }
-    setStatus(Notification.permission as Status);
+    detect();
   }, []);
 
   async function enable() {
     setStatus("busy");
     try {
       const permission = await Notification.requestPermission();
+      if (permission === "denied") {
+        setStatus("denied");
+        return;
+      }
       if (permission !== "granted") {
-        setStatus(permission as Status);
+        setStatus("prompt");
         return;
       }
 
       const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
       if (!publicKey) {
-        setStatus("default");
+        setStatus("error");
         return;
       }
 
@@ -69,32 +108,56 @@ export function EnableNotificationsButton() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(subscription.toJSON()),
       });
-      setStatus(res.ok ? "granted" : "default");
+      setStatus(res.ok ? "subscribed" : "error");
     } catch {
-      setStatus("default");
+      setStatus("error");
     }
   }
 
-  if (status === "unsupported" || status === "granted") return null;
+  if (status === "checking") return null;
+
+  if (status === "unsupported") {
+    return (
+      <p style={{ fontSize: "0.78rem", color: "var(--text-muted)", margin: 0 }}>
+        Push notifications aren&apos;t supported here. On iPhone, add Kaenmai to
+        your home screen first, then open it from there to enable them.
+      </p>
+    );
+  }
+
+  if (status === "subscribed") {
+    return (
+      <p style={{ fontSize: "0.82rem", color: "var(--teal)", margin: 0, fontWeight: 600 }}>
+        ✓ Notifications are on for this device.
+      </p>
+    );
+  }
 
   if (status === "denied") {
     return (
       <p style={{ fontSize: "0.78rem", color: "var(--text-muted)", margin: 0 }}>
-        Notifications are blocked. Enable them in your browser settings to get
-        alerts when someone messages or mentions you.
+        Notifications are blocked. Enable them in your browser or iOS settings to
+        get alerts when someone messages or mentions you.
       </p>
     );
   }
 
   return (
-    <button
-      type="button"
-      className="k-btn-outline"
-      onClick={enable}
-      disabled={status === "busy"}
-      style={{ fontSize: "0.8rem" }}
-    >
-      {status === "busy" ? "…" : "Enable notifications"}
-    </button>
+    <div style={{ display: "flex", flexDirection: "column", gap: "0.4rem", alignItems: "flex-start" }}>
+      <button
+        type="button"
+        className="k-btn-outline"
+        onClick={enable}
+        disabled={status === "busy"}
+        style={{ fontSize: "0.8rem" }}
+      >
+        {status === "busy" ? "Enabling…" : "Enable notifications"}
+      </button>
+      {status === "error" && (
+        <p style={{ fontSize: "0.78rem", color: "var(--danger, #b42318)", margin: 0 }}>
+          Something went wrong. Please try again.
+        </p>
+      )}
+    </div>
   );
 }
