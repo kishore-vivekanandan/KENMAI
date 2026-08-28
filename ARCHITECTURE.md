@@ -276,6 +276,22 @@ The app is fully responsive at both desktop (≥640px) and mobile (<640px):
 
 `100dvh` is used throughout (not `100vh`) to correctly account for mobile browser chrome.
 
+### Loading skeletons (navigation feedback)
+
+In standalone PWA mode there is no browser chrome, so a page navigation gave no
+visual feedback while the destination loaded. Each authenticated route has a
+`loading.tsx` that renders a shared `<PageSkeleton>` (`src/components/page-skeleton.tsx`)
+via React Suspense while the route's server component fetches.
+
+- The skeleton is **pure static markup** (no data fetch, so it can't itself
+  suspend). It reproduces the real navbar/bottom-nav chrome — actual logo and
+  SVG icons — so only the content area reads as loading; the frame is identical
+  to the loaded page. Only the data-driven bits (avatar, unread counts) are
+  placeholders.
+- Shimmer via `.k-skeleton`; disabled under `prefers-reduced-motion`.
+- Not added to static/fast pages (landing, login, legal). Next may also skip the
+  skeleton for prefetched routes (instant navigation) — expected.
+
 ---
 
 ## Rich text posts

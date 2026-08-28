@@ -165,6 +165,7 @@ Copy [`.env.example`](./.env.example) to `.env.local` and fill in the values. Ne
 - [x] **Search** — navbar typeahead + `/search` page (Vattams / People / Posts / Orgs)
 - [x] **Public post sharing** — `/p/[id]` unauthenticated view, OG tags, join banner
 - [x] **Full mobile responsiveness** — bottom tab bar (incl. messages pages) with user avatar on Profile tab
+- [x] **Loading skeletons** — route-level `loading.tsx` fallbacks show a skeleton (matching the real navbar/bottom-nav chrome) during navigation, so standalone PWA users get feedback where there's no browser bar
 - [x] Kaenmai logo + favicons + SEO metadata
 - [x] **Test suite** — 271 tests (unit / integration / component); CI via GitHub Actions
 
