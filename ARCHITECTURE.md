@@ -284,10 +284,15 @@ visual feedback while the destination loaded. Each authenticated route has a
 via React Suspense while the route's server component fetches.
 
 - The skeleton is **pure static markup** (no data fetch, so it can't itself
-  suspend). It reproduces the real navbar/bottom-nav chrome — actual logo and
-  SVG icons — so only the content area reads as loading; the frame is identical
-  to the loaded page. Only the data-driven bits (avatar, unread counts) are
-  placeholders.
+  suspend). It reproduces the real navbar/bottom-nav chrome — actual logo
+  (marked `priority` so it doesn't re-flash) and SVG icons — so only the content
+  area reads as loading; the frame is identical to the loaded page.
+- The **profile avatar** is cached in `localStorage` on every real navbar render
+  (`AvatarCacheWriter`) and read back by the skeleton (`CachedAvatar`), so it
+  stays visible across navigations instead of flashing to a blank circle. Falls
+  back to the shimmer placeholder only on the first-ever load (nothing cached) or
+  when `localStorage` is unavailable; self-refreshes when the avatar changes.
+  Unread counts remain placeholders (they need live data).
 - Shimmer via `.k-skeleton`; disabled under `prefers-reduced-motion`.
 - Not added to static/fast pages (landing, login, legal). Next may also skip the
   skeleton for prefetched routes (instant navigation) — expected.
