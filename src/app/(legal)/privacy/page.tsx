@@ -16,8 +16,8 @@ export default function PrivacyPage() {
         under the General Data Protection Regulation (GDPR) and UK GDPR.
       </p>
       <p>
-        Kaenmai is currently a non-commercial, invite-only Alpha MVP made available to limited test users, currently under active development. The operator is an
-        individual and can be contacted at{" "}
+        Kaenmai is currently a non-commercial, invite-only Alpha MVP made available to limited test users, currently under active development.
+        You can reach out to the admin at{" "}
         <a href="mailto:kaenmai.admin@gmail.com">kaenmai.admin@gmail.com</a>.
       </p>
 
