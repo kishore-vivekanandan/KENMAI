@@ -8,15 +8,15 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy Policy" lastUpdated="26 August 2026">
+    <LegalPage title="Privacy Policy" lastUpdated="28 August 2026">
       <p>
-        Kaenmai (&ldquo;we&rdquo;, &ldquo;us&rdquo;) is a non-commercial community experiment for connecting with people
+        Kaenmai (&ldquo;we&rdquo;, &ldquo;us&rdquo;) is a non-commercial, invite-only Alpha MVP for connecting with people
         from your affiliated organisations — companies, universities, teams, and communities.
         This policy explains what personal data we collect, how we use it, and your rights
         under the General Data Protection Regulation (GDPR) and UK GDPR.
       </p>
       <p>
-        Kaenmai is currently an early-stage, invite-only community experiment. The operator is an
+        Kaenmai is currently a non-commercial, invite-only Alpha MVP made available to limited test users, currently under active development. The operator is an
         individual and can be contacted at{" "}
         <a href="mailto:kaenmai.admin@gmail.com">kaenmai.admin@gmail.com</a>.
       </p>

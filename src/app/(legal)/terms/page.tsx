@@ -8,14 +8,14 @@ export const metadata: Metadata = {
 
 export default function TermsPage() {
   return (
-    <LegalPage title="Terms of Service" lastUpdated="26 August 2026">
+    <LegalPage title="Terms of Service" lastUpdated="28 August 2026">
       <p>Welcome to Kaenmai.</p>
       <p>
         These Terms of Service (&ldquo;Terms&rdquo;) govern your use of Kaenmai. By signing
         in to or using Kaenmai, you agree to these Terms. Please read them carefully.
       </p>
       <p>
-        Kaenmai is an early-stage, invite-only non-commercial community experiment currently under active development.
+        Kaenmai is a non-commercial, invite-only Alpha MVP made available to limited test users, currently under active development.
         Features, limits, and aspects of the service may change as Kaenmai evolves.
       </p>
 

@@ -9,7 +9,7 @@ import { signUpWithEmail, signInWithEmail } from "@/app/auth/actions";
 
 type Tab = "signin" | "signup";
 
-const NOT_INVITED_MSG = "Kaenmai is currently invite-only. Your email is not on the list — please stay tuned for when we open up.";
+const NOT_INVITED_MSG = "Kaenmai is currently an invite-only Alpha MVP for test users. Your email is not on the list — you shouldn't access Kaenmai at this moment.";
 
 function PasswordInput({ name, placeholder, autoComplete }: { name: string; placeholder: string; autoComplete?: string }) {
   const [show, setShow] = useState(false);
@@ -102,8 +102,8 @@ function LoginPageInner() {
         }}>
           <span style={{ fontSize: "0.9rem", flexShrink: 0, marginTop: "0.05rem" }}>🔒</span>
           <p style={{ fontSize: "0.78rem", color: "rgba(255,255,255,0.52)", margin: 0, lineHeight: 1.6 }}>
-            Kaenmai is currently <strong style={{ color: "rgba(255,255,255,0.72)", fontWeight: 600 }}>invite-only</strong>.
-            If you have an invite, go ahead. Otherwise, stay tuned — we&rsquo;re opening up soon.
+            Kaenmai is currently an <strong style={{ color: "rgba(255,255,255,0.72)", fontWeight: 600 }}>invite-only Alpha MVP for test users</strong>.
+            If you have an invite, go ahead. Otherwise you shouldn&rsquo;t access Kaenmai at this moment.
           </p>
         </div>
 
