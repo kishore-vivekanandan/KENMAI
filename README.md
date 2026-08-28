@@ -115,7 +115,6 @@ Copy [`.env.example`](./.env.example) to `.env.local` and fill in the values. Ne
 | `AUTH_LINKEDIN_ID` | LinkedIn App Client ID |
 | `AUTH_LINKEDIN_SECRET` | LinkedIn App Client Secret |
 | `NEXT_PUBLIC_SITE_URL` | App base URL (e.g. `https://kaenmai.vercel.app`) |
-| `KAENMAI_INVITE_EMAILS` | Comma-separated list of invited emails for Alpha access. Leave empty to disable the gate. |
 | `KAENMAI_ADMIN_PROFILE_ID` | `authjs_users.id` of the admin account — all new users auto-follow this profile; admin can message anyone without a connection. |
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | Web Push VAPID keypair (`npx web-push generate-vapid-keys`). Private key is server-only. |
 | `VAPID_SUBJECT` | VAPID contact URI, e.g. `mailto:kaenmai.admin@gmail.com`. |
@@ -167,7 +166,7 @@ Copy [`.env.example`](./.env.example) to `.env.local` and fill in the values. Ne
 - [x] **Public post sharing** — `/p/[id]` unauthenticated view, OG tags, join banner
 - [x] **Full mobile responsiveness** — bottom tab bar (incl. messages pages) with user avatar on Profile tab
 - [x] Kaenmai logo + favicons + SEO metadata
-- [x] **Test suite** — 269 tests (unit / integration / component); CI via GitHub Actions
+- [x] **Test suite** — 271 tests (unit / integration / component); CI via GitHub Actions
 
 ### Planned
 

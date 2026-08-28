@@ -16,7 +16,7 @@ export async function signUpWithEmail(
   const password = formData.get("password") as string;
   if (!email || !password) return { error: "Email and password are required." };
   if (password.length < 8) return { error: "Password must be at least 8 characters." };
-  if (!isInvited(email)) return { error: "not_invited" };
+  if (!(await isInvited(email))) return { error: "not_invited" };
 
   const supabase = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -38,7 +38,7 @@ export async function signInWithEmail(
   const email = (formData.get("email") as string)?.trim().toLowerCase();
   const password = formData.get("password") as string;
   if (!email || !password) return { error: "Email and password are required." };
-  if (!isInvited(email)) return { error: "not_invited" };
+  if (!(await isInvited(email))) return { error: "not_invited" };
 
   // Validate password against Supabase Auth (source of truth for passwords)
   const anonClient = createClient(

@@ -925,14 +925,14 @@ entirely by caching nothing.
 - **Search:** navbar typeahead + `/search` page with Vattams / People / Posts / Orgs sections; HTML stripped from post previews
 - **Mobile:** full responsive layout — bottom tab bar with user avatar on Profile tab, search takeover, safe-area handling
 - **Public sharing:** `/p/[id]` unauthenticated post view with share link, OG tags, join banner
-- **Alpha gate:** `KAENMAI_INVITE_EMAILS` env var; all new users auto-follow admin; admin open messaging without connection
+- **Alpha gate:** DB-backed `invites` table managed via `/admin` (empty table = open access); all new users auto-follow admin; admin open messaging without connection
 - **Safety:** block user (bidirectional, feed/discovery/messaging enforced), report content/user (5 reasons + details), admin dashboard `/admin` (404 for non-admin)
 - **Privacy & data (GDPR):** data export (JSON, Profile → Privacy & data), account deletion (30-day soft delete + pg_cron + Vercel cron), profile visibility toggle
 - **18+ gate:** `/onboarding/age` — checkbox confirmation ("I am 18 or older"), `age_verified_at` timestamp stored; `guardAgeVerification()` on all protected pages
 - **Legal:** Privacy Policy and Terms of Service updated for GDPR compliance, sub-processors, age policy, block/report tools; governing law replaced with neutral applicable law statement
 - **RLS audit:** all 49 policies audited; fixed uuid/text cast mismatches, privilege escalation via requester UPDATE, uncorrelated post_vattams subquery, self-follow prevention
 - **PWA & Web Push:** installable home-screen app (manifest + no-cache service worker); Web Push notifications (Option C — one `notifications` trigger → `pg_net` → `/api/push/dispatch` → `web-push`) with per-device opt-in/off; app-icon badge synced to the true unread total. See the PWA & Web Push section above.
-- **Test suite:** 269 tests across unit / integration / component layers; CI via GitHub Actions
+- **Test suite:** 271 tests across unit / integration / component layers; CI via GitHub Actions
 
 ### Later phases
 

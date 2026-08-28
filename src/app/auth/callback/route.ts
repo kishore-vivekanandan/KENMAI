@@ -43,7 +43,7 @@ export async function GET(request: Request) {
     // so the user lands on /feed fully authenticated via auth(), not just via
     // the Supabase sb-* cookie which auth() doesn't read.
     const email = data?.user?.email;
-    if (email && isInvited(email)) {
+    if (email && (await isInvited(email))) {
       const userId = await createAuthSession(email);
       if (userId) return buildRedirect("/feed");
     }

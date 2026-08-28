@@ -65,7 +65,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
   ],
   callbacks: {
     async signIn({ user, account }) {
-      if (!isInvited(user.email)) return false;
+      if (!(await isInvited(user.email))) return false;
 
       // Strict OAuth account linking: if this providerAccountId is already
       // linked to a user, the email must match exactly.
