@@ -6,6 +6,7 @@ import { getUnreadMessageCount, getConversations } from "@/features/messaging/qu
 import { BellButton } from "@/features/notifications/bell-button";
 import { MessagesButton } from "@/features/messaging/messages-button";
 import { SearchInput } from "@/features/search/search-input";
+import { AvatarCacheWriter } from "@/components/avatar-cache";
 
 function NavAvatar({ avatarUrl, displayName, size }: { avatarUrl: string | null; displayName: string | null; size: number }) {
   const initial = (displayName ?? "?").charAt(0).toUpperCase();
@@ -96,10 +97,11 @@ export async function Navbar({ active }: NavbarProps) {
 
   return (
     <nav className="k-navbar">
+      <AvatarCacheWriter url={profile?.avatar_url ?? null} />
       <div className="k-navbar-inner">
         {/* Logo → Feed */}
         <Link href="/feed" className="k-logo">
-          <Image src="/logo-white.png" alt="Kaenmai" width={60} height={60} style={{ flexShrink: 0 }} />
+          <Image src="/logo-white.png" alt="Kaenmai" width={60} height={60} priority style={{ flexShrink: 0 }} />
           <span>
             <span className="k-logo-text">Kaenmai</span>
             <span className="k-logo-ta" lang="ta">கேண்மை</span>

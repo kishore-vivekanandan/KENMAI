@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { CachedAvatar } from "@/components/cached-avatar";
 
 // Shared loading skeleton shown during route navigation (Next.js loading.tsx).
 //
@@ -84,7 +85,7 @@ export function PageSkeleton({ cards = 3 }: { cards?: number }) {
       <nav className="k-navbar" aria-hidden>
         <div className="k-navbar-inner">
           <span className="k-logo">
-            <Image src="/logo-white.png" alt="Kaenmai" width={60} height={60} style={{ flexShrink: 0 }} />
+            <Image src="/logo-white.png" alt="Kaenmai" width={60} height={60} priority style={{ flexShrink: 0 }} />
             <span>
               <span className="k-logo-text">Kaenmai</span>
               <span className="k-logo-ta" lang="ta">கேண்மை</span>
@@ -114,7 +115,7 @@ export function PageSkeleton({ cards = 3 }: { cards?: number }) {
         <span className="k-bottom-nav-item"><IconCompass /><span>Discover</span></span>
         <span className="k-bottom-nav-item"><IconUsers /><span>Connect</span></span>
         <span className="k-bottom-nav-item">
-          <span className="k-skeleton" style={{ width: 24, height: 24, borderRadius: "999px" }} />
+          <CachedAvatar size={24} />
           <span>Profile</span>
         </span>
       </nav>
