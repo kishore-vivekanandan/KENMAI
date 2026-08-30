@@ -1,0 +1,84 @@
+# Kaenmai — Functionality Roadmap
+
+**Status as of 30 Aug 2026.** The core social loop is complete and working in
+production (invite-only alpha): identity (OAuth + email/password) → profile →
+affiliations → discovery → follow/connect (150/1000 limits) → post/comment/react
+(rich text, `#Vattam` tags, `@mentions`) → 1:1 messaging → notifications (in-app
+polling + Web Push) → search → block/report + `/admin` → GDPR tooling (export,
+30-day deletion, visibility) → installable PWA with loading skeletons.
+
+**Bottom line:** no *feature* is missing to validate the alpha — the loop works.
+What's missing splits into three buckets. This doc prioritizes them. Effort is
+rough (S = <1 day, M = 1–3 days, L = 1–2 weeks) for a single developer with AI
+assistance.
+
+Legend: 🔴 do before/while inviting real users · 🟡 soon after · 🟢 later/scale.
+
+---
+
+## Bucket 1 — Operational & safety hardening (bites you *with* real users)
+
+These aren't glamorous, but they become painful precisely because people use the
+app. Verified: none of these exist today.
+
+| Pri | Item | Why it matters | Effort | Notes |
+|-----|------|----------------|--------|-------|
+| 🔴 | **Rate limiting / anti-spam** | Nothing stops a user (or compromised account) flooding post/message/connection-request creation. One bad actor can spam everyone. | M | Simplest: per-user, per-action counts in a small `rate_limits` table (or count existing rows in a time window — all relevant tables already have `created_at`). Enforce in the server actions (`createPost`, `sendMessage`, `sendConnectionRequest`). No new infra. |
+| 🔴 | **Account recovery** | If a user loses their Google/LinkedIn or email, there's no way back in. This *will* happen with real users. | S–M | At minimum: documented admin-assisted recovery (you re-link via DB). Better: an email-based recovery for email/password users (Supabase Auth already sends the reset flow — mostly wiring + docs). |
+| 🟡 | **Moderation audit log** | Report actions (review/action/dismiss) aren't recorded with who/when. Needed for trust and future DSA compliance. | S | Add `moderation_actions` table + write a row in the existing `updateReportStatus` admin action. Show history on `/admin`. |
+| 🟡 | **Appeal mechanism** | No path for a user whose content/account was actioned to contest it. | S–M | A simple "appeal" form → new `appeals` table → surfaced on `/admin`. |
+| 🟡 | **Session management** | No "log out of all devices" / active-session list. A real expectation once accounts matter. | S | Sessions live in `authjs_sessions`; a "sign out everywhere" deletes the user's rows. List = read those rows. |
+
+---
+
+## Bucket 2 — Deepen the core value proposition
+
+Kaenmai's thesis is *affiliation → meaningful reconnection → knowledge/
+mentorship*. The app lets people connect, but the "knowledge/mentorship payoff"
+is under-delivered. These make the core promise land harder.
+
+| Pri | Item | Why it matters | Effort | Notes |
+|-----|------|----------------|--------|-------|
+| 🔴 | **Vattam-scoped feeds** | Today a Vattam is a directory of people; posts are tagged to Vattams but you can't *view a Vattam's feed*. This is the single most-referenced planned item and makes Vattams a place, not a list. | M | Data already supports it: `post_vattams` join + `feed()` returns tags. Add a `vattam_feed(p_user_id, p_vattam_id)` RPC and a feed tab on `/discovery/[slug]`. |
+| 🟡 | **Stronger affiliation matching in discovery** | The graph knows "you both worked at SAP AND both want to learn AI" but discovery under-uses it. Surfacing richer "reasons to connect" is the differentiator. | M | Extend `people_with_shared_affiliations` / `vattam_people` ranking to weight shared Vattams + `want_to_learn` overlap; show the reason on the person card (partly there already). |
+| 🟡 | **Profile richness for matching** | Mentorship/matching needs signal: "offering mentorship in X", "looking for a co-founder", etc. | S–M | Extend `profile_skills` / vattam membership signals; already have `can_help_with`, `availability`, `want_to_learn` — expose + search on them. |
+| 🟢 | **Knowledge-graph / matching engine** | The documented long-term differentiator (mentors, jobs, co-founders). | L+ | The real moat; premature until there's traction and data. |
+
+---
+
+## Bucket 3 — Growth & scale (correctly deferred)
+
+Don't build until there's traction — they add surface area and cost with no
+validation benefit yet.
+
+- User-suggested Vattams (moderated approval flow) — 🟢 M
+- Vattam progress tracking / visual circle map — 🟢 M
+- Communities (create/join/community feed/moderation) — 🟢 L
+- Groups, events, jobs, creator profiles — 🟢 L each
+- Recommendation engine — 🟢 L (needs the knowledge graph first)
+- AI-powered search / community assistant — 🟢 L
+- Mobile app (React Native + Expo) — 🟢 L (the PWA covers mobile for now)
+- Multi-region infra / EU data residency — 🟢 L (Stage 3+ per README)
+
+---
+
+## Recommended sequencing
+
+1. **Rate limiting** (🔴 M) — highest-leverage safety gap before the invite list grows.
+2. **Vattam-scoped feeds** (🔴 M) — biggest core-value win; data model is ready.
+3. **Account recovery** (🔴 S–M) — will be needed the first time someone loses access.
+4. **Moderation audit log + appeals** (🟡 S/S–M) — trust + DSA groundwork.
+5. **Session management** (🟡 S) — quick, expected security nicety.
+6. Then reassess based on what alpha users actually ask for.
+
+Everything in Bucket 3 waits for traction signals.
+
+---
+
+## Non-functional loose ends (tracked separately)
+
+- 3 pre-existing `npm audit` advisories (Prisma / deepmerge-ts) — a Prisma upgrade.
+- Vercel skew-protection for the rare "Server Action not found" error on redeploys.
+- Real Android device test for Web Push (implemented, unverified on Android).
+- Bespoke message-thread loading skeleton (currently the generic one).
+- Populate the `/admin` invite list (gate is currently open: empty table = open).
