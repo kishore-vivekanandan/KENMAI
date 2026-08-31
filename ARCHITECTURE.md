@@ -400,6 +400,21 @@ The **network-effect** notification is the retention half of cold-start: it fire
 from `addAffiliation` — when a user first affiliates with an org, existing active
 co-affiliates are notified (capped, first-affiliation-only to avoid re-spam).
 
+### Product metrics (privacy-by-design analytics)
+
+The `/admin` dashboard shows product metrics — but there is **no analytics tool, no
+events table, no cookies, and no per-user tracking**. `getProductMetrics()`
+(`src/features/admin/metrics.ts`) computes **aggregate row counts from data already
+stored** (users, % with an affiliation / who posted / in a Vattam, posts & Kalam
+posts this week, connections, follows, top Vattams). Because it introduces no new
+data collection and exposes only counts (never individuals), it carries no
+additional compliance surface and needs no consent banner.
+
+**Deliberate limitation:** retention ("did this user return?") and per-user funnels
+require following an individual over time, which the no-user-tracking posture rules
+out. These metrics measure *adoption and volume/trend*, not per-user behaviour — a
+conscious trade-off favouring the low-compliance stance.
+
 ---
 
 ## Kalam — Vattam feeds (intent-driven, affiliation-gated)
@@ -1071,8 +1086,8 @@ law (GDPR, UK GDPR, CCPA, etc.). This checklist must be completed before any pub
 
 | Status | Item | Notes |
 |--------|------|-------|
-| ✅ | **Cookie / consent management** | Session-only cookies — no consent banner needed currently. Documented in Privacy Policy. Add CMP before introducing any analytics. |
-| ✅ | **Moderation / admin dashboard** | `/admin` route (404 for non-admins). Reports list with Review / Action / Dismiss status workflow. Stats strip. |
+| ✅ | **Cookie / consent management** | Session-only cookies — no consent banner needed. Product metrics are computed from data already stored (aggregate row counts on `/admin`), introducing no cookies, no per-user tracking, and no new data collection — so **no CMP is required**. Add a CMP only if a third-party/cookie-based analytics tool is ever introduced. |
+| ✅ | **Moderation / admin dashboard** | `/admin` route (404 for non-admins). Product-metrics strip (aggregate counts) + reports list with Review / Action / Dismiss status workflow, and the invite-gate manager. |
 | ❌ | **Moderation audit log** | Actions taken on reports not yet logged with timestamp + moderator. Needed for DSA compliance. |
 | ❌ | **Appeal mechanism** | No formal appeal flow for users whose content is removed or accounts suspended. |
 | ❌ | **Rate limiting / anti-spam** | No API-level rate limiting on post creation, messaging, or connection requests. |
