@@ -28,7 +28,7 @@ export default async function OnboardingWelcomePage() {
             Welcome to Kaenmai
           </h1>
           <p style={{ fontSize: "0.95rem", color: "var(--text-secondary)", margin: 0, lineHeight: 1.65 }}>
-            Kaenmai reconnects you with people you share a <strong>past</strong> with —
+            Kaenmai connects you with people you share an <strong>affiliation</strong> with —
             companies, universities, teams, communities. Add where you&rsquo;ve been, and
             we&rsquo;ll show you who else from your world is here.
           </p>
