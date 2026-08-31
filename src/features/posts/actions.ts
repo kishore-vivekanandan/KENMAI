@@ -61,10 +61,17 @@ export async function createPost(
   const vattamIds = rawVattamIds ? rawVattamIds.split(",").map((s) => s.trim()).filter(Boolean) : [];
   if (vattamIds.length === 0) return { error: "Tag at least one Vattam with #." };
 
+  // Optional Kalam intent. Ignored (stored null) unless it's one of the valid
+  // values — a stray/absent value degrades gracefully to a plain tagged post.
+  const rawIntent = String(formData.get("intent") ?? "").trim();
+  const intent = (["ask", "offer", "share"] as const).includes(rawIntent as never)
+    ? rawIntent
+    : null;
+
   const supabase = createClient();
   const { data: post, error } = await supabase
     .from("posts")
-    .insert({ author_id: uid, body })
+    .insert({ author_id: uid, body, intent })
     .select("id")
     .single();
   if (error) return { error: error.message };

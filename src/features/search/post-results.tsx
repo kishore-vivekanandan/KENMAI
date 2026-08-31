@@ -23,6 +23,7 @@ export function PostResults({
             author_name: p.author_name,
             author_avatar: p.author_avatar,
             body: p.body,
+            intent: null,
             created_at: p.created_at,
             comment_count: p.comment_count,
             reaction_count: p.reaction_count,

@@ -13,7 +13,7 @@ export async function getPost(id: string, userId: string): Promise<FeedItem | nu
   const supabase = createClient();
   const { data: post, error } = await supabase
     .from("posts")
-    .select("id, author_id, body, created_at, author:profiles!posts_author_id_fkey (display_name, avatar_url)")
+    .select("id, author_id, body, intent, created_at, author:profiles!posts_author_id_fkey (display_name, avatar_url)")
     .eq("id", id)
     .maybeSingle();
   if (error) throw error;
@@ -34,6 +34,7 @@ export async function getPost(id: string, userId: string): Promise<FeedItem | nu
     author_name: author?.display_name ?? null,
     author_avatar: author?.avatar_url ?? null,
     body: post.body as string,
+    intent: (post.intent as "ask" | "offer" | "share" | null) ?? null,
     created_at: post.created_at as string,
     comment_count: commentCount ?? 0,
     reaction_count: reactionCount ?? 0,
@@ -58,7 +59,7 @@ export async function getPublicPost(id: string): Promise<PublicPost | null> {
   const supabase = createClient();
   const { data: post, error } = await supabase
     .from("posts")
-    .select("id, author_id, body, created_at, author:profiles!posts_author_id_fkey (display_name, avatar_url)")
+    .select("id, author_id, body, intent, created_at, author:profiles!posts_author_id_fkey (display_name, avatar_url)")
     .eq("id", id)
     .maybeSingle();
   if (error) throw error;

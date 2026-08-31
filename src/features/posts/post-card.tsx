@@ -51,6 +51,13 @@ export function PostCard({
             <Link href={`/people/${post.author_id}`} style={{ fontWeight: 600, color: "var(--text-primary)", textDecoration: "none", fontSize: "0.9rem" }}>
               {name}
             </Link>
+            {post.intent && (
+              <span style={{ fontSize: "0.7rem", fontWeight: 700, borderRadius: "999px", padding: "0.05rem 0.45rem", whiteSpace: "nowrap",
+                background: post.intent === "ask" ? "rgba(217,119,6,0.12)" : post.intent === "offer" ? "rgba(13,148,136,0.14)" : "rgba(100,116,139,0.14)",
+                color: post.intent === "ask" ? "#b45309" : post.intent === "offer" ? "var(--teal)" : "#475569" }}>
+                {post.intent === "ask" ? "Ask" : post.intent === "offer" ? "Offer" : "Share"}
+              </span>
+            )}
             {post.vattam_tags?.map((v) => (
               <Link
                 key={v.id}

@@ -21,6 +21,7 @@ export type FeedItem = {
   author_name: string | null;
   author_avatar: string | null;
   body: string;
+  intent: "ask" | "offer" | "share" | null;
   created_at: string;
   comment_count: number;
   reaction_count: number;

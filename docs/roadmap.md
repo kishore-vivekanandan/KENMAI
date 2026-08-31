@@ -39,7 +39,7 @@ is under-delivered. These make the core promise land harder.
 
 | Pri | Item | Why it matters | Effort | Notes |
 |-----|------|----------------|--------|-------|
-| 🔴 | **Vattam-scoped feeds** | Today a Vattam is a directory of people; posts are tagged to Vattams but you can't *view a Vattam's feed*. This is the single most-referenced planned item and makes Vattams a place, not a list. | M | Data already supports it: `post_vattams` join + `feed()` returns tags. Add a `vattam_feed(p_user_id, p_vattam_id)` RPC and a feed tab on `/discovery/[slug]`. |
+| ✅ | **Vattam-scoped feeds ("Kalam")** | DONE (31 Aug 2026). Each Vattam has a Kalam surface: intent-typed posts (Ask/Offer/Share), hard affiliation gate, reciprocal-intent ranking, people-first. Not a Facebook group. See ARCHITECTURE "Kalam" section. | M | Shipped: `vattam_feed` RPC, `intent` on posts, composer selector, Kalam section on `/discovery/[slug]`. |
 | 🟡 | **Stronger affiliation matching in discovery** | The graph knows "you both worked at SAP AND both want to learn AI" but discovery under-uses it. Surfacing richer "reasons to connect" is the differentiator. | M | Extend `people_with_shared_affiliations` / `vattam_people` ranking to weight shared Vattams + `want_to_learn` overlap; show the reason on the person card (partly there already). |
 | 🟡 | **Profile richness for matching** | Mentorship/matching needs signal: "offering mentorship in X", "looking for a co-founder", etc. | S–M | Extend `profile_skills` / vattam membership signals; already have `can_help_with`, `availability`, `want_to_learn` — expose + search on them. |
 | 🟢 | **Knowledge-graph / matching engine** | The documented long-term differentiator (mentors, jobs, co-founders). | L+ | The real moat; premature until there's traction and data. |
@@ -65,7 +65,7 @@ validation benefit yet.
 ## Recommended sequencing
 
 1. **Rate limiting** (🔴 M) — highest-leverage safety gap before the invite list grows.
-2. **Vattam-scoped feeds** (🔴 M) — biggest core-value win; data model is ready.
+2. ~~**Vattam-scoped feeds**~~ — ✅ shipped as "Kalam" (31 Aug 2026).
 3. **Account recovery** (🔴 S–M) — will be needed the first time someone loses access.
 4. **Moderation audit log + appeals** (🟡 S/S–M) — trust + DSA groundwork.
 5. **Session management** (🟡 S) — quick, expected security nicety.

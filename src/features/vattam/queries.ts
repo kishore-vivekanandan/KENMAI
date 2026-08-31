@@ -1,6 +1,6 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
-import type { Vattam, VattamMember, VattamPerson, VattamWithCount } from "@/lib/types/vattam";
+import type { Vattam, VattamMember, VattamPerson, VattamWithCount, KalamPost } from "@/lib/types/vattam";
 
 export async function getAllVattams(): Promise<VattamWithCount[]> {
   const supabase = createClient();
@@ -42,6 +42,17 @@ export async function getVattamPeople(vattamId: string, userId: string): Promise
   });
   if (error) throw error;
   return (data ?? []) as VattamPerson[];
+}
+
+/** The Kalam feed for a Vattam: affiliation-gated, intent-reciprocal posts. */
+export async function getVattamFeed(vattamId: string, userId: string): Promise<KalamPost[]> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("vattam_feed", {
+    p_user_id: userId,
+    p_vattam_id: vattamId,
+  });
+  if (error) return [];
+  return (data ?? []) as KalamPost[];
 }
 
 export async function getUserVattams(

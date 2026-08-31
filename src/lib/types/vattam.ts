@@ -37,3 +37,21 @@ export type VattamPerson = {
 
 /** Vattam annotated with its member count, used on the browser page */
 export type VattamWithCount = Vattam & { member_count: number };
+
+export type PostIntent = 'ask' | 'offer' | 'share';
+
+/** Return shape of the vattam_feed() RPC — the Kalam surface. */
+export type KalamPost = {
+  id: string;
+  author_id: string;
+  author_name: string | null;
+  author_avatar: string | null;
+  body: string;
+  intent: PostIntent | null;
+  created_at: string;
+  comment_count: number;
+  reaction_count: number;
+  my_reaction: string | null;
+  author_shared_org_names: string[];
+  match_score: number;
+};

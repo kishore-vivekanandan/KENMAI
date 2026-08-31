@@ -40,6 +40,7 @@ export function PostComposer({
 }) {
   const [state, formAction, isPending] = useActionState(createPost, initialState);
   const [bodyHtml, setBodyHtml] = useState("");
+  const [intent, setIntent] = useState<"" | "ask" | "offer" | "share">("");
 
   // Only allow tagging Vattams the user has joined
   const joinedVattams = useMemo(
@@ -75,6 +76,7 @@ export function PostComposer({
     if (state?.error === null && editor) {
       editor.commands.clearContent();
       setBodyHtml("");
+      setIntent("");
     }
   }, [state, editor]);
 
@@ -88,6 +90,7 @@ export function PostComposer({
     <form action={formAction} className="k-card" style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
       <input type="hidden" name="body" value={bodyHtml} />
       <input type="hidden" name="vattam_ids" value={vattamIds.join(",")} />
+      <input type="hidden" name="intent" value={intent} />
 
       <div className="k-rte-wrap">
         <RichTextToolbar editor={editor} />
@@ -104,6 +107,29 @@ export function PostComposer({
           ? `✓ Tagged: ${vattamIds.map(id => joinedVattams.find(v => v.id === id)?.name ?? id).join(", ")}`
           : "Type # to tag a Vattam — required before posting"}
       </p>
+
+      {/* Kalam intent — only relevant once the post is tagged to a Vattam. */}
+      {hasVattam && (
+        <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" }}>
+          <span style={{ fontSize: "0.78rem", color: "var(--text-muted)" }}>In the Kalam, this is a…</span>
+          {([
+            { key: "ask", label: "Ask" },
+            { key: "offer", label: "Offer" },
+            { key: "share", label: "Share" },
+          ] as const).map((opt) => (
+            <button
+              key={opt.key}
+              type="button"
+              onClick={() => setIntent((cur) => (cur === opt.key ? "" : opt.key))}
+              className={intent === opt.key ? "k-chip active" : "k-chip"}
+              aria-pressed={intent === opt.key}
+              style={{ cursor: "pointer" }}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+      )}
 
       <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: "0.75rem" }}>
         {state?.error && (

@@ -235,6 +235,7 @@ All RPCs accept an explicit `p_user_id text` parameter — they no longer use `a
 | `search_org_members` | `(p_user_id, org_id, limit, offset)` | Paginated org member list |
 | `vattam_people` | `(p_vattam_id, p_user_id)` | Vattam members ranked by affiliation overlap; returns `shared_org_names`, `shared_vattam_names`, `here_to_learn`, `want_to_learn` |
 | `vattam_member_counts` | `()` | Member count per vattam |
+| `vattam_feed` | `(p_user_id, p_vattam_id)` | The Kalam surface — posts tagged to a Vattam, **hard-gated to authors the caller shares ≥1 affiliation with**, scored by reciprocal intent (Ask↔can-help, Offer↔wants-learn), ordered match → shared-count → recency |
 
 ---
 
@@ -373,6 +374,38 @@ The badge always reflects the true unread total (bell + messages) from
   and opening a conversation marks its messages read — so the badge drops to the correct
   remaining count. iOS badge reliability is confirmed on-device; Android launcher badges
   are OEM-dependent (best-effort).
+
+---
+
+## Kalam — Vattam feeds (intent-driven, affiliation-gated)
+
+Each Vattam has a **Kalam** (Tamil களம், "field / gathering ground") — the
+posts surface within a circle. It is deliberately **not** a Facebook-group wall.
+The design keeps Kaenmai's primitive (a shared past) load-bearing:
+
+- **People stay primary.** `/discovery/[slug]` shows members ranked by affiliation
+  overlap at the top; the Kalam sits below as a secondary section.
+- **Typed posts.** A post carries an optional `intent` (`ask` / `offer` / `share`,
+  nullable column on `posts`). The composer shows the selector only once a Vattam
+  is `#`-tagged. Plain/legacy posts (`intent = null`) are unaffected everywhere.
+- **Hard affiliation gate.** `vattam_feed(p_user_id, p_vattam_id)` returns a Vattam's
+  posts only from authors the caller shares ≥1 organization with (plus the caller's
+  own). No shared past → not shown, regardless of intent or recency.
+- **Reciprocal intent ranking, within the gated set.** An `ask` scores higher for
+  callers who can help there (mentorship availability / non-empty `can_help_with`);
+  an `offer` scores higher for callers who want to learn there (`here_to_learn` /
+  `want_to_learn`). Order: match_score → shared-affiliation count → recency (tiebreak
+  only). No engagement/recency-first ranking.
+- **Same post entity, shown in both places.** A Kalam post still flows to the
+  author's main feed via the existing `#Vattam` tag; `feed()` now returns `intent`
+  so `PostCard` shows the Ask/Offer/Share chip there too.
+- **Framing.** `KalamPostCard` leads with the author's affiliation context
+  ("You both share SAP · …") + intent chip, so reading a post is also discovering
+  a person. An empty Kalam is fine by design — the people surface carries the page.
+
+Key files: `vattam_feed` RPC (`supabase/migrations/20260831110000_vattam_feed.sql`),
+`getVattamFeed` (`src/features/vattam/queries.ts`), `KalamPostCard`, the composer
+intent selector (`src/features/posts/post-composer.tsx` + `createPost`).
 
 ---
 
@@ -953,11 +986,11 @@ entirely by caching nothing.
 - **Legal:** Privacy Policy and Terms of Service updated for GDPR compliance, sub-processors, age policy, block/report tools; governing law replaced with neutral applicable law statement
 - **RLS audit:** all 49 policies audited; fixed uuid/text cast mismatches, privilege escalation via requester UPDATE, uncorrelated post_vattams subquery, self-follow prevention
 - **PWA & Web Push:** installable home-screen app (manifest + no-cache service worker); Web Push notifications (Option C — one `notifications` trigger → `pg_net` → `/api/push/dispatch` → `web-push`) with per-device opt-in/off; app-icon badge synced to the true unread total. See the PWA & Web Push section above.
-- **Test suite:** 271 tests across unit / integration / component layers; CI via GitHub Actions
+- **Test suite:** 273 tests across unit / integration / component layers; CI via GitHub Actions
 
 ### Later phases
 
-- Vattam-scoped feeds (posts filtered by Vattam)
+- Vattam progress tracking / visual circle map
 - Vattam progress tracking / visual circle map
 - User-suggested Vattams (moderated approval flow)
 - Communities (create, join, community feed, moderation)

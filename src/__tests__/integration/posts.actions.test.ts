@@ -140,6 +140,25 @@ describe("createPost", () => {
       await createPost(undefined, makeFormData({ body: "hello", vattam_ids: "" }))
     ).toEqual({ error: "Tag at least one Vattam with #." });
   });
+
+  it("persists a valid Kalam intent on the post", async () => {
+    const insertSpy = vi.fn(() => self);
+    self.insert = insertSpy as unknown as typeof self.insert;
+    await createPost(undefined, makeFormData({ body: "help?", vattam_ids: "v1", intent: "ask" }));
+    // The posts insert is the first insert call; assert intent flows through.
+    expect(insertSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ author_id: "user-1", intent: "ask" })
+    );
+    self.insert = chainFn as unknown as typeof self.insert;
+  });
+
+  it("stores intent as null when absent or invalid", async () => {
+    const insertSpy = vi.fn(() => self);
+    self.insert = insertSpy as unknown as typeof self.insert;
+    await createPost(undefined, makeFormData({ body: "hi", vattam_ids: "v1", intent: "bogus" }));
+    expect(insertSpy).toHaveBeenCalledWith(expect.objectContaining({ intent: null }));
+    self.insert = chainFn as unknown as typeof self.insert;
+  });
 });
 
 // ── deletePost ────────────────────────────────────────────────────────────────

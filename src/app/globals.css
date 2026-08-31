@@ -334,6 +334,14 @@ body {
   letter-spacing: 0.01em;
 }
 
+/* Selected state for interactive chips (e.g. Kalam intent selector). */
+button.k-chip { font-family: inherit; }
+.k-chip.active {
+  background: var(--teal);
+  color: #fff;
+  border-color: var(--teal);
+}
+
 /* ── Network counters ────────────────────────────────────── */
 .k-counter {
   display: inline-flex;

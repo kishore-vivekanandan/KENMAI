@@ -8,8 +8,10 @@ import {
   getVattamPeople,
   getVattamMemberCount,
   getVattamMembership,
+  getVattamFeed,
 } from "@/features/vattam/queries";
 import { VattamPersonCard } from "@/features/vattam/vattam-person-card";
+import { KalamPostCard } from "@/features/vattam/kalam-post-card";
 import { JoinVattamForm } from "@/features/vattam/join-vattam-form";
 import { LeaveVattamButton } from "@/features/vattam/leave-vattam-button";
 import { Navbar } from "@/components/navbar";
@@ -38,6 +40,7 @@ export default async function VattamPage({
   ]);
 
   const joined = !!membership;
+  const kalamPosts = await getVattamFeed(vattam.id, userId);
 
   return (
     <>
@@ -111,6 +114,33 @@ export default async function VattamPage({
             ))}
           </div>
         )}
+
+        {/* Kalam — the Vattam's field for asks, offers & shares. Secondary to people. */}
+        <div style={{ marginTop: "2.5rem" }}>
+          <h2 className="k-section-title" style={{ marginBottom: "0.25rem", display: "flex", alignItems: "baseline", gap: "0.5rem", flexWrap: "wrap" }}>
+            Kalam
+            <span lang="ta" style={{ fontSize: "0.9rem", color: "var(--text-muted)", fontWeight: 500 }}>களம்</span>
+          </h2>
+          <p style={{ fontSize: "0.8rem", color: "var(--text-muted)", margin: "0 0 1rem" }}>
+            Ask · offer · share — from people you share an affiliation with.
+          </p>
+
+          {kalamPosts.length === 0 ? (
+            <div className="k-empty">
+              <p>
+                No posts in this Kalam yet. Tag a post with{" "}
+                <strong>#{vattam.name}</strong> and mark it as an Ask, Offer, or Share —
+                it&rsquo;ll appear here for people who share your affiliations.
+              </p>
+            </div>
+          ) : (
+            <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
+              {kalamPosts.map((post) => (
+                <KalamPostCard key={post.id} post={post} />
+              ))}
+            </div>
+          )}
+        </div>
       </div>
       <BottomNav active="discover" />
     </>
