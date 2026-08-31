@@ -85,8 +85,8 @@ deliberately-low-compliance posture. Solvable tension (see the analytics plan).
 | Interaction polish / heuristics | Strong — status feedback, consistency, error handling |
 | Scope discipline | Strong — tight around the hypothesis |
 | Time-to-value / activation | **Weak** — empty first session until network density exists |
-| Onboarding for a novel concept | **Weak** — age gate only, no guided first-run |
-| Measurability (Build-Measure-Learn) | **Missing** — no analytics to validate anything |
+| Onboarding for a novel concept | **Addressed (31 Aug 2026)** — `/onboarding/welcome` first-affiliation step + feed getting-started checklist |
+| Measurability (Build-Measure-Learn) | **Addressed (31 Aug 2026)** — privacy-by-design aggregate metrics on `/admin` |
 | Actual usefulness / retention | **Unknown** — needs real users |
 
 ## The three things that matter most
@@ -102,6 +102,8 @@ deliberately-low-compliance posture. Solvable tension (see the analytics plan).
 
 ## Suggested next moves (strategy-consistent)
 
-- **Lightweight, privacy-respecting analytics** (no cookies, no user tracking) — so the
-  alpha measures something. *In progress.*
-- **A guided first-run** — help a novel concept land. Pure UX, no compliance impact.
+- ~~**Lightweight, privacy-respecting analytics**~~ — ✅ shipped (aggregate `/admin`
+  metrics, no cookies/tracking).
+- ~~**A guided first-run**~~ — ✅ shipped (`/onboarding/welcome` + feed checklist).
+- **Invite in dense affiliation clusters** — the remaining lever is invite *strategy*,
+  not code: the product can't demonstrate value to a lone early user.

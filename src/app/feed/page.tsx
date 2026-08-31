@@ -3,12 +3,14 @@ import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { guardDeletionPending } from "@/lib/guard-deletion";
 import { guardAgeVerification } from "@/lib/guard-age";
+import { guardOnboarding } from "@/lib/guard-onboarding";
 import { getFeed } from "@/features/posts/queries";
 import { PostComposer } from "@/features/posts/post-composer";
 import { PostCard } from "@/features/posts/post-card";
 import { Navbar } from "@/components/navbar";
 import { BottomNav } from "@/components/bottom-nav";
 import { Greeting } from "@/components/greeting";
+import { GettingStarted } from "@/features/onboarding/getting-started";
 import { getAllVattams, getUserVattams } from "@/features/vattam/queries";
 import { createClient } from "@/lib/supabase/server";
 
@@ -17,6 +19,7 @@ export default async function FeedPage() {
   if (!session?.user) redirect("/login");
   await guardDeletionPending(session.user.id);
   await guardAgeVerification(session.user.id);
+  await guardOnboarding(session.user.id);
 
   const supabase = createClient();
   const [posts, { data: profile }, vattams, { count: affiliationCount }, myVattamMemberships] = await Promise.all([
@@ -29,7 +32,9 @@ export default async function FeedPage() {
 
   const name = profile?.display_name ?? session.user.name ?? session.user.email ?? "there";
 
-  const isIncomplete = !profile?.display_name || !profile?.headline || !affiliationCount;
+  const hasAffiliation = !!affiliationCount;
+  const inAVattam = myVattamMemberships.length > 0;
+  const profileComplete = !!profile?.display_name && !!profile?.headline;
 
   return (
     <>
@@ -37,36 +42,11 @@ export default async function FeedPage() {
       <div className="k-page">
         <Greeting name={name} />
 
-        {isIncomplete && (
-          <div style={{
-            display: "flex",
-            alignItems: "flex-start",
-            gap: "0.75rem",
-            background: "rgba(13,148,136,0.06)",
-            border: "1px solid rgba(13,148,136,0.2)",
-            borderRadius: "12px",
-            padding: "0.85rem 1rem",
-            marginBottom: "1rem",
-          }}>
-            <span style={{ fontSize: "1rem", flexShrink: 0, marginTop: "0.05rem" }}>👋</span>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <p style={{ fontSize: "0.85rem", fontWeight: 600, color: "var(--text-primary)", margin: 0 }}>
-                Complete your profile to get discovered
-              </p>
-              <p style={{ fontSize: "0.78rem", color: "var(--text-secondary)", margin: "0.2rem 0 0.6rem", lineHeight: 1.5 }}>
-                {!affiliationCount
-                  ? "Add the companies, universities, and communities you've been part of — that's how Kaenmai connects you with people."
-                  : "Add a name and headline so people know who you are."}
-              </p>
-              <Link href="/profile" className="k-btn-primary" style={{ fontSize: "0.8rem", height: "32px", padding: "0 1rem", display: "inline-flex", alignItems: "center" }}>
-                Complete profile →
-              </Link>
-            </div>
-            <span style={{ fontSize: "0.7rem", color: "var(--text-muted)", flexShrink: 0, alignSelf: "flex-start", marginTop: "0.1rem" }}>
-              {!profile?.display_name ? "No name" : !profile?.headline ? "No headline" : "No affiliations"}
-            </span>
-          </div>
-        )}
+        <GettingStarted
+          hasAffiliation={hasAffiliation}
+          inAVattam={inAVattam}
+          profileComplete={profileComplete}
+        />
 
         <PostComposer vattams={vattams} myVattamIds={myVattamMemberships.map(m => m.vattam_id)} />
 
