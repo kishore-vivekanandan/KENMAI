@@ -138,8 +138,9 @@ Full entity chain:
   - `account_status text` — `'active'` (default) or `'deletion_pending'`
   - `deletion_requested_at`, `scheduled_deletion_at` — soft-delete timestamps (30-day grace period)
   - `age_verified_at timestamptz` — timestamp of 18+ checkbox confirmation at `/onboarding/age`
-  - `onboarded_at timestamptz` — set when the user sees/dismisses the first-run
-    welcome step (`/onboarding/welcome`); once set it isn't shown again
+  - `onboarded_at timestamptz` — set when the user dismisses the first-run welcome
+    step ("I'll do this later" at `/onboarding/welcome`); once set, the step never
+    shows again (adding an affiliation also permanently clears the step)
   - `profile_visibility text` — `'public'` (default) or `'connections_only'` (hides bio/skills/Vattams from non-connections)
   - `notify_interactions`, `notify_kalam`, `notify_network boolean` — notification
     preference toggles (default true), one per category. Enforced at delivery.
@@ -1031,11 +1032,15 @@ entirely by caching nothing.
 - **Safety:** block user (bidirectional, feed/discovery/messaging enforced), report content/user (5 reasons + details), admin dashboard `/admin` (404 for non-admin)
 - **Privacy & data (GDPR):** data export (JSON, Profile → Privacy & data), account deletion (30-day soft delete + pg_cron + Vercel cron), profile visibility toggle
 - **18+ gate:** `/onboarding/age` — checkbox confirmation ("I am 18 or older"), `age_verified_at` timestamp stored; `guardAgeVerification()` on all protected pages
-- **First-run onboarding:** `/onboarding/welcome` — a skippable step (guard: no
-  affiliation + not `onboarded_at`) that explains the concept and prompts adding the
-  first affiliation (the action that unlocks the product). Plus a getting-started
-  checklist on the feed (Add affiliation · Join a Vattam · Complete profile) that
-  ticks off from real data and hides when complete. `guardOnboarding()` on the feed.
+- **First-run onboarding:** `/onboarding/welcome` — a skippable step prompting the
+  user to add their first affiliation (the action that unlocks discovery/Kalam/
+  matching). `guardOnboarding()` (on the feed) redirects here only while the user has
+  **no affiliation AND no `onboarded_at`**. It stops appearing permanently as soon as
+  **either** condition clears — i.e. the user adds an affiliation, **or** taps "I'll
+  do this later" (which sets `onboarded_at`). It is one-time: dismissing once means it
+  never shows again. Ongoing nudging then falls to the persistent feed getting-started
+  checklist (Add affiliation · Join a Vattam · Complete profile), which ticks off from
+  real data and hides itself when all three are done.
 - **Legal:** Privacy Policy and Terms of Service updated for GDPR compliance, sub-processors, age policy, block/report tools; governing law replaced with neutral applicable law statement
 - **RLS audit:** all 49 policies audited; fixed uuid/text cast mismatches, privilege escalation via requester UPDATE, uncorrelated post_vattams subquery, self-follow prevention
 - **PWA & Web Push:** installable home-screen app (manifest + no-cache service worker); Web Push notifications (Option C — one `notifications` trigger → `pg_net` → `/api/push/dispatch` → `web-push`) with per-device opt-in/off; app-icon badge synced to the true unread total. See the PWA & Web Push section above.
