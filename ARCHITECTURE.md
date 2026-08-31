@@ -139,6 +139,8 @@ Full entity chain:
   - `deletion_requested_at`, `scheduled_deletion_at` — soft-delete timestamps (30-day grace period)
   - `age_verified_at timestamptz` — timestamp of 18+ checkbox confirmation at `/onboarding/age`
   - `profile_visibility text` — `'public'` (default) or `'connections_only'` (hides bio/skills/Vattams from non-connections)
+  - `notify_interactions`, `notify_kalam`, `notify_network boolean` — notification
+    preference toggles (default true), one per category. Enforced at delivery.
 - **organizations** — canonical entities users affiliate with: companies,
   universities, schools, communities, sports. De-duplicated via `find_or_create_organization()`
   RPC so overlaps are computable (everyone who types "SAP" maps to one org row).
@@ -161,9 +163,11 @@ Full entity chain:
 - **messages** — 1:1 direct messages within a conversation.
 - **notifications** — per-profile activity feed. Types: `follow`, `connection_request`,
   `connection_accepted`, `post_reaction`, `post_comment`, `direct_message`, `post_mention`,
-  `kalam_match`. `direct_message` notifications store the **message id** in `entity_id` (not
-  conversation id); resolving to conversation requires a join through `messages`. `post_mention`
-  and `kalam_match` store the post id.
+  `kalam_match`, `affiliation_joined`. `direct_message` notifications store the **message id**
+  in `entity_id` (not conversation id); resolving to conversation requires a join through
+  `messages`. `post_mention`
+  and `kalam_match` store the post id; `affiliation_joined` stores the joiner in `actor_id`
+  (routed to `/people/{actor}`, not by entity).
 - **vattams** — curated interest circles (app-owner seeded, not user-created). Fields: `name`,
   `slug` (unique), `description`, `emoji`. Ten circles: Running, Painting, Public Speaking,
   AI, Reading, Fitness, Entrepreneurship, Leadership, Philosophy, Finance.
@@ -376,6 +380,25 @@ The badge always reflects the true unread total (bell + messages) from
   and opening a conversation marks its messages read — so the badge drops to the correct
   remaining count. iOS badge reliability is confirmed on-device; Android launcher badges
   are OEM-dependent (best-effort).
+
+### Notification preferences (delivery-gated)
+
+Users control what they're notified about via three curated categories (Profile →
+Privacy & data, defaults all on), chosen for the fewest toggles that map to real
+mental buckets (lean/Apple "decide for the user" — good defaults over a big panel):
+- **Direct interactions** — mentions, messages, reactions, comments, connections.
+- **Kalam opportunities** — `kalam_match`.
+- **Network effect** — `affiliation_joined` (someone you share an affiliation with joins).
+
+Backed by `notify_interactions` / `notify_kalam` / `notify_network` booleans on
+profiles. **Enforced at delivery, not creation:** the 6 notification triggers are
+untouched; the bell list/count and push dispatch filter by prefs
+(`src/lib/notification-prefs.ts` `CATEGORY_OF` map). Muted rows still exist, so
+re-enabling a category restores its history.
+
+The **network-effect** notification is the retention half of cold-start: it fires
+from `addAffiliation` — when a user first affiliates with an org, existing active
+co-affiliates are notified (capped, first-affiliation-only to avoid re-spam).
 
 ---
 
@@ -994,7 +1017,7 @@ entirely by caching nothing.
 - **Legal:** Privacy Policy and Terms of Service updated for GDPR compliance, sub-processors, age policy, block/report tools; governing law replaced with neutral applicable law statement
 - **RLS audit:** all 49 policies audited; fixed uuid/text cast mismatches, privilege escalation via requester UPDATE, uncorrelated post_vattams subquery, self-follow prevention
 - **PWA & Web Push:** installable home-screen app (manifest + no-cache service worker); Web Push notifications (Option C — one `notifications` trigger → `pg_net` → `/api/push/dispatch` → `web-push`) with per-device opt-in/off; app-icon badge synced to the true unread total. See the PWA & Web Push section above.
-- **Test suite:** 276 tests across unit / integration / component layers; CI via GitHub Actions
+- **Test suite:** 291 tests across unit / integration / component layers; CI via GitHub Actions
 
 ### Later phases
 

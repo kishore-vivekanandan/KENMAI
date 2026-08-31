@@ -6,7 +6,8 @@ export type NotificationType =
   | "post_comment"
   | "direct_message"
   | "post_mention"
-  | "kalam_match";
+  | "kalam_match"
+  | "affiliation_joined";
 
 export type Notification = {
   id: string;

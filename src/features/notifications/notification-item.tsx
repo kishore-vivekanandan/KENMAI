@@ -12,6 +12,7 @@ const NOTIF_LABELS: Record<NotificationType, (name: string) => string> = {
   direct_message:       (n) => `${n} sent you a message`,
   post_mention:         (n) => `${n} mentioned you in a post`,
   kalam_match:          (n) => `${n} posted something you can help with`,
+  affiliation_joined:   (n) => `${n}, who you share an affiliation with, just joined Kaenmai`,
 };
 
 const NOTIF_HREF: Record<NotificationType, (entityId: string | null) => string> = {
@@ -23,6 +24,8 @@ const NOTIF_HREF: Record<NotificationType, (entityId: string | null) => string> 
   direct_message:       ()  => "/messages",
   post_mention:         (id) => id ? `/feed/${id}` : "/feed",
   kalam_match:          (id) => id ? `/feed/${id}` : "/feed",
+  // Fallback only — getNotifications sets href to /people/{actor} server-side.
+  affiliation_joined:   ()  => "/discovery",
 };
 
 export function NotificationItem({ notif }: { notif: Notification }) {

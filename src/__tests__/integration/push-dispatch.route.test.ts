@@ -13,13 +13,15 @@ vi.mock("@/lib/notification-target", () => ({
   resolvePostId: (...args: unknown[]) => mockResolvePostId(...args),
 }));
 
-// Notification lookup (.single) then unread count (head:true → resolves via then).
+// Notification lookup (.single), prefs lookup (.maybeSingle), unread count (then).
 const mockSingle = vi.fn();
+const mockMaybeSingle = vi.fn();
 let countResult: { count: number } = { count: 3 };
 const self: Record<string, unknown> = {};
 const chain = () => self;
 for (const m of ["from", "select", "eq", "is"]) self[m] = chain;
 self.single = mockSingle;
+self.maybeSingle = mockMaybeSingle;
 self.then = (resolve: (v: unknown) => unknown) => Promise.resolve(countResult).then(resolve);
 
 vi.mock("@/lib/supabase/server", () => ({ createClient: () => self }));
@@ -41,6 +43,10 @@ beforeEach(() => {
   countResult = { count: 3 };
   // Default: entity_id is already a post id (pass-through).
   mockResolvePostId.mockImplementation((entityId: string | null) => Promise.resolve(entityId));
+  // Default prefs: all categories on.
+  mockMaybeSingle.mockResolvedValue({
+    data: { notify_interactions: true, notify_kalam: true, notify_network: true },
+  });
   mockSingle.mockResolvedValue({
     data: {
       id: "n-1",
@@ -141,6 +147,27 @@ describe("POST /api/push/dispatch", () => {
     expect(mockSendPushToUser).toHaveBeenCalledWith(
       "user-2",
       expect.objectContaining({ url: "/feed/post-7", title: "Meera posted something you can help with" }),
+    );
+  });
+
+  it("skips the push when the recipient muted that category", async () => {
+    mockMaybeSingle.mockResolvedValueOnce({
+      data: { notify_interactions: false, notify_kalam: true, notify_network: true },
+    });
+    // default notification is a post_mention → interactions category (muted)
+    const res = await dispatch(makeRequest({ notification_id: "n-1" }));
+    expect(res.status).toBe(200);
+    expect(mockSendPushToUser).not.toHaveBeenCalled();
+  });
+
+  it("routes an affiliation_joined to the joiner's profile", async () => {
+    mockSingle.mockResolvedValueOnce({
+      data: { id: "n-a", recipient_id: "user-2", actor_id: "joiner-9", type: "affiliation_joined", entity_id: null, entity_type: null, actor: { display_name: "Arun" } },
+    });
+    await dispatch(makeRequest({ notification_id: "n-a" }));
+    expect(mockSendPushToUser).toHaveBeenCalledWith(
+      "user-2",
+      expect.objectContaining({ url: "/people/joiner-9" }),
     );
   });
 });

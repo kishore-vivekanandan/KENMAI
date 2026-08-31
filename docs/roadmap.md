@@ -65,11 +65,15 @@ validation benefit yet.
 ## Recommended sequencing
 
 1. **Rate limiting** (🔴 M) — highest-leverage safety gap before the invite list grows.
-2. ~~**Vattam-scoped feeds**~~ — ✅ shipped as "Kalam" (31 Aug 2026).
-3. **Account recovery** (🔴 S–M) — will be needed the first time someone loses access.
-4. **Moderation audit log + appeals** (🟡 S/S–M) — trust + DSA groundwork.
-5. **Session management** (🟡 S) — quick, expected security nicety.
-6. Then reassess based on what alpha users actually ask for.
+2. ~~**Vattam-scoped feeds**~~ — ✅ shipped as "Kalam" (31 Aug 2026), incl. match notifications.
+3. ~~**Notification preferences + network-effect signal**~~ — ✅ shipped (31 Aug 2026):
+   3 curated toggles + "someone from your past joined" (retention half of cold-start).
+4. **Invite-a-colleague flow** (🟡 M) — acquisition half of cold-start: let a user
+   invite specific people they shared an affiliation with. Pairs with the DB invite gate.
+5. **Account recovery** (🔴 S–M) — will be needed the first time someone loses access.
+6. **Moderation audit log + appeals** (🟡 S/S–M) — trust + DSA groundwork.
+7. **Session management** (🟡 S) — quick, expected security nicety.
+8. Then reassess based on what alpha users actually ask for.
 
 Everything in Bucket 3 waits for traction signals.
 

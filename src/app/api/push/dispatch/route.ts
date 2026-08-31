@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { sendPushToUser } from "@/lib/push";
 import { resolvePostId } from "@/lib/notification-target";
+import { isTypeAllowed, type NotificationPrefs } from "@/lib/notification-prefs";
 import type { NotificationType } from "@/lib/types/notifications";
 
 export const dynamic = "force-dynamic";
@@ -29,20 +30,24 @@ const MESSAGE: Record<NotificationType, (actor: string) => string> = {
   direct_message:      (a) => `${a} sent you a message`,
   post_mention:        (a) => `${a} mentioned you in a post`,
   kalam_match:         (a) => `${a} posted something you can help with`,
+  affiliation_joined:  (a) => `${a}, who you share an affiliation with, just joined Kaenmai`,
 };
 
 // Notification-type → in-app URL. Mirrors NOTIF_HREF in notification-item.tsx.
 // For post types, `postId` is the already-resolved post id (comments store a
 // comment id in entity_id, so it must be resolved to the post first).
+// affiliation_joined routes to the joiner's profile (by actorId).
 // direct_message routes to /messages (entity_id is a message id, not a
 // conversation id — the existing UI routes to the list, so we match it).
-function hrefFor(type: NotificationType, postId: string | null): string {
+function hrefFor(type: NotificationType, postId: string | null, actorId: string | null): string {
   switch (type) {
     case "post_reaction":
     case "post_comment":
     case "post_mention":
     case "kalam_match":
       return postId ? `/feed/${postId}` : "/feed";
+    case "affiliation_joined":
+      return actorId ? `/people/${actorId}` : "/discovery";
     case "direct_message":
       return "/messages";
     case "follow":
@@ -72,7 +77,7 @@ export async function POST(request: NextRequest) {
   const supabase = createClient();
   const { data: notif } = await supabase
     .from("notifications")
-    .select("id, recipient_id, type, entity_id, entity_type, actor:profiles!notifications_actor_id_fkey (display_name)")
+    .select("id, recipient_id, actor_id, type, entity_id, entity_type, actor:profiles!notifications_actor_id_fkey (display_name)")
     .eq("id", notificationId)
     .single();
 
@@ -81,6 +86,17 @@ export async function POST(request: NextRequest) {
   }
 
   const type = notif.type as NotificationType;
+
+  // Respect the recipient's notification preferences (gate at delivery).
+  const { data: prefs } = await supabase
+    .from("profiles")
+    .select("notify_interactions, notify_kalam, notify_network")
+    .eq("id", notif.recipient_id)
+    .maybeSingle();
+  if (!isTypeAllowed(type, prefs as NotificationPrefs | null)) {
+    return NextResponse.json({ ok: true, skipped: "muted" });
+  }
+
   const actor =
     (notif.actor as unknown as { display_name: string | null } | null)?.display_name ??
     "Someone";
@@ -101,7 +117,7 @@ export async function POST(request: NextRequest) {
     // "Kaenmai" in the header, so repeating it as the title double-printed it.
     title: MESSAGE[type]?.(actor) ?? `${actor} interacted with you`,
     body: "",
-    url: hrefFor(type, postId),
+    url: hrefFor(type, postId, notif.actor_id as string | null),
     badge: count ?? undefined,
   });
 

@@ -1,6 +1,7 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { resolvePostId } from "@/lib/notification-target";
+import { mutedTypes, type NotificationPrefs } from "@/lib/notification-prefs";
 import type { Notification, NotificationType } from "@/lib/types/notifications";
 
 // Static (non-post) routes. Post types are resolved per-row (comment ids →
@@ -12,19 +13,38 @@ const STATIC_HREF: Partial<Record<NotificationType, string>> = {
   direct_message: "/messages",
 };
 
+async function getPrefs(
+  supabase: ReturnType<typeof createClient>,
+  userId: string,
+): Promise<NotificationPrefs | null> {
+  const { data } = await supabase
+    .from("profiles")
+    .select("notify_interactions, notify_kalam, notify_network")
+    .eq("id", userId)
+    .maybeSingle();
+  return (data as NotificationPrefs | null) ?? null;
+}
+
 export async function getNotifications(userId: string): Promise<Notification[]> {
   const supabase = createClient();
-  const { data, error } = await supabase
+  const muted = mutedTypes(await getPrefs(supabase, userId));
+
+  let query = supabase
     .from("notifications")
     .select("id, recipient_id, actor_id, type, entity_id, entity_type, read_at, created_at, actor:profiles!notifications_actor_id_fkey (display_name, avatar_url)")
-    .eq("recipient_id", userId)
-    .order("created_at", { ascending: false })
-    .limit(30);
+    .eq("recipient_id", userId);
+  if (muted.length > 0) query = query.not("type", "in", `(${muted.join(",")})`);
+
+  const { data, error } = await query.order("created_at", { ascending: false }).limit(30);
   if (error) return [];
 
   const rows = (data ?? []) as unknown as Notification[];
   return Promise.all(
     rows.map(async (n) => {
+      // Network-effect notifications route to the joiner's profile (by actor).
+      if (n.type === "affiliation_joined") {
+        return { ...n, href: n.actor_id ? `/people/${n.actor_id}` : "/discovery" };
+      }
       const staticHref = STATIC_HREF[n.type];
       if (staticHref) return { ...n, href: staticHref };
       const postId = await resolvePostId(n.entity_id, n.entity_type);
@@ -35,12 +55,17 @@ export async function getNotifications(userId: string): Promise<Notification[]> 
 
 export async function getUnreadCount(userId: string): Promise<number> {
   const supabase = createClient();
-  const { count } = await supabase
+  const muted = mutedTypes(await getPrefs(supabase, userId));
+
+  let query = supabase
     .from("notifications")
     .select("id", { count: "exact", head: true })
     .eq("recipient_id", userId)
     .is("read_at", null)
     .neq("type", "direct_message"); // direct_message shown in messages badge only
+  if (muted.length > 0) query = query.not("type", "in", `(${muted.join(",")})`);
+
+  const { count } = await query;
   return count ?? 0;
 }
 

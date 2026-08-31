@@ -15,6 +15,7 @@ import { ProfileVisibilityToggle } from "@/features/profiles/profile-visibility-
 import { DataExportButton } from "@/features/privacy/data-export-button";
 import { DeleteAccountButton } from "@/features/privacy/delete-account-button";
 import { EnableNotificationsButton } from "@/features/notifications/enable-notifications-button";
+import { NotificationPrefsToggles } from "@/features/notifications/notification-prefs-toggles";
 import { AvatarUpload } from "@/features/profiles/avatar-upload";
 import { Navbar } from "@/components/navbar";
 import { BottomNav } from "@/components/bottom-nav";
@@ -36,7 +37,7 @@ export default async function ProfilePage() {
   const supabase = createClient();
   const [{ data: profile }, affiliations, { data: profileSkills }, myVattams, myBlocks] =
     await Promise.all([
-      supabase.from("profiles").select("display_name, avatar_url, headline, location, bio, profile_visibility").eq("id", userId).single(),
+      supabase.from("profiles").select("display_name, avatar_url, headline, location, bio, profile_visibility, notify_interactions, notify_kalam, notify_network").eq("id", userId).single(),
       getMyAffiliations(userId),
       supabase.from("profile_skills").select("skills, interests").eq("profile_id", userId).maybeSingle(),
       getUserVattams(userId),
@@ -178,6 +179,15 @@ export default async function ProfilePage() {
             open it from there.
           </p>
           <EnableNotificationsButton />
+
+          <p style={{ fontSize: "0.85rem", fontWeight: 600, color: "var(--text-primary)", margin: "1.1rem 0 0.6rem" }}>Notify me about</p>
+          <NotificationPrefsToggles
+            initial={{
+              notify_interactions: profile?.notify_interactions ?? true,
+              notify_kalam: profile?.notify_kalam ?? true,
+              notify_network: profile?.notify_network ?? true,
+            }}
+          />
 
           <hr style={{ border: "none", borderTop: "1px solid var(--card-border)", margin: "1.25rem 0" }} />
 

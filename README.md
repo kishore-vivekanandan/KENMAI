@@ -166,9 +166,11 @@ Copy [`.env.example`](./.env.example) to `.env.local` and fill in the values. Ne
 - [x] **Public post sharing** — `/p/[id]` unauthenticated view, OG tags, join banner
 - [x] **Full mobile responsiveness** — bottom tab bar (incl. messages pages) with user avatar on Profile tab
 - [x] **Loading skeletons** — route-level `loading.tsx` fallbacks show a skeleton (matching the real navbar/bottom-nav chrome) during navigation, so standalone PWA users get feedback where there's no browser bar
-- [x] **Kalam (Vattam feeds)** — each Vattam has a "Kalam" (களம்) surface: intent-typed posts (Ask / Offer / Share), affiliation-gated (you only see posts from people you share a past with) and ranked by reciprocal intent, not recency. People stay the primary surface.
+- [x] **Kalam (Vattam feeds)** — each Vattam has a "Kalam" (களம்) surface: intent-typed posts (Ask / Offer / Share), affiliation-gated (you only see posts from people you share a past with) and ranked by reciprocal intent, not recency. People stay the primary surface. Matched Asks/Offers notify the right affiliated people (capped, not spammy).
+- [x] **Notification preferences** — three curated toggles (Direct interactions / Kalam opportunities / Network effect) in Profile → Privacy & data; enforced at delivery (bell + push).
+- [x] **Network effect signal** — when someone you share an affiliation with joins Kaenmai, you're notified (retention half of cold-start).
 - [x] Kaenmai logo + favicons + SEO metadata
-- [x] **Test suite** — 276 tests (unit / integration / component); CI via GitHub Actions
+- [x] **Test suite** — 291 tests (unit / integration / component); CI via GitHub Actions
 
 ### Planned
 
