@@ -132,4 +132,15 @@ describe("POST /api/push/dispatch", () => {
       expect.objectContaining({ url: "/connections", title: "Someone started following you" }),
     );
   });
+
+  it("routes a kalam_match to the post with help-focused copy", async () => {
+    mockSingle.mockResolvedValueOnce({
+      data: { id: "n-k", recipient_id: "user-2", type: "kalam_match", entity_id: "post-7", entity_type: "post", actor: { display_name: "Meera" } },
+    });
+    await dispatch(makeRequest({ notification_id: "n-k" }));
+    expect(mockSendPushToUser).toHaveBeenCalledWith(
+      "user-2",
+      expect.objectContaining({ url: "/feed/post-7", title: "Meera posted something you can help with" }),
+    );
+  });
 });

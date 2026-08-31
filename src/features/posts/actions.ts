@@ -38,6 +38,53 @@ async function notifyMentions(supabase: ReturnType<typeof createClient>, actorId
   );
 }
 
+const KALAM_MATCH_LIMIT = 5;
+
+/**
+ * Notifies the best-matched people when an Ask/Offer is posted to a Vattam:
+ * an Ask reaches affiliated members who can help there; an Offer reaches
+ * affiliated members who want to learn there. Strictly affiliation-gated and
+ * capped per Vattam (see the kalam_match_recipients RPC). Best-effort — a
+ * matching failure never blocks the post. Excludes anyone already notified via
+ * an @mention on the same post to avoid double-pinging.
+ */
+async function notifyKalamMatches(
+  supabase: ReturnType<typeof createClient>,
+  actorId: string,
+  postId: string,
+  vattamIds: string[],
+  intent: string | null,
+  excludeIds: string[],
+) {
+  if (intent !== "ask" && intent !== "offer") return;
+
+  const recipients = new Set<string>();
+  for (const vattamId of vattamIds) {
+    const { data } = await supabase.rpc("kalam_match_recipients", {
+      p_author_id: actorId,
+      p_vattam_id: vattamId,
+      p_intent: intent,
+      p_limit: KALAM_MATCH_LIMIT,
+    });
+    for (const row of (data ?? []) as { profile_id: string }[]) {
+      if (row.profile_id !== actorId && !excludeIds.includes(row.profile_id)) {
+        recipients.add(row.profile_id);
+      }
+    }
+  }
+  if (recipients.size === 0) return;
+
+  await supabase.from("notifications").insert(
+    [...recipients].map((recipientId) => ({
+      recipient_id: recipientId,
+      actor_id: actorId,
+      type: "kalam_match",
+      entity_id: postId,
+      entity_type: "post",
+    }))
+  );
+}
+
 export async function createPost(
   _prev: ActionResult | undefined,
   formData: FormData,
@@ -85,6 +132,9 @@ export async function createPost(
 
   const mentionedIds = extractMentionIds(body);
   if (mentionedIds.length > 0) await notifyMentions(supabase, uid, post.id, mentionedIds);
+
+  // Kalam match notifications (Ask→helpers, Offer→learners), affiliation-gated.
+  await notifyKalamMatches(supabase, uid, post.id, vattamIds, intent, mentionedIds);
 
   revalidatePath("/feed");
   return { error: null };

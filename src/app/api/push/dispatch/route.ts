@@ -28,6 +28,7 @@ const MESSAGE: Record<NotificationType, (actor: string) => string> = {
   post_comment:        (a) => `${a} commented on your post`,
   direct_message:      (a) => `${a} sent you a message`,
   post_mention:        (a) => `${a} mentioned you in a post`,
+  kalam_match:         (a) => `${a} posted something you can help with`,
 };
 
 // Notification-type → in-app URL. Mirrors NOTIF_HREF in notification-item.tsx.
@@ -40,6 +41,7 @@ function hrefFor(type: NotificationType, postId: string | null): string {
     case "post_reaction":
     case "post_comment":
     case "post_mention":
+    case "kalam_match":
       return postId ? `/feed/${postId}` : "/feed";
     case "direct_message":
       return "/messages";

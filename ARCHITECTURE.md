@@ -160,9 +160,10 @@ Full entity chain:
 - **conversations** — one row per accepted-connection pair (canonical order enforced by trigger).
 - **messages** — 1:1 direct messages within a conversation.
 - **notifications** — per-profile activity feed. Types: `follow`, `connection_request`,
-  `connection_accepted`, `post_reaction`, `post_comment`, `direct_message`, `post_mention`.
-  `direct_message` notifications store the **message id** in `entity_id` (not conversation id);
-  resolving to conversation requires a join through `messages`. `post_mention` stores the post id.
+  `connection_accepted`, `post_reaction`, `post_comment`, `direct_message`, `post_mention`,
+  `kalam_match`. `direct_message` notifications store the **message id** in `entity_id` (not
+  conversation id); resolving to conversation requires a join through `messages`. `post_mention`
+  and `kalam_match` store the post id.
 - **vattams** — curated interest circles (app-owner seeded, not user-created). Fields: `name`,
   `slug` (unique), `description`, `emoji`. Ten circles: Running, Painting, Public Speaking,
   AI, Reading, Fitness, Entrepreneurship, Leadership, Philosophy, Finance.
@@ -236,6 +237,7 @@ All RPCs accept an explicit `p_user_id text` parameter — they no longer use `a
 | `vattam_people` | `(p_vattam_id, p_user_id)` | Vattam members ranked by affiliation overlap; returns `shared_org_names`, `shared_vattam_names`, `here_to_learn`, `want_to_learn` |
 | `vattam_member_counts` | `()` | Member count per vattam |
 | `vattam_feed` | `(p_user_id, p_vattam_id)` | The Kalam surface — posts tagged to a Vattam, **hard-gated to authors the caller shares ≥1 affiliation with**, scored by reciprocal intent (Ask↔can-help, Offer↔wants-learn), ordered match → shared-count → recency |
+| `kalam_match_recipients` | `(p_author_id, p_vattam_id, p_intent, p_limit)` | Who to notify for a new Kalam Ask/Offer — affiliated members with the reciprocal intent, ranked by shared-affiliation count, capped at p_limit |
 
 ---
 
@@ -402,6 +404,12 @@ The design keeps Kaenmai's primitive (a shared past) load-bearing:
 - **Framing.** `KalamPostCard` leads with the author's affiliation context
   ("You both share SAP · …") + intent chip, so reading a post is also discovering
   a person. An empty Kalam is fine by design — the people surface carries the page.
+- **Match notifications.** When an Ask/Offer is posted, `createPost` calls
+  `kalam_match_recipients` per tagged Vattam and inserts `kalam_match` notifications
+  for the top-N (default 5) affiliated members with the reciprocal intent
+  (Ask→helpers, Offer→learners). Share posts notify no one; @mentioned people are
+  excluded to avoid double-pinging. Delivered via the existing bell + push pipeline.
+  The affiliation gate + cap keep volume low and relevance high (no notification spam).
 
 Key files: `vattam_feed` RPC (`supabase/migrations/20260831110000_vattam_feed.sql`),
 `getVattamFeed` (`src/features/vattam/queries.ts`), `KalamPostCard`, the composer
@@ -986,7 +994,7 @@ entirely by caching nothing.
 - **Legal:** Privacy Policy and Terms of Service updated for GDPR compliance, sub-processors, age policy, block/report tools; governing law replaced with neutral applicable law statement
 - **RLS audit:** all 49 policies audited; fixed uuid/text cast mismatches, privilege escalation via requester UPDATE, uncorrelated post_vattams subquery, self-follow prevention
 - **PWA & Web Push:** installable home-screen app (manifest + no-cache service worker); Web Push notifications (Option C — one `notifications` trigger → `pg_net` → `/api/push/dispatch` → `web-push`) with per-device opt-in/off; app-icon badge synced to the true unread total. See the PWA & Web Push section above.
-- **Test suite:** 273 tests across unit / integration / component layers; CI via GitHub Actions
+- **Test suite:** 276 tests across unit / integration / component layers; CI via GitHub Actions
 
 ### Later phases
 

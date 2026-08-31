@@ -25,6 +25,7 @@ let resolveWith: unknown = { error: null };
 const mockSingle = vi.fn();
 const mockMaybeSingle = vi.fn();
 const mockUpsert = vi.fn();
+const mockRpc = vi.fn();
 
 const self: Record<string, unknown> = {};
 const chainFn = () => self;
@@ -41,6 +42,7 @@ function wireChain() {
   self.single = mockSingle;
   self.maybeSingle = mockMaybeSingle;
   self.upsert = mockUpsert;
+  self.rpc = mockRpc;
 }
 
 wireChain();
@@ -67,6 +69,7 @@ beforeEach(() => {
   mockSingle.mockResolvedValue({ data: { id: "post-1" }, error: null });
   mockMaybeSingle.mockResolvedValue({ data: null, error: null });
   mockUpsert.mockResolvedValue({ error: null });
+  mockRpc.mockResolvedValue({ data: [], error: null });
   revalidatePath.mockReset();
 });
 
@@ -158,6 +161,19 @@ describe("createPost", () => {
     await createPost(undefined, makeFormData({ body: "hi", vattam_ids: "v1", intent: "bogus" }));
     expect(insertSpy).toHaveBeenCalledWith(expect.objectContaining({ intent: null }));
     self.insert = chainFn as unknown as typeof self.insert;
+  });
+
+  it("looks up Kalam match recipients for an Ask post", async () => {
+    await createPost(undefined, makeFormData({ body: "need help", vattam_ids: "v1", intent: "ask" }));
+    expect(mockRpc).toHaveBeenCalledWith(
+      "kalam_match_recipients",
+      expect.objectContaining({ p_author_id: "user-1", p_vattam_id: "v1", p_intent: "ask" })
+    );
+  });
+
+  it("does not look up Kalam matches for a Share post", async () => {
+    await createPost(undefined, makeFormData({ body: "fyi", vattam_ids: "v1", intent: "share" }));
+    expect(mockRpc).not.toHaveBeenCalled();
   });
 });
 
