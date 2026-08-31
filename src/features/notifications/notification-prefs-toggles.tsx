@@ -28,6 +28,7 @@ const CATEGORIES: { key: NotificationCategory; column: keyof NotificationPrefs; 
 export function NotificationPrefsToggles({ initial }: { initial: NotificationPrefs }) {
   const [prefs, setPrefs] = useState(initial);
   const [pendingKey, setPendingKey] = useState<NotificationCategory | null>(null);
+  const [savedKey, setSavedKey] = useState<NotificationCategory | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [, startTransition] = useTransition();
 
@@ -35,14 +36,19 @@ export function NotificationPrefsToggles({ initial }: { initial: NotificationPre
     const next = !prefs[column];
     setPrefs((p) => ({ ...p, [column]: next }));
     setError(null);
+    setSavedKey(null);
     setPendingKey(cat);
     startTransition(async () => {
       const result = await updateNotificationPref(cat, next);
       if (result.error) {
         setPrefs((p) => ({ ...p, [column]: !next })); // revert
         setError(result.error);
+        setPendingKey(null);
+      } else {
+        setPendingKey(null);
+        setSavedKey(cat);
+        setTimeout(() => setSavedKey((k) => (k === cat ? null : k)), 2000);
       }
-      setPendingKey(null);
     });
   }
 
@@ -62,8 +68,12 @@ export function NotificationPrefsToggles({ initial }: { initial: NotificationPre
               disabled={pendingKey !== null}
               style={{ accentColor: "var(--teal)", marginTop: "0.15rem", flexShrink: 0, width: 16, height: 16 }}
             />
-            <div>
-              <p style={{ fontSize: "0.85rem", fontWeight: 600, color: "var(--text-primary)", margin: 0 }}>{title}</p>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <p style={{ fontSize: "0.85rem", fontWeight: 600, color: "var(--text-primary)", margin: 0, display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                {title}
+                {pendingKey === key && <span style={{ fontSize: "0.72rem", fontWeight: 500, color: "var(--text-muted)" }}>Saving…</span>}
+                {savedKey === key && <span style={{ fontSize: "0.72rem", fontWeight: 500, color: "var(--teal)" }}>✓ Saved</span>}
+              </p>
               <p style={{ fontSize: "0.78rem", color: "var(--text-secondary)", margin: "0.1rem 0 0", lineHeight: 1.5 }}>{desc}</p>
             </div>
           </label>
