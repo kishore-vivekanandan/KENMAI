@@ -169,6 +169,8 @@ Copy [`.env.example`](./.env.example) to `.env.local` and fill in the values. Ne
 - [x] **Kalam (Vattam feeds)** — each Vattam has a "Kalam" (களம்) surface: intent-typed posts (Ask / Offer / Share), affiliation-gated (you only see posts from people you share a past with) and ranked by reciprocal intent, not recency. People stay the primary surface. Matched Asks/Offers notify the right affiliated people (capped, not spammy).
 - [x] **Notification preferences** — three curated toggles (Direct interactions / Kalam opportunities / Network effect) in Profile → Privacy & data; enforced at delivery (bell + push).
 - [x] **Network effect signal** — when someone you share an affiliation with joins Kaenmai, you're notified (retention half of cold-start).
+- [x] **First-run onboarding** — skippable `/onboarding/welcome` (add your first affiliation) + a feed getting-started checklist (Add affiliation · Join a Vattam · Complete profile).
+- [x] **Product metrics** — aggregate, privacy-by-design analytics on `/admin` (no cookies, no per-user tracking — just counts of existing data).
 - [x] Kaenmai logo + favicons + SEO metadata
 - [x] **Test suite** — 291 tests (unit / integration / component); CI via GitHub Actions
 
