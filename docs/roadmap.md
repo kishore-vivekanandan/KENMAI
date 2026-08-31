@@ -68,14 +68,24 @@ validation benefit yet.
 2. ~~**Vattam-scoped feeds**~~ — ✅ shipped as "Kalam" (31 Aug 2026), incl. match notifications.
 3. ~~**Notification preferences + network-effect signal**~~ — ✅ shipped (31 Aug 2026):
    3 curated toggles + "someone from your past joined" (retention half of cold-start).
-4. **Invite-a-colleague flow** (🟡 M) — acquisition half of cold-start: let a user
-   invite specific people they shared an affiliation with. Pairs with the DB invite gate.
-5. **Account recovery** (🔴 S–M) — will be needed the first time someone loses access.
-6. **Moderation audit log + appeals** (🟡 S/S–M) — trust + DSA groundwork.
-7. **Session management** (🟡 S) — quick, expected security nicety.
-8. Then reassess based on what alpha users actually ask for.
+4. **Account recovery** (🔴 S–M) — will be needed the first time someone loses access.
+5. **Moderation audit log + appeals** (🟡 S/S–M) — trust + DSA groundwork.
+6. **Session management** (🟡 S) — quick, expected security nicety.
+7. Then reassess based on what alpha users actually ask for.
 
 Everything in Bucket 3 waits for traction signals.
+
+### Deliberately deferred to post-alpha / commercial
+
+- **Invite-a-colleague flow** — user-driven invitations. **Not for the current
+  alpha:** it contradicts the admin-curated, invite-only gate (users would hand out
+  access the admin is meant to control) and it raises the compliance surface the
+  alpha deliberately keeps low — emailing/soliciting non-users pulls in anti-spam law
+  (ePrivacy / CAN-SPAM / CASL) and non-user personal-data handling, moving Kaenmai
+  from "non-commercial invite-only experiment" toward "a service that recruits users."
+  Only reconsider if/when Kaenmai becomes a growth-oriented commercial product. The
+  network-effect notification already covers the *retention* half of cold-start for
+  the current model, with no new compliance surface.
 
 ---
 
