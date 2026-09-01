@@ -49,6 +49,10 @@ export default async function PersonPage({
 
   if (!profile) notFound();
 
+  // Suspended users are invisible to others (they can still reach their own
+  // profile, though guardDeletionPending redirects them to /account-suspended).
+  if (profile.account_status === "suspended" && id !== userId) notFound();
+
   const name = profile.display_name ?? "This person";
   const anyOverlap = shared.some((s) => s.overlapped_in_time);
   const atConnectionLimit = counts.connectionCount >= CONNECTION_LIMIT;

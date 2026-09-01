@@ -17,21 +17,25 @@ export async function GET(request: NextRequest) {
     .from("connection_requests")
     .select(`
       requester_id, addressee_id,
-      requester:profiles!connection_requests_requester_id_fkey (id, display_name, avatar_url),
-      addressee:profiles!connection_requests_addressee_id_fkey (id, display_name, avatar_url)
+      requester:profiles!connection_requests_requester_id_fkey (id, display_name, avatar_url, account_status),
+      addressee:profiles!connection_requests_addressee_id_fkey (id, display_name, avatar_url, account_status)
     `)
     .eq("status", "accepted")
     .or(`requester_id.eq.${userId},addressee_id.eq.${userId}`);
 
   if (error) return NextResponse.json([], { status: 500 });
 
-  type ProfileRow = { id: string; display_name: string | null; avatar_url: string | null };
-  const connections = (data ?? []).map((row) => {
-    const other: ProfileRow = (row.requester_id === userId
-      ? row.addressee
-      : row.requester) as unknown as ProfileRow;
-    return { id: other.id, display_name: other.display_name ?? "", avatar_url: other.avatar_url };
-  });
+  type ProfileRow = { id: string; display_name: string | null; avatar_url: string | null; account_status: string };
+  const connections = (data ?? [])
+    .map((row) => {
+      const other: ProfileRow = (row.requester_id === userId
+        ? row.addressee
+        : row.requester) as unknown as ProfileRow;
+      return other;
+    })
+    // A suspended connection can't be mentioned — mentioning notifies them.
+    .filter((other) => other.account_status === "active")
+    .map((other) => ({ id: other.id, display_name: other.display_name ?? "", avatar_url: other.avatar_url }));
 
   const filtered = q.length < 1
     ? connections

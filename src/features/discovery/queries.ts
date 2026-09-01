@@ -17,6 +17,7 @@ export type PersonProfile = {
   bio: string | null;
   avatar_url: string | null;
   profile_visibility: string;
+  account_status: string;
 };
 
 export async function getPeopleWithSharedPast(userId: string): Promise<SharedPerson[]> {
@@ -37,7 +38,7 @@ export async function getProfile(id: string): Promise<PersonProfile | null> {
   const supabase = createClient();
   const { data } = await supabase
     .from("profiles")
-    .select("id, display_name, headline, location, bio, avatar_url, profile_visibility")
+    .select("id, display_name, headline, location, bio, avatar_url, profile_visibility, account_status")
     .eq("id", id)
     .maybeSingle();
   return (data as (PersonProfile & { profile_visibility: string }) | null) ?? null;

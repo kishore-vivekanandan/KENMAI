@@ -26,48 +26,53 @@ export async function getMyConnections(userId: string): Promise<ConnectionPerson
   const supabase = createClient();
   const { data, error } = await supabase
     .from("connection_requests")
-    .select("requester_id, addressee_id, requester:profiles!connection_requests_requester_id_fkey (id, display_name, headline, avatar_url), addressee:profiles!connection_requests_addressee_id_fkey (id, display_name, headline, avatar_url)")
+    .select("requester_id, addressee_id, requester:profiles!connection_requests_requester_id_fkey (id, display_name, headline, avatar_url, account_status), addressee:profiles!connection_requests_addressee_id_fkey (id, display_name, headline, avatar_url, account_status)")
     .eq("status", "accepted")
     .or(`requester_id.eq.${userId},addressee_id.eq.${userId}`);
   if (error) throw error;
 
-  return (data ?? []).map((row: Record<string, unknown>) => {
-    const other = (row.requester_id as string) === userId
-      ? (row.addressee as Record<string, unknown>)
-      : (row.requester as Record<string, unknown>);
-    return {
+  return (data ?? [])
+    .map((row: Record<string, unknown>) => {
+      return (row.requester_id as string) === userId
+        ? (row.addressee as Record<string, unknown>)
+        : (row.requester as Record<string, unknown>);
+    })
+    .filter((other) => (other.account_status as string) === "active")
+    .map((other) => ({
       profile_id: other.id as string,
       display_name: (other.display_name as string | null) ?? null,
       headline: (other.headline as string | null) ?? null,
       avatar_url: (other.avatar_url as string | null) ?? null,
-    };
-  });
+    }));
 }
 
 export async function getPendingRequests(userId: string): Promise<IncomingRequest[]> {
   const supabase = createClient();
   const { data, error } = await supabase
     .from("connection_requests")
-    .select("id, note, created_at, requester:profiles!connection_requests_requester_id_fkey (id, display_name, headline, avatar_url)")
+    .select("id, note, created_at, requester:profiles!connection_requests_requester_id_fkey (id, display_name, headline, avatar_url, account_status)")
     .eq("addressee_id", userId)
     .eq("status", "pending")
     .order("created_at", { ascending: false });
   if (error) throw error;
 
-  return (data ?? []).map((row: Record<string, unknown>) => {
-    const requester = row.requester as Record<string, unknown>;
-    return {
-      id: row.id as string,
-      note: (row.note as string | null) ?? null,
-      created_at: row.created_at as string,
-      requester: {
-        profile_id: requester.id as string,
-        display_name: (requester.display_name as string | null) ?? null,
-        headline: (requester.headline as string | null) ?? null,
-        avatar_url: (requester.avatar_url as string | null) ?? null,
-      },
-    };
-  });
+  return (data ?? [])
+    .filter((row: Record<string, unknown>) =>
+      ((row.requester as Record<string, unknown>).account_status as string) === "active")
+    .map((row: Record<string, unknown>) => {
+      const requester = row.requester as Record<string, unknown>;
+      return {
+        id: row.id as string,
+        note: (row.note as string | null) ?? null,
+        created_at: row.created_at as string,
+        requester: {
+          profile_id: requester.id as string,
+          display_name: (requester.display_name as string | null) ?? null,
+          headline: (requester.headline as string | null) ?? null,
+          avatar_url: (requester.avatar_url as string | null) ?? null,
+        },
+      };
+    });
 }
 
 export async function getNetworkCounts(userId: string): Promise<{ connectionCount: number; followingCount: number }> {
@@ -82,18 +87,18 @@ export async function getFollowing(userId: string): Promise<ConnectionPerson[]> 
   const supabase = createClient();
   const { data, error } = await supabase
     .from("follows")
-    .select("followee:profiles!follows_followee_id_fkey (id, display_name, headline, avatar_url)")
+    .select("followee:profiles!follows_followee_id_fkey (id, display_name, headline, avatar_url, account_status)")
     .eq("follower_id", userId)
     .order("created_at", { ascending: false });
   if (error) throw error;
 
-  return (data ?? []).map((row: Record<string, unknown>) => {
-    const p = row.followee as Record<string, unknown>;
-    return {
+  return (data ?? [])
+    .map((row: Record<string, unknown>) => row.followee as Record<string, unknown>)
+    .filter((p) => (p.account_status as string) === "active")
+    .map((p) => ({
       profile_id: p.id as string,
       display_name: (p.display_name as string | null) ?? null,
       headline: (p.headline as string | null) ?? null,
       avatar_url: (p.avatar_url as string | null) ?? null,
-    };
-  });
+    }));
 }
