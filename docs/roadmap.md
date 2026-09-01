@@ -25,8 +25,8 @@ app. Verified: none of these exist today.
 |-----|------|----------------|--------|-------|
 | ✅ | **Rate limiting / anti-spam** | DONE (1 Sep 2026). Per-user velocity limits on the five content-creating actions, enforced in the server actions by counting the caller's recent rows in a sliding window — no new table (every relevant table has `created_at`, indexed on its owner column), fail-open. | M | Shipped: `checkRateLimit` (`src/lib/rate-limit.ts`), `RATE_LIMITS` (`src/lib/constants.ts`), wired into `createPost`, `addComment`, `sendMessage`, `sendConnectionRequest`, `submitReport`. |
 | 🔴 | **Account recovery** | If a user loses their Google/LinkedIn or email, there's no way back in. This *will* happen with real users. | S–M | At minimum: documented admin-assisted recovery (you re-link via DB). Better: an email-based recovery for email/password users (Supabase Auth already sends the reset flow — mostly wiring + docs). |
-| 🟡 | **Moderation audit log** | Report actions (review/action/dismiss) aren't recorded with who/when. Needed for trust and future DSA compliance. | S | Add `moderation_actions` table + write a row in the existing `updateReportStatus` admin action. Show history on `/admin`. |
-| 🟡 | **Appeal mechanism** | No path for a user whose content/account was actioned to contest it. | S–M | A simple "appeal" form → new `appeals` table → surfaced on `/admin`. |
+| ✅ | **Moderation audit log** | DONE (1 Sep 2026). Every moderator action logged in `moderation_actions` (actor + timestamp), shown as a per-report history trail on `/admin`. Also shipped admin content moderation: remove post/comment (soft-delete) and suspend/unsuspend users. | S | `moderation_actions` table + `logModerationAction` fail-open helper; `moderation-actions.ts`; inline `<details>` history + action buttons on `/admin`. |
+| 🟡 | **Appeal mechanism** | Groundwork laid (removal is soft-delete, suspension reversible, `/account-suspended` links a contact appeal), but no structured appeals queue yet. | S–M | A simple "appeal" form → new `appeals` table → surfaced on `/admin`. |
 | 🟡 | **Session management** | No "log out of all devices" / active-session list. A real expectation once accounts matter. | S | Sessions live in `authjs_sessions`; a "sign out everywhere" deletes the user's rows. List = read those rows. |
 
 ---
@@ -71,7 +71,8 @@ validation benefit yet.
 3. ~~**Notification preferences + network-effect signal**~~ — ✅ shipped (31 Aug 2026):
    3 curated toggles + "someone from your past joined" (retention half of cold-start).
 4. **Account recovery** (🔴 S–M) — will be needed the first time someone loses access.
-5. **Moderation audit log + appeals** (🟡 S/S–M) — trust + DSA groundwork.
+5. ~~**Moderation audit log**~~ — ✅ shipped (1 Sep 2026), with admin content moderation
+   (remove post/comment, suspend user). **Appeals** (🟡 S–M) still open — groundwork laid.
 6. **Session management** (🟡 S) — quick, expected security nicety.
 7. Then reassess based on what alpha users actually ask for.
 

@@ -135,7 +135,9 @@ Full entity chain:
 - **profiles** — 1:1 with `authjs_users`. Display name, headline, avatar, location, bio,
   verification status. `id` is `text` (matches Auth.js UUID). Auto-created by the Auth.js
   `session` callback on first login. Additional columns:
-  - `account_status text` — `'active'` (default) or `'deletion_pending'`
+  - `account_status text` — `'active'` (default), `'deletion_pending'`, or `'suspended'`
+    (admin-set; suspended users are blocked from the app via `guardDeletionPending` and
+    excluded from feed/discovery/search, which filter `account_status = 'active'`)
   - `deletion_requested_at`, `scheduled_deletion_at` — soft-delete timestamps (30-day grace period)
   - `age_verified_at timestamptz` — timestamp of 18+ checkbox confirmation at `/onboarding/age`
   - `onboarded_at timestamptz` — set when the user dismisses the first-run welcome
@@ -160,7 +162,10 @@ Full entity chain:
   or plain text (legacy). Sanitized on write (server action) and read (post-card).
   Optional `vattam_id` FK — tags a post to an interest circle. The `feed()` RPC LEFT JOINs
   `vattams` and returns `vattam_name`, `vattam_emoji`, `vattam_slug` for tagged posts.
+  `removed_at / removed_by / removed_reason` — admin soft-delete (moderation); all read
+  paths filter `removed_at is null`. (Author self-delete remains a hard delete.)
 - **comments** — replies to posts (HTML via TipTap, supports `@` mentions). Sanitized the same way as posts.
+  Same `removed_at / removed_by / removed_reason` admin soft-delete as posts.
 - **reactions** — typed reactions on posts: like / celebrate / insightful / support.
 - **conversations** — one row per accepted-connection pair (canonical order enforced by trigger).
 - **messages** — 1:1 direct messages within a conversation.
@@ -200,6 +205,13 @@ Full entity chain:
   restricts sign-in/sign-up to listed emails (case-insensitive). Read by `isInvited`
   via the service role; RLS denies all direct access. Replaced the old
   `KAENMAI_INVITE_EMAILS` env var.
+- **moderation_actions** — append-only audit log of moderator actions. `(id, actor_id text,
+  action text, target_type text, target_id text, report_id uuid null, detail text null,
+  created_at)`. `action` ∈ report_reviewed/actioned/dismissed · post_removed · comment_removed ·
+  user_suspended/unsuspended · invite_added/removed. Written by every admin action via
+  `logModerationAction` (best-effort, fail-open); surfaced as a per-report history trail on
+  `/admin`, matched by `report_id` OR by `(target_type, target_id)`. Service-role only; RLS
+  denies all direct access.
 
 ### Supabase Storage
 
@@ -1065,6 +1077,36 @@ could flood posts, comments, messages, connection requests, or the moderation qu
 
 **No migration** — pure app-layer + tests. Ships independently of any pending schema change.
 
+### Admin moderation: soft-delete for removal, hard-delete stays the author's
+
+**Problem:** `/admin` could change a report's `status` but nothing let a moderator *act* on
+the content, and no action was recorded (who/when). Needed real capabilities + an audit trail
+(roadmap Bucket 1; DSA groundwork).
+
+**Decisions:**
+- **Soft-delete for admin removal** (`removed_at/removed_by/removed_reason` on `posts` and
+  `comments`), distinct from the author's own `deletePost`/`deleteComment` which stay **hard
+  delete** (GDPR erasure — a different concept, left untouched). Soft-delete keeps the row
+  addressable for the audit trail and makes removal reversible (appeal groundwork).
+- **Suspension = a third `account_status` value** (`'suspended'`). The feed/discovery/vattam
+  RPCs already filter `account_status = 'active'`, so suspended authors drop out with no RPC
+  change; `guardDeletionPending` gained a second branch → `/account-suspended`.
+- **Read-path filtering is the regression risk.** Every path surfacing a post/comment must
+  exclude `removed_at`: the `feed`/`vattam_feed`/`search_posts` RPCs (migration
+  `20260901130000`) and the `getPost`/`getPublicPost`/`getComments` queries + their comment
+  counts. Deliberately NOT filtered: `/admin` metrics (aggregate history) and the GDPR data
+  export (the user's own authored content).
+- **Audit log is fail-open** (`logModerationAction`): a logging failure never rolls back the
+  moderation action. Each admin action logs last.
+
+**Migration drift found & reconciled:** the live `search_posts` was
+`search_posts(p_user_id text, p_query text) SECURITY DEFINER` — hand-applied and never
+captured in a migration (the repo's migration defined the older `search_posts(p_query)`
+`auth.uid()` version). Migration `20260901130000` captures the true live definition, adds the
+`removed_at` filter, and adds the previously-missing `account_status = 'active'` filter.
+
+**Live-DB changes:** three migrations (`20260901110000`–`130000`); the rest is app code.
+
 ---
 
 ## Feature plan
@@ -1157,9 +1199,9 @@ law (GDPR, UK GDPR, CCPA, etc.). This checklist must be completed before any pub
 | Status | Item | Notes |
 |--------|------|-------|
 | ✅ | **Cookie / consent management** | Session-only cookies — no consent banner needed. Product metrics are computed from data already stored (aggregate row counts on `/admin`), introducing no cookies, no per-user tracking, and no new data collection — so **no CMP is required**. Add a CMP only if a third-party/cookie-based analytics tool is ever introduced. |
-| ✅ | **Moderation / admin dashboard** | `/admin` route (404 for non-admins). Product-metrics strip (aggregate counts) + reports list with Review / Action / Dismiss status workflow, and the invite-gate manager. |
-| ❌ | **Moderation audit log** | Actions taken on reports not yet logged with timestamp + moderator. Needed for DSA compliance. |
-| ❌ | **Appeal mechanism** | No formal appeal flow for users whose content is removed or accounts suspended. |
+| ✅ | **Moderation / admin dashboard** | `/admin` route (404 for non-admins). Product-metrics strip (aggregate counts) + reports list with Review / Action / Dismiss status workflow, admin content actions (remove post/comment, suspend user), a per-report audit-history trail, and the invite-gate manager. |
+| ✅ | **Moderation audit log** | Every moderator action (report status change, post/comment removal, user suspend/unsuspend, invite add/remove) is recorded in `moderation_actions` with actor + timestamp, surfaced as an inline history trail per report on `/admin`. |
+| 🟡 | **Appeal mechanism** | No formal appeal flow yet, but groundwork laid: content removal is soft-delete (reversible) and suspension is reversible; the `/account-suspended` page links a contact-based appeal. A structured appeals queue is still to come. |
 | ✅ | **Rate limiting / anti-spam** | Per-user velocity limits on the five content-creating actions (post, comment, message, connection request, report), enforced in the server actions by counting the caller's own recent rows in a sliding window. See the decisions log. |
 | ❌ | **Account recovery process** | No documented flow for users who lose access to their OAuth provider or email. |
 | ❌ | **Session management** | No "log out of all devices" or active session list. |
