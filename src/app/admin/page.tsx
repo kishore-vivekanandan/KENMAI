@@ -1,8 +1,10 @@
 import { notFound, redirect } from "next/navigation";
+import { Fragment } from "react";
 import Link from "next/link";
 import { auth } from "@/auth";
 import { createClient } from "@/lib/supabase/server";
 import { updateReportStatus } from "@/features/reports/admin-actions";
+import { removePostAsAdmin, removeCommentAsAdmin, suspendUser } from "@/features/admin/moderation-actions";
 import { addInvite, removeInvite, listInvites } from "@/features/invites/admin-actions";
 import { getProductMetrics } from "@/features/admin/metrics";
 import { timeAgo } from "@/lib/time";
@@ -13,6 +15,30 @@ const STATUS_LABEL: Record<string, { label: string; color: string }> = {
   reviewed:  { label: "Reviewed",  color: "#3b82f6" },
   actioned:  { label: "Actioned",  color: "#10b981" },
   dismissed: { label: "Dismissed", color: "#9ca3af" },
+};
+
+// Human labels for moderation_actions.action, shown in the per-report history trail.
+const ACTION_LABEL: Record<string, string> = {
+  report_reviewed:  "Marked reviewed",
+  report_actioned:  "Marked actioned",
+  report_dismissed: "Dismissed",
+  post_removed:     "Removed post",
+  comment_removed:  "Removed comment",
+  user_suspended:   "Suspended user",
+  user_unsuspended: "Unsuspended user",
+  invite_added:     "Added invite",
+  invite_removed:   "Removed invite",
+};
+
+type ModerationActionRow = {
+  id: string;
+  actor_id: string | null;
+  action: string;
+  target_type: string;
+  target_id: string;
+  report_id: string | null;
+  detail: string | null;
+  created_at: string;
 };
 
 const REASON_LABEL: Record<string, string> = {
@@ -52,6 +78,46 @@ export default async function AdminPage() {
 
   const invites = await listInvites();
   const metrics = await getProductMetrics();
+
+  // Moderation audit trail for the visible reports. Fetch the recent actions and
+  // group them per report — by report_id AND by target — so a content action
+  // (e.g. post_removed) surfaces under any report about that same target.
+  const { data: modActions } = await supabase
+    .from("moderation_actions")
+    .select("id, actor_id, action, target_type, target_id, report_id, detail, created_at")
+    .order("created_at", { ascending: false })
+    .limit(500);
+
+  const actorIds = Array.from(
+    new Set((modActions ?? []).map((a) => a.actor_id).filter((x): x is string => !!x)),
+  );
+  const { data: actorRows } = actorIds.length
+    ? await supabase.from("profiles").select("id, display_name").in("id", actorIds)
+    : { data: [] as { id: string; display_name: string | null }[] };
+  const actorName = new Map<string, string>(
+    (actorRows ?? []).map((p) => [p.id as string, (p.display_name as string | null) ?? "Admin"]),
+  );
+
+  // Index actions by report_id and by `${target_type}:${target_id}`.
+  const byReport = new Map<string, ModerationActionRow[]>();
+  const byTarget = new Map<string, ModerationActionRow[]>();
+  for (const a of (modActions ?? []) as ModerationActionRow[]) {
+    if (a.report_id) {
+      (byReport.get(a.report_id) ?? byReport.set(a.report_id, []).get(a.report_id)!).push(a);
+    }
+    const key = `${a.target_type}:${a.target_id}`;
+    (byTarget.get(key) ?? byTarget.set(key, []).get(key)!).push(a);
+  }
+  function historyFor(reportId: string, targetType: string, targetId: string): ModerationActionRow[] {
+    const seen = new Set<string>();
+    const out: ModerationActionRow[] = [];
+    for (const a of [...(byReport.get(reportId) ?? []), ...(byTarget.get(`${targetType}:${targetId}`) ?? [])]) {
+      if (seen.has(a.id)) continue;
+      seen.add(a.id);
+      out.push(a);
+    }
+    return out.sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
+  }
 
   return (
     <>
@@ -127,8 +193,10 @@ export default async function AdminPage() {
                   const targetHref = r.target_type === "post" ? `/feed/${r.target_id}`
                     : r.target_type === "comment" ? `/feed` // comment — no direct link, link to feed
                     : `/people/${r.target_id}`;
+                  const history = historyFor(r.id, r.target_type, r.target_id);
                   return (
-                    <tr key={r.id} style={{ borderBottom: i < reports.length - 1 ? "1px solid var(--card-border)" : "none", background: r.status === "pending" ? "rgba(245,158,11,0.03)" : "transparent" }}>
+                    <Fragment key={r.id}>
+                    <tr style={{ borderBottom: history.length === 0 && i < reports.length - 1 ? "1px solid var(--card-border)" : "none", background: r.status === "pending" ? "rgba(245,158,11,0.03)" : "transparent" }}>
                       <td style={{ padding: "0.65rem 0.85rem", fontWeight: 500, color: "var(--text-secondary)", whiteSpace: "nowrap" }}>
                         {r.target_type}
                       </td>
@@ -167,9 +235,49 @@ export default async function AdminPage() {
                               <button type="submit" className="k-btn-ghost" style={{ fontSize: "0.72rem", height: "26px", padding: "0 0.6rem", color: "var(--text-muted)" }}>Dismiss</button>
                             </form>
                           )}
+                          {/* Content actions — the actual moderation, gated by target type. */}
+                          {r.target_type === "post" && (
+                            <form action={async () => { "use server"; await removePostAsAdmin(r.target_id, r.id); }}>
+                              <button type="submit" className="k-btn-ghost" style={{ fontSize: "0.72rem", height: "26px", padding: "0 0.6rem", color: "#ef4444" }}>Remove post</button>
+                            </form>
+                          )}
+                          {r.target_type === "comment" && (
+                            <form action={async () => { "use server"; await removeCommentAsAdmin(r.target_id, r.id); }}>
+                              <button type="submit" className="k-btn-ghost" style={{ fontSize: "0.72rem", height: "26px", padding: "0 0.6rem", color: "#ef4444" }}>Remove comment</button>
+                            </form>
+                          )}
+                          {r.target_type === "user" && (
+                            <form action={async () => { "use server"; await suspendUser(r.target_id, r.id); }}>
+                              <button type="submit" className="k-btn-ghost" style={{ fontSize: "0.72rem", height: "26px", padding: "0 0.6rem", color: "#ef4444" }}>Suspend user</button>
+                            </form>
+                          )}
                         </div>
                       </td>
                     </tr>
+                    {history.length > 0 && (
+                      <tr key={`${r.id}-history`} style={{ borderBottom: i < reports.length - 1 ? "1px solid var(--card-border)" : "none", background: r.status === "pending" ? "rgba(245,158,11,0.03)" : "transparent" }}>
+                        <td colSpan={8} style={{ padding: "0 0.85rem 0.65rem" }}>
+                          <details>
+                            <summary style={{ cursor: "pointer", fontSize: "0.72rem", color: "var(--text-muted)", userSelect: "none" }}>
+                              History ({history.length})
+                            </summary>
+                            <ul style={{ listStyle: "none", margin: "0.5rem 0 0", padding: 0, display: "flex", flexDirection: "column", gap: "0.3rem" }}>
+                              {history.map((a) => (
+                                <li key={a.id} style={{ fontSize: "0.74rem", color: "var(--text-secondary)" }}>
+                                  <span style={{ fontWeight: 600, color: "var(--text-primary)" }}>{ACTION_LABEL[a.action] ?? a.action}</span>
+                                  {" — "}
+                                  {a.actor_id ? (actorName.get(a.actor_id) ?? "Admin") : "System"}
+                                  {" · "}
+                                  <span style={{ color: "var(--text-muted)" }}>{timeAgo(a.created_at)}</span>
+                                  {a.detail && <span style={{ color: "var(--text-muted)" }}> · {a.detail}</span>}
+                                </li>
+                              ))}
+                            </ul>
+                          </details>
+                        </td>
+                      </tr>
+                    )}
+                    </Fragment>
                   );
                 })}
               </tbody>
