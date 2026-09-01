@@ -62,6 +62,14 @@ export default function TermsPage() {
         We may restrict, suspend, or terminate access where you breach these Terms or
         where reasonably necessary to protect members or the service.
       </p>
+      <p>
+        <strong>No professional advice.</strong> Content shared on Kaenmai — including in
+        topic circles such as <strong>Finance</strong> and <strong>Fitness</strong> — is
+        peer discussion between members. It is not, and must not be relied upon as,
+        professional financial, investment, legal, medical, or other regulated advice.
+        Nothing posted by a member constitutes a recommendation, solicitation, or offer.
+        Consult a qualified professional before acting on anything you read here.
+      </p>
 
       <h2>4. Content</h2>
       <p>
