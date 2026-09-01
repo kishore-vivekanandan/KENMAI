@@ -34,6 +34,8 @@ const mockInsert = vi.fn();
 const mockRpc = vi.fn();
 // connectionCount ends its chain with .or() which must be thenable
 const mockOrResolution = vi.fn();
+// checkRateLimit ends its chain with .gte() which must be thenable
+const mockGteResolution = vi.fn();
 
 for (const m of ["from", "select", "update", "delete", "eq", "neq", "is", "gt", "order", "limit"]) {
   self[m] = chainFn;
@@ -45,6 +47,8 @@ self.or = (..._args: unknown[]) => {
     mockOrResolution().then(onFulfilled, onRejected);
   return orObj;
 };
+// .gte() resolves the rate-limit count query directly (checkRateLimit awaits it)
+self.gte = (..._args: unknown[]) => mockGteResolution();
 self.then = makeThen();
 self.insert = mockInsert;
 self.rpc = mockRpc;
@@ -59,6 +63,11 @@ function setConnectionCount(n: number) {
   mockOrResolution.mockResolvedValueOnce({ count: n });
 }
 
+/** Set the rate-limit window count returned by checkRateLimit's .gte query. */
+function setRateCount(n: number) {
+  mockGteResolution.mockResolvedValueOnce({ count: n, error: null });
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(auth).mockResolvedValue({ user: { id: "user-1" } } as any);
@@ -70,9 +79,11 @@ beforeEach(() => {
       mockOrResolution().then(onFulfilled, onRejected);
     return orObj;
   };
+  self.gte = (..._args: unknown[]) => mockGteResolution();
   mockInsert.mockResolvedValue({ error: null });
   mockRpc.mockResolvedValue({ error: null });
   mockOrResolution.mockResolvedValue({ count: 0 });
+  mockGteResolution.mockResolvedValue({ count: 0, error: null });
   revalidatePath.mockReset();
 });
 
@@ -143,6 +154,20 @@ describe("sendConnectionRequest", () => {
     setConnectionCount(150);
     const result = await sendConnectionRequest("user-2", "hi");
     expect(result.error).toContain("150 connections");
+  });
+
+  it("returns a rate-limit error when too many recent requests", async () => {
+    setRateCount(40);
+    const result = await sendConnectionRequest("user-2", "hi");
+    expect(result.error).toMatch(/too fast/i);
+    expect(mockInsert).not.toHaveBeenCalled();
+  });
+
+  it("proceeds when the rate-limit count query errors (fail-open)", async () => {
+    mockGteResolution.mockResolvedValueOnce({ count: null, error: { message: "db down" } });
+    setConnectionCount(0);
+    expect(await sendConnectionRequest("user-2", "hi")).toEqual({ error: null });
+    expect(mockInsert).toHaveBeenCalled();
   });
 
   it("returns { error: null } when under limit", async () => {

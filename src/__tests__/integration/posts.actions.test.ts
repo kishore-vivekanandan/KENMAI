@@ -26,6 +26,9 @@ const mockSingle = vi.fn();
 const mockMaybeSingle = vi.fn();
 const mockUpsert = vi.fn();
 const mockRpc = vi.fn();
+// checkRateLimit ends its chain with .gte() — resolve it independently so the
+// rate-limit count doesn't collide with insert/select results (resolveWith).
+const mockGteResolution = vi.fn();
 
 const self: Record<string, unknown> = {};
 const chainFn = () => self;
@@ -39,6 +42,7 @@ function wireChain() {
   }
   self.then = (onFulfilled: (v: unknown) => unknown, onRejected?: (e: unknown) => unknown) =>
     Promise.resolve(resolveWith).then(onFulfilled, onRejected);
+  self.gte = (..._args: unknown[]) => mockGteResolution();
   self.single = mockSingle;
   self.maybeSingle = mockMaybeSingle;
   self.upsert = mockUpsert;
@@ -53,6 +57,11 @@ vi.mock("@/lib/supabase/server", () => ({ createClient: () => self }));
 
 function setUnauthenticated() {
   vi.mocked(auth).mockResolvedValueOnce(null);
+}
+
+/** Set the rate-limit window count returned by checkRateLimit's .gte query. */
+function setRateCount(n: number) {
+  mockGteResolution.mockResolvedValueOnce({ count: n, error: null });
 }
 
 function makeFormData(fields: Record<string, string>): FormData {
@@ -70,6 +79,7 @@ beforeEach(() => {
   mockMaybeSingle.mockResolvedValue({ data: null, error: null });
   mockUpsert.mockResolvedValue({ error: null });
   mockRpc.mockResolvedValue({ data: [], error: null });
+  mockGteResolution.mockResolvedValue({ count: 0, error: null });
   revalidatePath.mockReset();
 });
 
@@ -125,6 +135,21 @@ describe("createPost", () => {
     expect(await createPost(undefined, makeFormData({ body: "hello world", vattam_ids: "v1" }))).toEqual({
       error: null,
     });
+  });
+
+  it("returns a rate-limit error and does not insert when too many recent posts", async () => {
+    setRateCount(30);
+    const result = await createPost(undefined, makeFormData({ body: "hello", vattam_ids: "v1" }));
+    expect(result.error).toMatch(/too fast/i);
+    expect(mockSingle).not.toHaveBeenCalled();
+  });
+
+  it("proceeds when the rate-limit count query errors (fail-open)", async () => {
+    mockGteResolution.mockResolvedValueOnce({ count: null, error: { message: "db down" } });
+    expect(await createPost(undefined, makeFormData({ body: "hello", vattam_ids: "v1" }))).toEqual({
+      error: null,
+    });
+    expect(mockSingle).toHaveBeenCalled();
   });
 
   it("revalidates /feed on success", async () => {
@@ -229,6 +254,18 @@ describe("addComment", () => {
   it("surfaces DB error", async () => {
     resolveWith = { error: { message: "insert failed" } };
     expect(await addComment("post-1", "hi")).toEqual({ error: "insert failed" });
+  });
+
+  it("returns a rate-limit error and does not revalidate when too many recent comments", async () => {
+    setRateCount(20);
+    const result = await addComment("post-1", "great post");
+    expect(result.error).toMatch(/too fast/i);
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("proceeds when the rate-limit count query errors (fail-open)", async () => {
+    mockGteResolution.mockResolvedValueOnce({ count: null, error: { message: "db down" } });
+    expect(await addComment("post-1", "great post")).toEqual({ error: null });
   });
 });
 
