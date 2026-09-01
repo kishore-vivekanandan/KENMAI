@@ -11,6 +11,7 @@ import {
   getVattamFeed,
 } from "@/features/vattam/queries";
 import { VattamPersonCard } from "@/features/vattam/vattam-person-card";
+import { VattamDisclaimer } from "@/features/vattam/vattam-disclaimer";
 import { KalamPostCard } from "@/features/vattam/kalam-post-card";
 import { JoinVattamForm } from "@/features/vattam/join-vattam-form";
 import { LeaveVattamButton } from "@/features/vattam/leave-vattam-button";
@@ -86,20 +87,7 @@ export default async function VattamPage({
             )}
           </div>
 
-          {vattam.disclaimer && (
-            <p
-              role="note"
-              style={{
-                fontSize: "0.72rem",
-                color: "var(--text-muted)",
-                lineHeight: 1.5,
-                margin: "0.85rem 0 0",
-                fontStyle: "italic",
-              }}
-            >
-              {vattam.disclaimer}
-            </p>
-          )}
+          <VattamDisclaimer disclaimer={vattam.disclaimer} />
 
           {/* Join form — or edit form when already a member */}
           <div style={{ marginTop: "1.25rem", paddingTop: "1.25rem", borderTop: "1px solid var(--card-border)" }}>
