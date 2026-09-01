@@ -4,7 +4,7 @@ import Link from "next/link";
 import { auth } from "@/auth";
 import { createClient } from "@/lib/supabase/server";
 import { updateReportStatus } from "@/features/reports/admin-actions";
-import { removePostAsAdmin, removeCommentAsAdmin, suspendUser } from "@/features/admin/moderation-actions";
+import { removePostAsAdmin, removeCommentAsAdmin, restorePost, restoreComment, suspendUser, unsuspendUser } from "@/features/admin/moderation-actions";
 import { addInvite, removeInvite, listInvites } from "@/features/invites/admin-actions";
 import { getProductMetrics } from "@/features/admin/metrics";
 import { timeAgo } from "@/lib/time";
@@ -24,6 +24,8 @@ const ACTION_LABEL: Record<string, string> = {
   report_dismissed: "Dismissed",
   post_removed:     "Removed post",
   comment_removed:  "Removed comment",
+  post_restored:    "Restored post",
+  comment_restored: "Restored comment",
   user_suspended:   "Suspended user",
   user_unsuspended: "Unsuspended user",
   invite_added:     "Added invite",
@@ -117,6 +119,18 @@ export default async function AdminPage() {
       out.push(a);
     }
     return out.sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
+  }
+
+  // Current moderation state of a target, inferred from its most recent action
+  // (history is newest-first). Drives whether we show Remove vs Restore, Suspend
+  // vs Unsuspend. Only the actions matching this target type are considered.
+  function isRemoved(history: ModerationActionRow[]): boolean {
+    const last = history.find((a) => a.action === "post_removed" || a.action === "comment_removed" || a.action === "post_restored" || a.action === "comment_restored");
+    return last?.action === "post_removed" || last?.action === "comment_removed";
+  }
+  function isSuspended(history: ModerationActionRow[]): boolean {
+    const last = history.find((a) => a.action === "user_suspended" || a.action === "user_unsuspended");
+    return last?.action === "user_suspended";
   }
 
   return (
@@ -237,19 +251,37 @@ export default async function AdminPage() {
                           )}
                           {/* Content actions — the actual moderation, gated by target type. */}
                           {r.target_type === "post" && (
-                            <form action={async () => { "use server"; await removePostAsAdmin(r.target_id, r.id); }}>
-                              <button type="submit" className="k-btn-ghost" style={{ fontSize: "0.72rem", height: "26px", padding: "0 0.6rem", color: "#ef4444" }}>Remove post</button>
-                            </form>
+                            isRemoved(history) ? (
+                              <form action={async () => { "use server"; await restorePost(r.target_id, r.id); }}>
+                                <button type="submit" className="k-btn-ghost" style={{ fontSize: "0.72rem", height: "26px", padding: "0 0.6rem", color: "var(--teal)" }}>Restore post</button>
+                              </form>
+                            ) : (
+                              <form action={async () => { "use server"; await removePostAsAdmin(r.target_id, r.id); }}>
+                                <button type="submit" className="k-btn-ghost" style={{ fontSize: "0.72rem", height: "26px", padding: "0 0.6rem", color: "#ef4444" }}>Remove post</button>
+                              </form>
+                            )
                           )}
                           {r.target_type === "comment" && (
-                            <form action={async () => { "use server"; await removeCommentAsAdmin(r.target_id, r.id); }}>
-                              <button type="submit" className="k-btn-ghost" style={{ fontSize: "0.72rem", height: "26px", padding: "0 0.6rem", color: "#ef4444" }}>Remove comment</button>
-                            </form>
+                            isRemoved(history) ? (
+                              <form action={async () => { "use server"; await restoreComment(r.target_id, r.id); }}>
+                                <button type="submit" className="k-btn-ghost" style={{ fontSize: "0.72rem", height: "26px", padding: "0 0.6rem", color: "var(--teal)" }}>Restore comment</button>
+                              </form>
+                            ) : (
+                              <form action={async () => { "use server"; await removeCommentAsAdmin(r.target_id, r.id); }}>
+                                <button type="submit" className="k-btn-ghost" style={{ fontSize: "0.72rem", height: "26px", padding: "0 0.6rem", color: "#ef4444" }}>Remove comment</button>
+                              </form>
+                            )
                           )}
                           {r.target_type === "user" && (
-                            <form action={async () => { "use server"; await suspendUser(r.target_id, r.id); }}>
-                              <button type="submit" className="k-btn-ghost" style={{ fontSize: "0.72rem", height: "26px", padding: "0 0.6rem", color: "#ef4444" }}>Suspend user</button>
-                            </form>
+                            isSuspended(history) ? (
+                              <form action={async () => { "use server"; await unsuspendUser(r.target_id); }}>
+                                <button type="submit" className="k-btn-ghost" style={{ fontSize: "0.72rem", height: "26px", padding: "0 0.6rem", color: "var(--teal)" }}>Unsuspend user</button>
+                              </form>
+                            ) : (
+                              <form action={async () => { "use server"; await suspendUser(r.target_id, r.id); }}>
+                                <button type="submit" className="k-btn-ghost" style={{ fontSize: "0.72rem", height: "26px", padding: "0 0.6rem", color: "#ef4444" }}>Suspend user</button>
+                              </form>
+                            )
                           )}
                         </div>
                       </td>

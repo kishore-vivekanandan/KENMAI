@@ -207,11 +207,12 @@ Full entity chain:
   `KAENMAI_INVITE_EMAILS` env var.
 - **moderation_actions** — append-only audit log of moderator actions. `(id, actor_id text,
   action text, target_type text, target_id text, report_id uuid null, detail text null,
-  created_at)`. `action` ∈ report_reviewed/actioned/dismissed · post_removed · comment_removed ·
-  user_suspended/unsuspended · invite_added/removed. Written by every admin action via
-  `logModerationAction` (best-effort, fail-open); surfaced as a per-report history trail on
-  `/admin`, matched by `report_id` OR by `(target_type, target_id)`. Service-role only; RLS
-  denies all direct access.
+  created_at)`. `action` ∈ report_reviewed/actioned/dismissed · post_removed/restored ·
+  comment_removed/restored · user_suspended/unsuspended · invite_added/removed. Written by
+  every admin action via `logModerationAction` (best-effort, fail-open); surfaced as a
+  per-report history trail on `/admin`, matched by `report_id` OR by `(target_type,
+  target_id)`. The trail's newest-first order also drives the reversible action buttons
+  (Remove↔Restore, Suspend↔Unsuspend). Service-role only; RLS denies all direct access.
 
 ### Supabase Storage
 

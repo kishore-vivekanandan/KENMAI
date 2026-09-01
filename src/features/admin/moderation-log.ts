@@ -8,6 +8,8 @@ export type ModerationAction =
   | "report_dismissed"
   | "post_removed"
   | "comment_removed"
+  | "post_restored"
+  | "comment_restored"
   | "user_suspended"
   | "user_unsuspended"
   | "invite_added"

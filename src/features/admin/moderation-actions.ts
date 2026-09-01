@@ -79,6 +79,56 @@ export async function removeCommentAsAdmin(
   return { error: null };
 }
 
+/** Reverse an admin post removal — makes it visible again. */
+export async function restorePost(postId: string, reportId?: string): Promise<ActionResult> {
+  const session = await auth();
+  if (!session?.user || !isAdmin(session.user.id)) return { error: "Unauthorized" };
+
+  const supabase = createClient();
+  const { error } = await supabase
+    .from("posts")
+    .update({ removed_at: null, removed_by: null, removed_reason: null })
+    .eq("id", postId);
+  if (error) return { error: error.message };
+
+  await logModerationAction(supabase, {
+    actorId: session.user.id,
+    action: "post_restored",
+    targetType: "post",
+    targetId: postId,
+    reportId: reportId ?? null,
+  });
+
+  revalidatePath("/admin");
+  revalidatePath("/feed");
+  revalidatePath(`/feed/${postId}`);
+  return { error: null };
+}
+
+/** Reverse an admin comment removal. */
+export async function restoreComment(commentId: string, reportId?: string): Promise<ActionResult> {
+  const session = await auth();
+  if (!session?.user || !isAdmin(session.user.id)) return { error: "Unauthorized" };
+
+  const supabase = createClient();
+  const { error } = await supabase
+    .from("comments")
+    .update({ removed_at: null, removed_by: null, removed_reason: null })
+    .eq("id", commentId);
+  if (error) return { error: error.message };
+
+  await logModerationAction(supabase, {
+    actorId: session.user.id,
+    action: "comment_restored",
+    targetType: "comment",
+    targetId: commentId,
+    reportId: reportId ?? null,
+  });
+
+  revalidatePath("/admin");
+  return { error: null };
+}
+
 /** Suspend a user's account. Blocks them from the app and hides them from others. */
 export async function suspendUser(
   userId: string,

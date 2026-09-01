@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import {
   removePostAsAdmin,
   removeCommentAsAdmin,
+  restorePost,
+  restoreComment,
   suspendUser,
   unsuspendUser,
 } from "@/features/admin/moderation-actions";
@@ -84,6 +86,30 @@ describe("removeCommentAsAdmin", () => {
     expect(await removeCommentAsAdmin("c-1", "rep-2")).toEqual({ error: null });
     expect(logInsert).toHaveBeenCalledWith(
       expect.objectContaining({ action: "comment_removed", target_type: "comment", target_id: "c-1" }),
+    );
+  });
+});
+
+describe("restorePost", () => {
+  it("rejects a non-admin", async () => {
+    vi.mocked(auth).mockResolvedValueOnce({ user: { id: "nope" } } as any);
+    expect(await restorePost("post-1")).toEqual({ error: "Unauthorized" });
+    expect(logInsert).not.toHaveBeenCalled();
+  });
+
+  it("restores and logs post_restored on success", async () => {
+    expect(await restorePost("post-1", "rep-1")).toEqual({ error: null });
+    expect(logInsert).toHaveBeenCalledWith(
+      expect.objectContaining({ action: "post_restored", target_type: "post", target_id: "post-1" }),
+    );
+  });
+});
+
+describe("restoreComment", () => {
+  it("restores and logs comment_restored on success", async () => {
+    expect(await restoreComment("c-1")).toEqual({ error: null });
+    expect(logInsert).toHaveBeenCalledWith(
+      expect.objectContaining({ action: "comment_restored", target_type: "comment", target_id: "c-1" }),
     );
   });
 });
