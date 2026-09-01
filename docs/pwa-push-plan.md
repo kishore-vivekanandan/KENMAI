@@ -286,8 +286,9 @@ event (message/follow/mention/…) → existing path inserts notifications row
 
 ### Notes
 - The 3 `npm audit` high-severity advisories are in `prisma`/`deepmerge-ts`
-  (pre-existing, unrelated to `web-push`); fixing them is a Prisma downgrade,
-  tracked separately.
+  (pre-existing, unrelated to `web-push`), on the Prisma CLI path only.
+  Deliberately left as-is — see the analysis in `docs/roadmap.md`
+  (Non-functional loose ends).
 - Badge count (Layer 3) is already wired opportunistically: the dispatch payload
   carries the unread count and `sw.js` calls `setAppBadge`. iOS reliability to be
   confirmed on a real installed device before relying on it.
