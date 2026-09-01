@@ -4,3 +4,26 @@
 // and the legal/about copy too.
 export const CONNECTION_LIMIT = 150;
 export const FOLLOWING_LIMIT = 1000;
+
+// Per-user anti-spam rate limits, enforced in the server actions via
+// checkRateLimit() (src/lib/rate-limit.ts) by counting the caller's own recent
+// rows in a sliding window. These throttle *velocity* — distinct from the
+// CONNECTION/FOLLOWING caps above, which limit *totals*. Numbers are generous
+// for real use, tight against scripted floods. Keep the `label` copy in sync
+// with the user-facing message in rate-limit.ts.
+export type RateLimitConfig = {
+  table: string;
+  ownerColumn: string;
+  windowSeconds: number;
+  max: number;
+  label: string;
+};
+
+export const RATE_LIMITS = {
+  createPost:            { table: "posts",               ownerColumn: "author_id",    windowSeconds: 3600, max: 30, label: "posts" },
+  addComment:            { table: "comments",            ownerColumn: "author_id",    windowSeconds: 60,   max: 20, label: "comments" },
+  sendMessage:           { table: "messages",            ownerColumn: "sender_id",    windowSeconds: 60,   max: 30, label: "messages" },
+  sendConnectionRequest: { table: "connection_requests", ownerColumn: "requester_id", windowSeconds: 3600, max: 40, label: "connection requests" },
+  submitReport:          { table: "reports",             ownerColumn: "reporter_id",  windowSeconds: 3600, max: 30, label: "reports" },
+} as const satisfies Record<string, RateLimitConfig>;
+

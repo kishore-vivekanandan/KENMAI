@@ -3,6 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { auth } from "@/auth";
+import { checkRateLimit } from "@/lib/rate-limit";
+import { RATE_LIMITS } from "@/lib/constants";
 
 export type ActionResult = { error: string } | { error: null };
 
@@ -43,6 +45,9 @@ export async function sendMessage(
   if (!trimmed) return { error: "Message cannot be empty." };
 
   const supabase = createClient();
+
+  const limited = await checkRateLimit(supabase, RATE_LIMITS.sendMessage, uid);
+  if (limited) return limited;
 
   // Find the other participant and check for blocks
   const { data: conv } = await supabase

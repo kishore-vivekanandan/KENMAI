@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { auth } from "@/auth";
-import { CONNECTION_LIMIT, FOLLOWING_LIMIT } from "@/lib/constants";
+import { CONNECTION_LIMIT, FOLLOWING_LIMIT, RATE_LIMITS } from "@/lib/constants";
+import { checkRateLimit } from "@/lib/rate-limit";
 import type { ConnectionStatus } from "@/lib/types/connections";
 
 export type ActionResult = { error: string } | { error: null };
@@ -77,6 +78,9 @@ export async function sendConnectionRequest(
   const trimmed = note.trim().slice(0, NOTE_MAX);
 
   const supabase = createClient();
+
+  const limited = await checkRateLimit(supabase, RATE_LIMITS.sendConnectionRequest, uid);
+  if (limited) return limited;
 
   // Soft pre-check: no point requesting a connection you couldn't accept.
   if ((await connectionCount(supabase, uid)) >= CONNECTION_LIMIT) {

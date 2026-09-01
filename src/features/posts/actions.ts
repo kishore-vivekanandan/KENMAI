@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { sanitizePostHtml, HTML_RE } from "@/lib/sanitize";
 import { createClient } from "@/lib/supabase/server";
 import { auth } from "@/auth";
+import { checkRateLimit } from "@/lib/rate-limit";
+import { RATE_LIMITS } from "@/lib/constants";
 import { REACTION_KINDS, type ReactionKind } from "@/lib/types/posts";
 
 export type ActionResult = { error: string } | { error: null };
@@ -116,6 +118,9 @@ export async function createPost(
     : null;
 
   const supabase = createClient();
+  const limited = await checkRateLimit(supabase, RATE_LIMITS.createPost, uid);
+  if (limited) return limited;
+
   const { data: post, error } = await supabase
     .from("posts")
     .insert({ author_id: uid, body, intent })
@@ -208,6 +213,9 @@ export async function addComment(
   if (!trimmed) return { error: "Write something first." };
 
   const supabase = createClient();
+  const limited = await checkRateLimit(supabase, RATE_LIMITS.addComment, uid);
+  if (limited) return limited;
+
   const { error } = await supabase.from("comments").insert({
     post_id: postId,
     author_id: uid,

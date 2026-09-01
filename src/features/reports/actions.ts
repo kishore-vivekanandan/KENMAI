@@ -2,6 +2,8 @@
 
 import { auth } from "@/auth";
 import { createClient } from "@/lib/supabase/server";
+import { checkRateLimit } from "@/lib/rate-limit";
+import { RATE_LIMITS } from "@/lib/constants";
 
 export type ReportTarget = { type: "post" | "comment" | "user"; id: string };
 export type ReportReason = "spam" | "harassment" | "misinformation" | "inappropriate" | "other";
@@ -16,6 +18,10 @@ export async function submitReport(
   if (!session?.user) return { error: "You must be signed in." };
 
   const supabase = createClient();
+
+  const limited = await checkRateLimit(supabase, RATE_LIMITS.submitReport, session.user.id);
+  if (limited) return limited;
+
   const { error } = await supabase.from("reports").insert({
     reporter_id: session.user.id,
     target_type: target.type,
