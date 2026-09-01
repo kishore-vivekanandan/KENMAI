@@ -1042,6 +1042,29 @@ it wouldn't reliably reach the poster either. Worst of both.
 ship before or after the migration — a missing/undefined column simply renders nothing.
 Migration `20260901100000_vattam_disclaimer.sql`.
 
+### Rate limiting by counting recent rows, not a new table (anti-spam)
+
+**Problem:** nothing capped the *velocity* of content creation — a user or compromised account
+could flood posts, comments, messages, connection requests, or the moderation queue. (The
+150-connection / 1,000-follow caps limit *totals*, not rate.) Roadmap Bucket 1, item #1.
+
+**Decision — count the caller's own recent rows in a sliding window, in the server action:**
+- **No `rate_limits` table.** Every target table already has `created_at` and is indexed on its
+  owner column, so `checkRateLimit` (`src/lib/rate-limit.ts`) runs one head-only COUNT
+  (`.select("id", { count: "exact", head: true }).eq(owner, uid).gte("created_at", since)`) —
+  the same idiom as the `/admin` metrics. No new writes, no pruning, self-cleaning.
+- **Enforced in the action, before the insert**, returning the existing `ActionResult` shape —
+  mirroring the connection-count precheck already in `sendConnectionRequest`. Not a DB trigger:
+  keeps per-action friendly messages and stays unit-testable with the Supabase mock.
+- **Fails open.** If the COUNT query errors, the action proceeds. A rate meter must not turn an
+  internal DB blip into user-visible "can't post" (error-handling rule: recover quietly
+  internally); flooding needs many *successful* checks, so one leaked check is harmless.
+- Limits live in `RATE_LIMITS` (`src/lib/constants.ts`), next to the network-limit constants.
+  Scope (first pass): `createPost`, `addComment`, `sendMessage`, `sendConnectionRequest`,
+  `submitReport`. Sliding window (not fixed bucket) → no reset-edge burst.
+
+**No migration** — pure app-layer + tests. Ships independently of any pending schema change.
+
 ---
 
 ## Feature plan
@@ -1137,7 +1160,7 @@ law (GDPR, UK GDPR, CCPA, etc.). This checklist must be completed before any pub
 | ✅ | **Moderation / admin dashboard** | `/admin` route (404 for non-admins). Product-metrics strip (aggregate counts) + reports list with Review / Action / Dismiss status workflow, and the invite-gate manager. |
 | ❌ | **Moderation audit log** | Actions taken on reports not yet logged with timestamp + moderator. Needed for DSA compliance. |
 | ❌ | **Appeal mechanism** | No formal appeal flow for users whose content is removed or accounts suspended. |
-| ❌ | **Rate limiting / anti-spam** | No API-level rate limiting on post creation, messaging, or connection requests. |
+| ✅ | **Rate limiting / anti-spam** | Per-user velocity limits on the five content-creating actions (post, comment, message, connection request, report), enforced in the server actions by counting the caller's own recent rows in a sliding window. See the decisions log. |
 | ❌ | **Account recovery process** | No documented flow for users who lose access to their OAuth provider or email. |
 | ❌ | **Session management** | No "log out of all devices" or active session list. |
 | ✅ | **18+ age policy** | Age gate at `/onboarding/age` (day/month/year picker, blocks under-18). DOB + `age_verified_at` stored on profile. Documented in ToS (section 1) and Privacy Policy (section 7). |

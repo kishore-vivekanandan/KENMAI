@@ -23,7 +23,7 @@ app. Verified: none of these exist today.
 
 | Pri | Item | Why it matters | Effort | Notes |
 |-----|------|----------------|--------|-------|
-| 🔴 | **Rate limiting / anti-spam** | Nothing stops a user (or compromised account) flooding post/message/connection-request creation. One bad actor can spam everyone. | M | Simplest: per-user, per-action counts in a small `rate_limits` table (or count existing rows in a time window — all relevant tables already have `created_at`). Enforce in the server actions (`createPost`, `sendMessage`, `sendConnectionRequest`). No new infra. |
+| ✅ | **Rate limiting / anti-spam** | DONE (1 Sep 2026). Per-user velocity limits on the five content-creating actions, enforced in the server actions by counting the caller's recent rows in a sliding window — no new table (every relevant table has `created_at`, indexed on its owner column), fail-open. | M | Shipped: `checkRateLimit` (`src/lib/rate-limit.ts`), `RATE_LIMITS` (`src/lib/constants.ts`), wired into `createPost`, `addComment`, `sendMessage`, `sendConnectionRequest`, `submitReport`. |
 | 🔴 | **Account recovery** | If a user loses their Google/LinkedIn or email, there's no way back in. This *will* happen with real users. | S–M | At minimum: documented admin-assisted recovery (you re-link via DB). Better: an email-based recovery for email/password users (Supabase Auth already sends the reset flow — mostly wiring + docs). |
 | 🟡 | **Moderation audit log** | Report actions (review/action/dismiss) aren't recorded with who/when. Needed for trust and future DSA compliance. | S | Add `moderation_actions` table + write a row in the existing `updateReportStatus` admin action. Show history on `/admin`. |
 | 🟡 | **Appeal mechanism** | No path for a user whose content/account was actioned to contest it. | S–M | A simple "appeal" form → new `appeals` table → surfaced on `/admin`. |
@@ -64,7 +64,9 @@ validation benefit yet.
 
 ## Recommended sequencing
 
-1. **Rate limiting** (🔴 M) — highest-leverage safety gap before the invite list grows.
+1. ~~**Rate limiting**~~ — ✅ shipped (1 Sep 2026): per-user velocity limits on the five
+   content-creating actions, counting recent rows in a sliding window (no new table). See
+   ARCHITECTURE "Rate limiting by counting recent rows".
 2. ~~**Vattam-scoped feeds**~~ — ✅ shipped as "Kalam" (31 Aug 2026), incl. match notifications.
 3. ~~**Notification preferences + network-effect signal**~~ — ✅ shipped (31 Aug 2026):
    3 curated toggles + "someone from your past joined" (retention half of cold-start).
