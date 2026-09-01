@@ -86,6 +86,21 @@ export default async function VattamPage({
             )}
           </div>
 
+          {vattam.disclaimer && (
+            <p
+              role="note"
+              style={{
+                fontSize: "0.72rem",
+                color: "var(--text-muted)",
+                lineHeight: 1.5,
+                margin: "0.85rem 0 0",
+                fontStyle: "italic",
+              }}
+            >
+              {vattam.disclaimer}
+            </p>
+          )}
+
           {/* Join form — or edit form when already a member */}
           <div style={{ marginTop: "1.25rem", paddingTop: "1.25rem", borderTop: "1px solid var(--card-border)" }}>
             <h2 className="k-section-title" style={{ marginBottom: "1rem" }}>
