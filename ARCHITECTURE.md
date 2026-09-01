@@ -172,8 +172,10 @@ Full entity chain:
   and `kalam_match` store the post id; `affiliation_joined` stores the joiner in `actor_id`
   (routed to `/people/{actor}`, not by entity).
 - **vattams** — curated interest circles (app-owner seeded, not user-created). Fields: `name`,
-  `slug` (unique), `description`, `emoji`. Ten circles: Running, Painting, Public Speaking,
-  AI, Reading, Fitness, Entrepreneurship, Leadership, Philosophy, Finance.
+  `slug` (unique), `description`, `emoji`, `disclaimer`. Ten circles: Running, Painting, Public Speaking,
+  AI, Reading, Fitness, Entrepreneurship, Leadership, Philosophy, Finance. `disclaimer text` is
+  nullable — an optional advice caveat shown as fine print on the Vattam detail page only
+  (populated for Finance and Fitness; see the decisions log).
 - **vattam_members** — a user's membership in a Vattam. `can_help_with text[]` (free-form tags),
   `availability text[]` (CHECK: subset of `{questions, mentorship, coffee_chat}`),
   `here_to_learn boolean` (derived — set true when `want_to_learn` is non-empty),
@@ -1011,6 +1013,34 @@ empty. iOS then shows the app name once (header) and the action once (title).
 for installability (iOS requirement) and to host push handlers. An unversioned cache is the
 classic way a service worker serves stale pages and appears to "break" a live site — avoided
 entirely by caching nothing.
+
+### Advice disclaimer for topic circles — Terms + fine print, not marketing copy
+
+**Problem:** most Vattams are harmless hobby/professional topics, but **Finance** and **Fitness**
+can attract member posts that stray toward regulated advice (investment solicitation under
+MiFID II / FCA / SEC-FINRA; medical/health advice). The risk is in the *content*, not the
+circle names — and Vattams are app-owner-seeded (users can't create them), so there is no
+naming-abuse surface.
+
+**Rejected:** appending the caveat to `vattams.description`. That field renders in *two*
+places — the discovery card (marketing blurb) and the detail header — so a disclaimer there
+would pollute browse copy on every tile and read as cold/ominous, while banner-blindness means
+it wouldn't reliably reach the poster either. Worst of both.
+
+**Decision (two layers):**
+1. **Binding text in the ToS** (§3 acceptable use): member content — naming Finance and
+   Fitness — is peer discussion, not professional financial/investment/legal/medical advice,
+   and not a recommendation or solicitation. Users already accept the ToS; this is the
+   load-bearing legal version, at zero UX cost.
+2. **In-product surfacing** via a nullable `vattams.disclaimer` column, populated only for
+   Finance and Fitness, rendered by `VattamDisclaimer` as small italic muted fine print on the
+   Vattam **detail page only** (`/discovery/[slug]`) — never on the discovery card, never in the
+   Kalam feed. So browse copy stays marketing and the note appears once a member is actually
+   reading the circle.
+
+**Deploy-order safety:** `VattamDisclaimer` self-guards on a truthy value, so the app is safe to
+ship before or after the migration — a missing/undefined column simply renders nothing.
+Migration `20260901100000_vattam_disclaimer.sql`.
 
 ---
 
