@@ -15,12 +15,13 @@ export async function getPost(id: string, userId: string): Promise<FeedItem | nu
     .from("posts")
     .select("id, author_id, body, intent, created_at, author:profiles!posts_author_id_fkey (display_name, avatar_url)")
     .eq("id", id)
+    .is("removed_at", null)
     .maybeSingle();
   if (error) throw error;
   if (!post) return null;
 
   const [{ count: commentCount }, { count: reactionCount }, myReactionRes] = await Promise.all([
-    supabase.from("comments").select("id", { count: "exact", head: true }).eq("post_id", id),
+    supabase.from("comments").select("id", { count: "exact", head: true }).eq("post_id", id).is("removed_at", null),
     supabase.from("reactions").select("id", { count: "exact", head: true }).eq("post_id", id),
     supabase.from("reactions").select("kind").eq("post_id", id).eq("profile_id", userId).maybeSingle(),
   ]);
@@ -61,12 +62,13 @@ export async function getPublicPost(id: string): Promise<PublicPost | null> {
     .from("posts")
     .select("id, author_id, body, intent, created_at, author:profiles!posts_author_id_fkey (display_name, avatar_url)")
     .eq("id", id)
+    .is("removed_at", null)
     .maybeSingle();
   if (error) throw error;
   if (!post) return null;
 
   const [{ count: commentCount }, reactions] = await Promise.all([
-    supabase.from("comments").select("id", { count: "exact", head: true }).eq("post_id", id),
+    supabase.from("comments").select("id", { count: "exact", head: true }).eq("post_id", id).is("removed_at", null),
     supabase.from("reactions").select("kind").eq("post_id", id),
   ]);
 
@@ -98,6 +100,7 @@ export async function getComments(postId: string): Promise<Comment[]> {
     .from("comments")
     .select("id, post_id, author_id, body, created_at, author:profiles!comments_author_id_fkey (id, display_name, avatar_url)")
     .eq("post_id", postId)
+    .is("removed_at", null)
     .order("created_at", { ascending: true });
   if (error) throw error;
   return (data ?? []) as unknown as Comment[];

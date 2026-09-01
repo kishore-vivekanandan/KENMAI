@@ -3,6 +3,7 @@
 import { auth } from "@/auth";
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
+import { logModerationAction } from "@/features/admin/moderation-log";
 
 function isAdmin(userId: string) {
   return userId === process.env.KAENMAI_ADMIN_PROFILE_ID;
@@ -30,6 +31,14 @@ export async function addInvite(email: string): Promise<{ error: string | null }
     );
 
   if (error) return { error: error.message };
+
+  await logModerationAction(supabase, {
+    actorId: session.user.id,
+    action: "invite_added",
+    targetType: "invite",
+    targetId: normalized,
+  });
+
   revalidatePath("/admin");
   return { error: null };
 }
@@ -44,6 +53,14 @@ export async function removeInvite(email: string): Promise<{ error: string | nul
   const { error } = await supabase.from("invites").delete().eq("email", normalized);
 
   if (error) return { error: error.message };
+
+  await logModerationAction(supabase, {
+    actorId: session.user.id,
+    action: "invite_removed",
+    targetType: "invite",
+    targetId: normalized,
+  });
+
   revalidatePath("/admin");
   return { error: null };
 }

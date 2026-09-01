@@ -1,0 +1,134 @@
+"use server";
+
+import { auth } from "@/auth";
+import { createClient } from "@/lib/supabase/server";
+import { revalidatePath } from "next/cache";
+import { logModerationAction } from "@/features/admin/moderation-log";
+
+type ActionResult = { error: string } | { error: null };
+
+function isAdmin(userId: string) {
+  return userId === process.env.KAENMAI_ADMIN_PROFILE_ID;
+}
+
+/** Soft-remove a post as admin. Reversible; hidden from all read paths. */
+export async function removePostAsAdmin(
+  postId: string,
+  reportId?: string,
+  reason?: string,
+): Promise<ActionResult> {
+  const session = await auth();
+  if (!session?.user || !isAdmin(session.user.id)) return { error: "Unauthorized" };
+
+  const supabase = createClient();
+  const { error } = await supabase
+    .from("posts")
+    .update({
+      removed_at: new Date().toISOString(),
+      removed_by: session.user.id,
+      removed_reason: reason?.trim() || null,
+    })
+    .eq("id", postId);
+  if (error) return { error: error.message };
+
+  await logModerationAction(supabase, {
+    actorId: session.user.id,
+    action: "post_removed",
+    targetType: "post",
+    targetId: postId,
+    reportId: reportId ?? null,
+    detail: reason?.trim() || null,
+  });
+
+  revalidatePath("/admin");
+  revalidatePath("/feed");
+  revalidatePath(`/feed/${postId}`);
+  return { error: null };
+}
+
+/** Soft-remove a comment as admin. */
+export async function removeCommentAsAdmin(
+  commentId: string,
+  reportId?: string,
+  reason?: string,
+): Promise<ActionResult> {
+  const session = await auth();
+  if (!session?.user || !isAdmin(session.user.id)) return { error: "Unauthorized" };
+
+  const supabase = createClient();
+  const { error } = await supabase
+    .from("comments")
+    .update({
+      removed_at: new Date().toISOString(),
+      removed_by: session.user.id,
+      removed_reason: reason?.trim() || null,
+    })
+    .eq("id", commentId);
+  if (error) return { error: error.message };
+
+  await logModerationAction(supabase, {
+    actorId: session.user.id,
+    action: "comment_removed",
+    targetType: "comment",
+    targetId: commentId,
+    reportId: reportId ?? null,
+    detail: reason?.trim() || null,
+  });
+
+  revalidatePath("/admin");
+  return { error: null };
+}
+
+/** Suspend a user's account. Blocks them from the app and hides them from others. */
+export async function suspendUser(
+  userId: string,
+  reportId?: string,
+  reason?: string,
+): Promise<ActionResult> {
+  const session = await auth();
+  if (!session?.user || !isAdmin(session.user.id)) return { error: "Unauthorized" };
+  if (userId === session.user.id) return { error: "You can't suspend your own account." };
+
+  const supabase = createClient();
+  const { error } = await supabase
+    .from("profiles")
+    .update({ account_status: "suspended" })
+    .eq("id", userId);
+  if (error) return { error: error.message };
+
+  await logModerationAction(supabase, {
+    actorId: session.user.id,
+    action: "user_suspended",
+    targetType: "user",
+    targetId: userId,
+    reportId: reportId ?? null,
+    detail: reason?.trim() || null,
+  });
+
+  revalidatePath("/admin");
+  return { error: null };
+}
+
+/** Lift a suspension, returning the account to active. */
+export async function unsuspendUser(userId: string): Promise<ActionResult> {
+  const session = await auth();
+  if (!session?.user || !isAdmin(session.user.id)) return { error: "Unauthorized" };
+
+  const supabase = createClient();
+  const { error } = await supabase
+    .from("profiles")
+    .update({ account_status: "active" })
+    .eq("id", userId)
+    .eq("account_status", "suspended");
+  if (error) return { error: error.message };
+
+  await logModerationAction(supabase, {
+    actorId: session.user.id,
+    action: "user_unsuspended",
+    targetType: "user",
+    targetId: userId,
+  });
+
+  revalidatePath("/admin");
+  return { error: null };
+}
