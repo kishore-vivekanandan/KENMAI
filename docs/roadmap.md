@@ -91,7 +91,17 @@ Everything in Bucket 3 waits for traction signals.
 
 ## Non-functional loose ends (tracked separately)
 
-- 3 pre-existing `npm audit` advisories (Prisma / deepmerge-ts) — a Prisma upgrade.
+- 3 `npm audit` "high" advisories — all one issue: `deepmerge-ts <8.0.0` (stack
+  exhaustion on recursive object graphs), reached via `prisma → @prisma/config →
+  deepmerge-ts@7.1.5`. **Deliberately left as-is.** It sits on the Prisma **CLI**
+  config-loader path (`prisma generate` reading our own `prisma.config.ts`), not
+  the `@prisma/client` runtime in `src/auth.ts` — no user-facing reach, no
+  attacker-controlled input. `npm audit fix --force` "fixes" it by *downgrading*
+  Prisma 7 → 6.12.0 (a major rollback of the session-table package), and a forward
+  upgrade doesn't help either: `@prisma/config@latest` still ships `deepmerge-ts@7.1.5`.
+  Revisit when Prisma bumps the transitive dep upstream (take it via a routine
+  Prisma update); or, to silence sooner, pin `deepmerge-ts@^8` via npm `overrides`
+  and re-run `prisma generate` + tests.
 - Vercel skew-protection for the rare "Server Action not found" error on redeploys.
 - Real Android device test for Web Push (implemented, unverified on Android).
 - Bespoke message-thread loading skeleton (currently the generic one).
