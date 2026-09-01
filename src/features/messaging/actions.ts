@@ -19,6 +19,17 @@ export async function startConversation(
   const uid = await currentUserId();
   if (!uid) return { error: "You must be signed in." };
   const supabase = createClient();
+
+  // Can't start a conversation with a suspended account.
+  const { data: other } = await supabase
+    .from("profiles")
+    .select("account_status")
+    .eq("id", otherId)
+    .maybeSingle();
+  if (other && other.account_status !== "active") {
+    return { error: "You cannot message this user." };
+  }
+
   const { data, error } = await supabase.rpc("get_or_create_conversation", {
     p_user_id:  uid,
     p_other_id: otherId,
@@ -64,6 +75,16 @@ export async function sendMessage(
       .or(`and(blocker_id.eq.${uid},blocked_id.eq.${otherId}),and(blocker_id.eq.${otherId},blocked_id.eq.${uid})`)
       .maybeSingle();
     if (block) return { error: "You cannot message this user." };
+
+    // Can't message a suspended account.
+    const { data: other } = await supabase
+      .from("profiles")
+      .select("account_status")
+      .eq("id", otherId)
+      .maybeSingle();
+    if (other && other.account_status !== "active") {
+      return { error: "You cannot message this user." };
+    }
   }
 
   const { error } = await supabase.from("messages").insert({

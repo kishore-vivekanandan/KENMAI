@@ -137,7 +137,9 @@ Full entity chain:
   `session` callback on first login. Additional columns:
   - `account_status text` — `'active'` (default), `'deletion_pending'`, or `'suspended'`
     (admin-set; suspended users are blocked from the app via `guardDeletionPending` and
-    excluded from feed/discovery/search, which filter `account_status = 'active'`)
+    hidden from everyone else — feed/discovery/search RPCs filter `account_status = 'active'`,
+    and the profile page, `@`-mentions, connections/following lists, and messaging
+    (conversation list/thread, send, start) all exclude suspended users)
   - `deletion_requested_at`, `scheduled_deletion_at` — soft-delete timestamps (30-day grace period)
   - `age_verified_at timestamptz` — timestamp of 18+ checkbox confirmation at `/onboarding/age`
   - `onboarded_at timestamptz` — set when the user dismisses the first-run welcome

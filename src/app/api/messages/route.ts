@@ -16,15 +16,21 @@ export async function GET(request: NextRequest) {
 
   const supabase = createClient();
 
-  // Verify the user is a participant in this conversation
+  // Verify the user is a participant, and that the other party isn't suspended.
   const { data: conv } = await supabase
     .from("conversations")
-    .select("id")
+    .select(`id, participant_a, participant_b,
+      profile_a:profiles!conversations_participant_a_fkey (account_status),
+      profile_b:profiles!conversations_participant_b_fkey (account_status)`)
     .eq("id", conversationId)
     .or(`participant_a.eq.${session.user.id},participant_b.eq.${session.user.id}`)
     .single();
 
   if (!conv) return NextResponse.json([], { status: 403 });
+
+  const isA = conv.participant_a === session.user.id;
+  const other = (isA ? conv.profile_b : conv.profile_a) as unknown as { account_status: string } | null;
+  if (other && other.account_status !== "active") return NextResponse.json([], { status: 403 });
 
   const query = supabase
     .from("messages")

@@ -2,21 +2,28 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import type { Conversation, Message } from "@/lib/types/messages";
 
-type ProfileShape = { id: string; display_name: string | null; avatar_url: string | null; headline: string | null };
+type ProfileShape = { id: string; display_name: string | null; avatar_url: string | null; headline: string | null; account_status?: string };
 
 export async function getConversations(userId: string): Promise<Conversation[]> {
   const supabase = createClient();
   const { data, error } = await supabase
     .from("conversations")
     .select(`id, participant_a, participant_b, last_message_at, created_at,
-      profile_a:profiles!conversations_participant_a_fkey (id, display_name, avatar_url, headline),
-      profile_b:profiles!conversations_participant_b_fkey (id, display_name, avatar_url, headline)`)
+      profile_a:profiles!conversations_participant_a_fkey (id, display_name, avatar_url, headline, account_status),
+      profile_b:profiles!conversations_participant_b_fkey (id, display_name, avatar_url, headline, account_status)`)
     .or(`participant_a.eq.${userId},participant_b.eq.${userId}`)
     .order("last_message_at", { ascending: false, nullsFirst: false });
 
   if (error || !data) return [];
 
-  const convIds = data.map((c) => c.id);
+  // Hide conversations whose other participant is suspended.
+  const visible = data.filter((c) => {
+    const isA = c.participant_a === userId;
+    const other = (isA ? c.profile_b : c.profile_a) as unknown as ProfileShape;
+    return other?.account_status === "active";
+  });
+
+  const convIds = visible.map((c) => c.id);
   let lastMessages: Record<string, string> = {};
   let unreadConvIds = new Set<string>();
   if (convIds.length > 0) {
@@ -46,7 +53,7 @@ export async function getConversations(userId: string): Promise<Conversation[]> 
     }
   }
 
-  return data.map((c) => {
+  return visible.map((c) => {
     const isA = c.participant_a === userId;
     const otherProfile = isA ? (c.profile_b as unknown as ProfileShape) : (c.profile_a as unknown as ProfileShape);
     return { id: c.id, participant_a: c.participant_a, participant_b: c.participant_b, last_message_at: c.last_message_at, created_at: c.created_at, other: otherProfile, last_message_body: lastMessages[c.id] ?? null, has_unread: unreadConvIds.has(c.id) };
@@ -58,12 +65,14 @@ export async function getConversation(id: string, userId: string): Promise<Conve
   const { data, error } = await supabase
     .from("conversations")
     .select(`id, participant_a, participant_b, last_message_at, created_at,
-      profile_a:profiles!conversations_participant_a_fkey (id, display_name, avatar_url, headline),
-      profile_b:profiles!conversations_participant_b_fkey (id, display_name, avatar_url, headline)`)
+      profile_a:profiles!conversations_participant_a_fkey (id, display_name, avatar_url, headline, account_status),
+      profile_b:profiles!conversations_participant_b_fkey (id, display_name, avatar_url, headline, account_status)`)
     .eq("id", id).single();
   if (error || !data) return null;
   const isA = data.participant_a === userId;
   const otherProfile = isA ? (data.profile_b as unknown as ProfileShape) : (data.profile_a as unknown as ProfileShape);
+  // A suspended participant's thread is not viewable by the other party.
+  if (otherProfile?.account_status !== "active") return null;
   return { id: data.id, participant_a: data.participant_a, participant_b: data.participant_b, last_message_at: data.last_message_at, created_at: data.created_at, other: otherProfile, last_message_body: null, has_unread: false };
 }
 

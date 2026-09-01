@@ -91,4 +91,14 @@ describe("sendMessage", () => {
       error: "You cannot message this user.",
     });
   });
+
+  it("blocks a message to a suspended user", async () => {
+    // 1st maybeSingle = block check (none); 2nd = other participant's status.
+    mockMaybeSingle
+      .mockResolvedValueOnce({ data: null, error: null })
+      .mockResolvedValueOnce({ data: { account_status: "suspended" }, error: null });
+    expect(await sendMessage("conv-1", "hello")).toEqual({
+      error: "You cannot message this user.",
+    });
+  });
 });
