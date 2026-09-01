@@ -13,12 +13,17 @@ export async function getPost(id: string, userId: string): Promise<FeedItem | nu
   const supabase = createClient();
   const { data: post, error } = await supabase
     .from("posts")
-    .select("id, author_id, body, intent, created_at, author:profiles!posts_author_id_fkey (display_name, avatar_url)")
+    .select("id, author_id, body, intent, created_at, author:profiles!posts_author_id_fkey (display_name, avatar_url, account_status)")
     .eq("id", id)
     .is("removed_at", null)
     .maybeSingle();
   if (error) throw error;
   if (!post) return null;
+
+  // A post by a suspended author is not viewable by others.
+  const authorStatusRaw = post.author as unknown;
+  const authorStatus = (Array.isArray(authorStatusRaw) ? authorStatusRaw[0] : authorStatusRaw) as { account_status?: string } | null | undefined;
+  if (authorStatus?.account_status && authorStatus.account_status !== "active" && post.author_id !== userId) return null;
 
   const [{ count: commentCount }, { count: reactionCount }, myReactionRes] = await Promise.all([
     supabase.from("comments").select("id", { count: "exact", head: true }).eq("post_id", id).is("removed_at", null),
@@ -60,12 +65,17 @@ export async function getPublicPost(id: string): Promise<PublicPost | null> {
   const supabase = createClient();
   const { data: post, error } = await supabase
     .from("posts")
-    .select("id, author_id, body, intent, created_at, author:profiles!posts_author_id_fkey (display_name, avatar_url)")
+    .select("id, author_id, body, intent, created_at, author:profiles!posts_author_id_fkey (display_name, avatar_url, account_status)")
     .eq("id", id)
     .is("removed_at", null)
     .maybeSingle();
   if (error) throw error;
   if (!post) return null;
+
+  // A post by a suspended author is not publicly viewable.
+  const pubAuthorRaw = post.author as unknown;
+  const pubAuthor = (Array.isArray(pubAuthorRaw) ? pubAuthorRaw[0] : pubAuthorRaw) as { account_status?: string } | null | undefined;
+  if (pubAuthor?.account_status && pubAuthor.account_status !== "active") return null;
 
   const [{ count: commentCount }, reactions] = await Promise.all([
     supabase.from("comments").select("id", { count: "exact", head: true }).eq("post_id", id).is("removed_at", null),
@@ -98,12 +108,18 @@ export async function getComments(postId: string): Promise<Comment[]> {
   const supabase = createClient();
   const { data, error } = await supabase
     .from("comments")
-    .select("id, post_id, author_id, body, created_at, author:profiles!comments_author_id_fkey (id, display_name, avatar_url)")
+    .select("id, post_id, author_id, body, created_at, author:profiles!comments_author_id_fkey (id, display_name, avatar_url, account_status)")
     .eq("post_id", postId)
     .is("removed_at", null)
     .order("created_at", { ascending: true });
   if (error) throw error;
-  return (data ?? []) as unknown as Comment[];
+  // Drop comments by suspended authors.
+  const visible = (data ?? []).filter((c) => {
+    const a = c.author as unknown;
+    const author = (Array.isArray(a) ? a[0] : a) as { account_status?: string } | null | undefined;
+    return !author?.account_status || author.account_status === "active";
+  });
+  return visible as unknown as Comment[];
 }
 
 export async function getReactionSummary(postId: string): Promise<ReactionSummary> {

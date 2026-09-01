@@ -138,8 +138,10 @@ Full entity chain:
   - `account_status text` — `'active'` (default), `'deletion_pending'`, or `'suspended'`
     (admin-set; suspended users are blocked from the app via `guardDeletionPending` and
     hidden from everyone else — feed/discovery/search RPCs filter `account_status = 'active'`,
-    and the profile page, `@`-mentions, connections/following lists, and messaging
-    (conversation list/thread, send, start) all exclude suspended users)
+    and the profile page, `@`-mentions, connections/following lists, messaging
+    (conversation list/thread, send, start), and individual post/comment views
+    (`getPost`/`getPublicPost` 404, `getComments` drops them) all exclude suspended users.
+    A suspended user can still see their own posts.)
   - `deletion_requested_at`, `scheduled_deletion_at` — soft-delete timestamps (30-day grace period)
   - `age_verified_at timestamptz` — timestamp of 18+ checkbox confirmation at `/onboarding/age`
   - `onboarded_at timestamptz` — set when the user dismisses the first-run welcome
