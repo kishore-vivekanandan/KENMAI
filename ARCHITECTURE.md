@@ -1240,6 +1240,16 @@ law (GDPR, UK GDPR, CCPA, etc.). This checklist must be completed before any pub
 **Problem:** `post-card.tsx` is a Server Component (no `"use client"`). The share button needs `navigator.clipboard` (browser API) and `useState` for the "Copied!" feedback.
 **Solution:** Extract as `share-button.tsx` — a minimal `"use client"` component. The server component imports and renders it. This follows the same pattern as `ReactionBar`, `DeletePostButton` etc. — the card is server-rendered, interactive islands are client components.
 
+### Prisma-managed tables miss the RLS convention → Supabase advisory
+**Problem (2 Sep 2026):** Supabase emailed two *critical* advisories (`rls_disabled_in_public`, `sensitive_columns_exposed`). Root cause, verified against the live catalog: the four Auth.js tables (`authjs_users/accounts/sessions/verification_tokens`) had **RLS off** *and* the `anon` role held full CRUD — so session tokens and OAuth access/refresh tokens were readable via PostgREST with the public anon key (account-takeover vector). Every table in `supabase/migrations/` has RLS enabled (`20260826150000_rls_audit_fixes.sql`), but these four are created by **Prisma / `@auth/prisma-adapter`**, which runs *outside* the Supabase migration history, so they never got it. Supabase's legacy "auto-expose new tables" default (deprecated in `config.toml`, removed 2026-10-30) is what granted `anon` access.
+**Fix:** migration `20260902100000_rls_authjs_tables.sql` — `enable row level security` + `revoke all ... from anon, authenticated` on all four. Safe because the app only touches these via the service role / Prisma superuser, both of which bypass RLS and grants (343 tests still green).
+**Rule going forward:** after ANY Prisma migration that adds a table (or any new public table outside `supabase/migrations/`), run the RLS catalog check and confirm `relrowsecurity=true` + no anon grants. Codified in `CLAUDE.md` §3.
+
+### pre-push hook blocks pushing a red test suite
+**Problem:** CI (`.github/workflows/test.yml`) runs tests *after* a push to `main`, and Vercel deploys from `main` — so a red CI means a broken deploy is already live. The "run tests locally before pushing" discipline needed a machine-level guard.
+**Solution:** a local `pre-push` git hook (`.git/hooks/pre-push`) runs `npm test` and blocks the push on failure. Plain hook, **no husky** (a one-file guard doesn't justify a dependency — see `.claude/rules/dependencies.md`). It skips gracefully (non-blocking) if `node_modules` is absent, and honors `git push --no-verify` for emergencies.
+**Caveat:** `.git/hooks/` is **not version-controlled** — it does not travel to a fresh clone or a new machine. Recreate it there (the script is small; its content is described in `CLAUDE.md` §1.2). CI remains the backstop regardless.
+
 ---
 
 ## Testing

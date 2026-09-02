@@ -36,7 +36,11 @@ If a doc and the code disagree, trust the code and fix the doc.
    before considering it done: `npm test`. No regression ships. If tests fail,
    say so plainly and fix them — never mark work complete with a red suite. Add
    tests for new behavior and a regression test for every bug fixed (see the
-   testing rules in `.claude/rules/testing.md`).
+   testing rules in `.claude/rules/testing.md`). A local `pre-push` git hook
+   enforces this automatically — it runs `npm test` and blocks the push if red.
+   The hook lives in `.git/hooks/pre-push` (not version-controlled, so recreate
+   it on a fresh clone — see the ARCHITECTURE learnings entry "pre-push hook
+   blocks pushing a red test suite"). Emergency bypass: `git push --no-verify`.
 3. **Log every learning, challenge, and key decision back to the docs.** The
    living record is the **"Learnings & decisions log" in `ARCHITECTURE.md`** (and
    `docs/roadmap.md` for scope/priority changes). Anything non-obvious you
