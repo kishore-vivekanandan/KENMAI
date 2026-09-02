@@ -1,0 +1,139 @@
+# CLAUDE.md — Operating Contract for Kaenmai (KENMAI)
+
+This file is the durable contract for working in this repo. Read it first, every
+session. It is intentionally short — it points to the canonical docs rather than
+duplicating them, so there is one source of truth.
+
+---
+
+## 0. Start-of-session protocol (do this before any work)
+
+When context is fresh or a new session begins, **read the project docs first** to
+pick up prior learnings and decisions — do not start from a blank slate:
+
+1. `README.md` — what the product is, the stack, env vars, repo status.
+2. `ARCHITECTURE.md` — the data model, auth architecture, RPCs, and especially the
+   **"Learnings & decisions log"** (~40 entries near the end). Most gotchas you
+   will hit are already solved and explained there.
+3. `docs/roadmap.md` — what's shipped, what's next, what's deliberately deferred.
+4. `docs/product-assessment.md` — product/UX state and the open validation risks.
+5. `docs/pwa-push-plan.md` — Web Push / PWA design and activation runbook.
+6. `src/features/README.md` — the feature-module layout convention.
+
+Also honor the auto-memory index at
+`~/.claude/projects/-Users-d065740-code-workspace-KENMAI/memory/MEMORY.md`.
+
+If a doc and the code disagree, trust the code and fix the doc.
+
+---
+
+## 1. Non-negotiables (these override convenience)
+
+1. **Never assume. Ask.** If a requirement, approach, or trade-off is unclear,
+   stop and ask a follow-up question — do not guess and build. A wrong assumption
+   costs more than a question.
+2. **Run the full test suite locally for every change** (feature, fix, anything)
+   before considering it done: `npm test`. No regression ships. If tests fail,
+   say so plainly and fix them — never mark work complete with a red suite. Add
+   tests for new behavior and a regression test for every bug fixed (see the
+   testing rules in `.claude/rules/testing.md`).
+3. **Log every learning, challenge, and key decision back to the docs.** The
+   living record is the **"Learnings & decisions log" in `ARCHITECTURE.md`** (and
+   `docs/roadmap.md` for scope/priority changes). Anything non-obvious you
+   discover, work around, or decide → add an entry there in the same change, in
+   the existing format (`### <the learning>` + why). Future sessions rely on this.
+4. **Push to `origin/main` when a task is complete** so Vercel picks it up and
+   deploys. Commit in logical units first (see `.claude/rules/git-commits.md`),
+   then push. Confirm the push succeeded.
+5. **No browser → Supabase calls, ever.** All client data flows through Next.js
+   `/api/*` routes or server actions. Corporate DNS (Cisco Umbrella) blocks
+   `*.supabase.co`. This is the #1 architectural rule — see the "Browser data
+   fetching rule" section in `ARCHITECTURE.md`.
+
+---
+
+## 2. Auth & data-access invariants (read before touching auth or the DB)
+
+Full detail is in `ARCHITECTURE.md` → "Authentication architecture". The load-bearing facts:
+
+- **Two identity systems coexist.** Auth.js (`authjs_*` tables) owns ALL sessions
+  (OAuth *and* email/password). Supabase Auth (`auth.users`) is ONLY a password
+  store. `session.user.id` = `authjs_users.id` = `profiles.id`.
+- **All DB access is server-side via the service role key** (`SUPABASE_SERVICE_ROLE_KEY`,
+  see `src/lib/supabase/server.ts`). The service role bypasses RLS. The anon key
+  is public and must never be trusted for table access.
+- **All RPCs take an explicit `p_user_id text`** — `auth.uid()` returns NULL under
+  the service role key.
+- **RLS policies on text columns must cast `(select auth.uid())::text`** — implicit
+  cast fails in `with check`.
+- **`CREATE OR REPLACE FUNCTION` fails when the return type changes** — use
+  `DROP FUNCTION IF EXISTS` + `CREATE FUNCTION`.
+
+---
+
+## 3. Security: RLS after Prisma migrations (a real gotcha, do not skip)
+
+The four Auth.js tables (`authjs_users`, `authjs_accounts`, `authjs_sessions`,
+`authjs_verification_tokens`) are created by **Prisma / `@auth/prisma-adapter`**,
+which runs **outside `supabase/migrations/`**. Every table defined in
+`supabase/migrations/` has RLS enabled (see `20260826150000_rls_audit_fixes.sql`),
+but Prisma-created tables silently miss that convention.
+
+On 2026-09-02 this caused two critical Supabase advisories: those tables had RLS
+**off** and the `anon` role held full CRUD, exposing session/OAuth tokens via the
+public anon key. Fixed in `20260902100000_rls_authjs_tables.sql`.
+
+**After ANY Prisma migration that adds a table** (or any new public table created
+outside `supabase/migrations/`):
+
+1. Run the RLS catalog check against the linked remote (source env from `.env.local`
+   for `SUPABASE_DB_PASSWORD`, then `supabase db query --linked --file <file>`):
+   ```sql
+   select c.relname, c.relrowsecurity
+   from pg_class c join pg_namespace n on n.oid = c.relnamespace
+   where n.nspname = 'public' and c.relkind = 'r'
+   order by c.relrowsecurity, c.relname;
+   ```
+2. Any new table must show `relrowsecurity = true`. If not, add a migration:
+   `alter table public.<t> enable row level security;` and
+   `revoke all on public.<t> from anon, authenticated;`.
+3. Confirm no `anon`/`authenticated` grants remain via
+   `information_schema.role_table_grants`.
+
+Context: Supabase's legacy "auto-expose new tables" default (documented as
+deprecated in `supabase/config.toml`, removed 2026-10-30) grants `anon` full CRUD
+on any new public table — so this check matters most before that date.
+
+---
+
+## 4. Working conventions
+
+- **Coding rules** live in `.claude/rules/` (naming, functions, comments,
+  error-handling, testing, refactoring, git-commits, code-review, performance,
+  dependencies). Read the relevant one before that kind of work. Meta-rule: match
+  the surrounding code; smallest change that solves the problem; no speculative
+  generality.
+- **Feature modules** are vertical slices under `src/features/<feature>/` (UI +
+  server actions + queries + types colocated). Promote to `src/components` or
+  `src/lib` only when a second feature needs it. See `src/features/README.md`.
+- **Tests** are Vitest + RTL in `src/__tests__/{unit,integration,components}/`,
+  all mocked (no external services). Use the "thenable-self" Supabase mock pattern
+  for new server actions / API routes. CI runs them on every PR and push to `main`.
+- **Migrations** live in `supabase/migrations/`, applied with
+  `supabase db push --linked` (env sourced from `.env.local`). Follow the existing
+  file conventions (`public.` prefix, RLS enabled, a comment explaining *why*).
+- **`AGENTS.md` is auto-generated by `next dev`** (Next.js 16 version quirks) — do
+  not put project rules there; it gets rewritten. This file (`CLAUDE.md`) is the
+  place for durable instructions.
+
+---
+
+## 5. Definition of done (checklist for any change)
+
+- [ ] Requirements were clear (or clarified by asking) — no unverified assumptions.
+- [ ] `npm test` is green locally.
+- [ ] New behavior has tests; every bug fix has a regression test.
+- [ ] Learnings / decisions / challenges logged to `ARCHITECTURE.md` (and
+      `docs/roadmap.md` if scope changed).
+- [ ] Committed in logical units with a clear message.
+- [ ] Pushed to `origin/main` (Vercel deploys from it); push confirmed.
