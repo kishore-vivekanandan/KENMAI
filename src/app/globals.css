@@ -400,6 +400,27 @@ button.k-chip { font-family: inherit; }
   flex-shrink: 0;
 }
 
+/* ── Presence dot ────────────────────────────────────────── */
+/* Wraps an avatar so the dot anchors to its bottom-right corner. */
+.k-avatar-wrap {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+.k-presence-dot {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 11px;
+  height: 11px;
+  border-radius: 999px;
+  border: 2px solid #fff; /* ring so the dot reads on any avatar */
+  box-sizing: border-box;
+  pointer-events: none;
+}
+.k-presence-online { background: #22c55e; }
+.k-presence-away   { background: #f59e0b; }
+
 /* ── Empty states ────────────────────────────────────────── */
 .k-empty {
   display: flex;
