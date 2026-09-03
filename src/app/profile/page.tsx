@@ -12,6 +12,7 @@ import { ProfileForm } from "@/features/profiles/profile-form";
 import { SkillsForm } from "@/features/profiles/skills-form";
 import { AffiliationsSection } from "@/features/affiliations/affiliations-section";
 import { ProfileVisibilityToggle } from "@/features/profiles/profile-visibility-toggle";
+import { PresenceToggle } from "@/features/profiles/presence-toggle";
 import { DataExportButton } from "@/features/privacy/data-export-button";
 import { DeleteAccountButton } from "@/features/privacy/delete-account-button";
 import { EnableNotificationsButton } from "@/features/notifications/enable-notifications-button";
@@ -37,7 +38,7 @@ export default async function ProfilePage() {
   const supabase = createClient();
   const [{ data: profile }, affiliations, { data: profileSkills }, myVattams, myBlocks] =
     await Promise.all([
-      supabase.from("profiles").select("display_name, avatar_url, headline, location, bio, profile_visibility, notify_interactions, notify_kalam, notify_network").eq("id", userId).single(),
+      supabase.from("profiles").select("display_name, avatar_url, headline, location, bio, profile_visibility, presence_enabled, notify_interactions, notify_kalam, notify_network").eq("id", userId).single(),
       getMyAffiliations(userId),
       supabase.from("profile_skills").select("skills, interests").eq("profile_id", userId).maybeSingle(),
       getUserVattams(userId),
@@ -199,7 +200,13 @@ export default async function ProfilePage() {
 
           <hr style={{ border: "none", borderTop: "1px solid var(--card-border)", margin: "1.25rem 0" }} />
 
-          {/* 2. Data export */}
+          {/* 2. Activity status (online presence) */}
+          <p style={{ fontSize: "0.85rem", fontWeight: 600, color: "var(--text-primary)", margin: "0 0 0.5rem" }}>Activity status</p>
+          <PresenceToggle initialEnabled={profile?.presence_enabled ?? true} />
+
+          <hr style={{ border: "none", borderTop: "1px solid var(--card-border)", margin: "1.25rem 0" }} />
+
+          {/* 3. Data export */}
           <p style={{ fontSize: "0.85rem", fontWeight: 600, color: "var(--text-primary)", margin: "0 0 0.35rem" }}>Download your data</p>
           <p style={{ fontSize: "0.82rem", color: "var(--text-secondary)", margin: "0 0 0.85rem", lineHeight: 1.6 }}>
             Under GDPR Article 20 you have the right to a portable copy of all personal data
