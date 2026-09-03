@@ -1149,7 +1149,7 @@ captured in a migration (the repo's migration defined the older `search_posts(p_
 - **Legal:** Privacy Policy and Terms of Service updated for GDPR compliance, sub-processors, age policy, block/report tools; governing law replaced with neutral applicable law statement
 - **RLS audit:** all 49 policies audited; fixed uuid/text cast mismatches, privilege escalation via requester UPDATE, uncorrelated post_vattams subquery, self-follow prevention
 - **PWA & Web Push:** installable home-screen app (manifest + no-cache service worker); Web Push notifications (Option C — one `notifications` trigger → `pg_net` → `/api/push/dispatch` → `web-push`) with per-device opt-in/off; app-icon badge synced to the true unread total. See the PWA & Web Push section above.
-- **Test suite:** 291 tests across unit / integration / component layers; CI via GitHub Actions
+- **Test suite:** 365 tests across unit / integration / component layers; CI via GitHub Actions
 
 ### Later phases
 
@@ -1250,6 +1250,50 @@ law (GDPR, UK GDPR, CCPA, etc.). This checklist must be completed before any pub
 **Solution:** a local `pre-push` git hook (`.git/hooks/pre-push`) runs `npm test` and blocks the push on failure. Plain hook, **no husky** (a one-file guard doesn't justify a dependency — see `.claude/rules/dependencies.md`). It skips gracefully (non-blocking) if `node_modules` is absent, and honors `git push --no-verify` for emergencies.
 **Caveat:** `.git/hooks/` is **not version-controlled** — it does not travel to a fresh clone or a new machine. Recreate it there (the script is small; its content is described in `CLAUDE.md` §1.2). CI remains the backstop regardless.
 
+### Online presence is poll-derived, not stored as history
+
+**Decision:** presence (online / away / offline) is derived at read time from a
+single `last_active_at timestamptz` on `profiles` that is **overwritten** on each
+heartbeat — we keep **no activity log**. Realtime/WebSocket presence is impossible
+here anyway (corporate DNS blocks `*.supabase.co`; Realtime is banned), so presence
+piggybacks on polling. Storing one overwritten timestamp (not a trail) keeps this as
+ordinary personal data, not GDPR special-category, and mirrors the `age_verified_at`
+"store only what you need" decision — nothing new to export, nothing extra to delete
+(the column is on `profiles`, already cascade-deleted). Thresholds live in
+`src/lib/presence.ts` (`resolvePresence`): <2 min online, 2–15 min away, else offline.
+
+### The notification-count poll doubles as the presence heartbeat
+
+**Decision:** rather than add a new interval or a `/api/presence/heartbeat` route
+(which would double app-wide request volume every 20s), the existing 20s
+`GET /api/notifications/count` poll writes `last_active_at` for the caller. The write
+is added to that route's existing `Promise.all`. **Always write, regardless of
+`presence_enabled`** — the reciprocal privacy rule is applied only at display, so
+re-enabling presence is instant (no "offline until next poll" gap). The route's early
+401 means the heartbeat only fires for signed-in users.
+
+### Presence privacy is reciprocal and enforced only in `resolvePresence`
+
+**Decision:** `presence_enabled boolean default true` on `profiles`. When a user turns
+it off they appear offline to everyone **and** see no one else's status (WhatsApp-style
+reciprocity). The rule lives in one pure function, `resolvePresence(viewerEnabled,
+targetEnabled, lastActiveAt, now)` → `online|away|offline|null` — `null` means "render
+no dot". `last_active_at` is still written for a disabled user (see above); only the
+resolver suppresses it. Every surface resolves **server-side** (avoids `Date.now()`
+drift in client components) and passes a resolved `PresenceState` into the card. The
+viewer's own flag reaches each page via `getViewerPresenceEnabled(userId)`
+(`src/lib/presence-queries.ts`); in messaging it's read from whichever conversation
+participant *is* the viewer, so no extra query is needed there.
+
+### Adding columns to an existing RLS table needs no RLS/grant migration
+
+**Note:** the presence columns were added to `profiles`, which already has RLS enabled
+and `anon`/`authenticated` grants handled (`20260826150000_rls_audit_fixes.sql`). New
+**columns** inherit the table's existing policies — no new RLS work. The `CLAUDE.md` §3
+catalog check is specifically for new **tables** created outside `supabase/migrations/`
+(Prisma), not for column additions. (The person-list RPCs did need `DROP FUNCTION` +
+`CREATE` because their return type changed — see the return-type learning above.)
+
 ---
 
 ## Testing
@@ -1266,9 +1310,9 @@ npm run test:coverage # lcov + text coverage report
 
 | Layer | Directory | Count | What it covers |
 |-------|-----------|-------|----------------|
-| Unit | `src/__tests__/unit/` | 71 | `sanitize.ts`, `invite.ts`, `time.ts`, `constants.ts`, `push.ts` |
-| Integration | `src/__tests__/integration/` | 127 | All server actions + all API route handlers (incl. push subscribe/unsubscribe/dispatch) |
-| Component | `src/__tests__/components/` | 71 | React components via `@testing-library/react` |
+| Unit | `src/__tests__/unit/` | 93 | `sanitize.ts`, `invite.ts`, `time.ts`, `constants.ts`, `push.ts`, `presence.ts` |
+| Integration | `src/__tests__/integration/` | 194 | All server actions + all API route handlers (incl. push subscribe/unsubscribe/dispatch, presence heartbeat + toggle) |
+| Component | `src/__tests__/components/` | 78 | React components via `@testing-library/react` |
 
 ### Supabase mock pattern
 

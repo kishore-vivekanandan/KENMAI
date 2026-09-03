@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy Policy" lastUpdated="28 August 2026">
+    <LegalPage title="Privacy Policy" lastUpdated="3 September 2026">
       <p>
         Kaenmai (&ldquo;we&rdquo;, &ldquo;us&rdquo;) is a non-commercial, invite-only Alpha MVP for connecting with people
         from your affiliated organisations — companies, universities, teams, and communities.
@@ -41,6 +41,12 @@ export default function PrivacyPage() {
         <li>
           <strong>Age confirmation</strong> — when you confirm you are 18 or older at sign-up,
           we record the timestamp of that confirmation. We do not collect or store your date of birth.
+        </li>
+        <li>
+          <strong>Activity status</strong> — we record when you were last active so other
+          members can see an approximate status (online or recently active). We store only
+          the most recent timestamp, not a history. You can turn this off at any time in
+          Profile → Privacy &amp; data, which also hides other members&rsquo; status from you.
         </li>
         <li>
           <strong>Content</strong> — posts, comments, reactions, and direct messages

@@ -148,7 +148,7 @@ Copy [`.env.example`](./.env.example) to `.env.local` and fill in the values. Ne
   - Empty Vattams show "Be the first to join" instead of "0 members"
   - **Vattam person cards** show "You both share SAP · Leadership · Running" — shared orgs + shared Vattams in one contextual line
 - [x] Social graph — follow (one-way, limit 1,000) and connect (mutual, limit 150)
-- [x] **Rich text post composer** — TipTap editor with Bold / Italic / Underline / Hyperlink
+- [x] **Online presence** — green/amber activity dot (online / away; offline hidden) on the person profile, Vattam cards, messaging list + thread, and connections list. Poll-derived from a single `last_active_at` (no history); reciprocal per-user privacy toggle in Profile → Privacy & data.- [x] **Rich text post composer** — TipTap editor with Bold / Italic / Underline / Hyperlink
   - **`#` Vattam tagging** inline (mandatory) — type `#` to tag a Vattam you've joined; scoped to joined Vattams only; hint shown below composer
   - **`@` people mentions** inline — type `@` to tag an accepted connection; fires `post_mention` notification; mention node renders as teal link
   - Vattam tags render as purple `#Name` links in the feed
@@ -172,7 +172,7 @@ Copy [`.env.example`](./.env.example) to `.env.local` and fill in the values. Ne
 - [x] **First-run onboarding** — skippable `/onboarding/welcome` (add your first affiliation) + a feed getting-started checklist (Add affiliation · Join a Vattam · Complete profile).
 - [x] **Product metrics** — aggregate, privacy-by-design analytics on `/admin` (no cookies, no per-user tracking — just counts of existing data).
 - [x] Kaenmai logo + favicons + SEO metadata
-- [x] **Test suite** — 291 tests (unit / integration / component); CI via GitHub Actions
+- [x] **Test suite** — 365 tests (unit / integration / component); CI via GitHub Actions
 
 ### Planned
 
