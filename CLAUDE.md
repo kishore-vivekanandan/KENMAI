@@ -49,7 +49,23 @@ If a doc and the code disagree, trust the code and fix the doc.
 4. **Push to `origin/main` when a task is complete** so Vercel picks it up and
    deploys. Commit in logical units first (see `.claude/rules/git-commits.md`),
    then push. Confirm the push succeeded.
-5. **No browser → Supabase calls, ever.** All client data flows through Next.js
+5. **Apply DB migrations before (or with) the deploy that needs them — ask first,
+   then apply; never leave them pending.** Code and schema deploy together: the
+   moment a change adds a migration that its own code paths depend on (a new
+   column a query `select`s, a new RPC/return-type, a new table), the code will
+   throw the instant it hits the live DB without that migration — e.g. a query
+   that does `if (error) throw error` surfaces as the app's error boundary
+   ("Something went wrong" / React #441) on the affected page. Do **not** assume
+   the app is "safe pre-migration" unless every new read path is verified
+   fail-soft. So: when a task includes a migration, **proactively apply it as part
+   of shipping** — but because this writes to the live database, **first ask the
+   user for explicit confirmation**, showing what will run (`supabase migration
+   list --linked` to confirm only the intended files are pending). On approval:
+   `set -a; source .env.local; set +a` then `supabase db push --linked`, and
+   verify (catalog/`information_schema` check for columns/tables; §3 RLS check for
+   new tables). Never mark a schema-dependent task "done" with its migration still
+   unapplied.
+6. **No browser → Supabase calls, ever.** All client data flows through Next.js
    `/api/*` routes or server actions. Corporate DNS (Cisco Umbrella) blocks
    `*.supabase.co`. This is the #1 architectural rule — see the "Browser data
    fetching rule" section in `ARCHITECTURE.md`.

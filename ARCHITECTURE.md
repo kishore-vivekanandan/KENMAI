@@ -1294,6 +1294,26 @@ catalog check is specifically for new **tables** created outside `supabase/migra
 (Prisma), not for column additions. (The person-list RPCs did need `DROP FUNCTION` +
 `CREATE` because their return type changed — see the return-type learning above.)
 
+### A schema-dependent deploy without its migration crashes the page (not "safe")
+
+**What happened (3 Sep 2026):** the presence feature was pushed to `main` and deployed
+while its two migrations were still pending on the live DB. I had reasoned the app was
+"safe pre-migration" because columns default sensibly — but that only holds for
+**fail-soft** read paths. The connections queries (`getMyConnections` /
+`getPendingRequests` / `getFollowing`) do `if (error) throw error`; with
+`select ... last_active_at, presence_enabled` hitting a DB that lacked those columns,
+PostgREST returned an error, the query threw, and `/connections` rendered the root
+error boundary — surfacing as **"Something went wrong" / minified React #441**.
+
+**Fix:** applied the migrations (`supabase db push --linked`); the page recovered with
+no code change. The code was correct — the schema simply wasn't there yet.
+
+**Rule:** code and schema ship together. When a change adds a migration its own code
+depends on, apply the migration as part of shipping (with user confirmation, since it
+writes to the live DB) — do not defer it. Never assume "safe pre-migration" unless
+every new read path is verified fail-soft (returns `[]`/null on error rather than
+throwing). Codified in `CLAUDE.md` §1.5.
+
 ---
 
 ## Testing
