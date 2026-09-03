@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { timeAgo } from "@/lib/time";
 import type { Notification, NotificationType } from "@/lib/types/notifications";
+import { PresenceDot } from "@/features/profiles/presence-dot";
 
 const NOTIF_LABELS: Record<NotificationType, (name: string) => string> = {
   follow:               (n) => `${n} started following you`,
@@ -38,19 +39,22 @@ export function NotificationItem({ notif }: { notif: Notification }) {
 
   return (
     <Link href={href} className={`k-notif-item${isUnread ? " unread" : ""}`}>
-      {notif.actor?.avatar_url ? (
-        <Image
-          src={notif.actor.avatar_url}
-          alt=""
-          width={36}
-          height={36}
-          style={{ borderRadius: "999px", flexShrink: 0 }}
-        />
-      ) : (
-        <div className="k-avatar-fallback" style={{ width: 36, height: 36, fontSize: "0.85rem", flexShrink: 0 }}>
-          {name.charAt(0).toUpperCase()}
-        </div>
-      )}
+      <span className="k-avatar-wrap">
+        {notif.actor?.avatar_url ? (
+          <Image
+            src={notif.actor.avatar_url}
+            alt=""
+            width={36}
+            height={36}
+            style={{ borderRadius: "999px", flexShrink: 0 }}
+          />
+        ) : (
+          <div className="k-avatar-fallback" style={{ width: 36, height: 36, fontSize: "0.85rem", flexShrink: 0 }}>
+            {name.charAt(0).toUpperCase()}
+          </div>
+        )}
+        <PresenceDot state={notif.actor_presence ?? null} />
+      </span>
       <div style={{ flex: 1, minWidth: 0 }}>
         <p style={{ fontSize: "0.82rem", color: "var(--text-primary)", margin: 0, lineHeight: 1.45 }}>
           {label}

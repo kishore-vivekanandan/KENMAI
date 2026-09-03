@@ -2,6 +2,8 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { resolvePostId } from "@/lib/notification-target";
 import { mutedTypes, type NotificationPrefs } from "@/lib/notification-prefs";
+import { resolvePresence } from "@/lib/presence";
+import { getViewerPresenceEnabled } from "@/lib/presence-queries";
 import type { Notification, NotificationType } from "@/lib/types/notifications";
 
 // Static (non-post) routes. Post types are resolved per-row (comment ids →
@@ -31,24 +33,31 @@ export async function getNotifications(userId: string): Promise<Notification[]> 
 
   let query = supabase
     .from("notifications")
-    .select("id, recipient_id, actor_id, type, entity_id, entity_type, read_at, created_at, actor:profiles!notifications_actor_id_fkey (display_name, avatar_url)")
+    .select("id, recipient_id, actor_id, type, entity_id, entity_type, read_at, created_at, actor:profiles!notifications_actor_id_fkey (display_name, avatar_url, last_active_at, presence_enabled)")
     .eq("recipient_id", userId);
   if (muted.length > 0) query = query.not("type", "in", `(${muted.join(",")})`);
 
   const { data, error } = await query.order("created_at", { ascending: false }).limit(30);
   if (error) return [];
 
-  const rows = (data ?? []) as unknown as Notification[];
+  const viewerPresenceEnabled = await getViewerPresenceEnabled(userId);
+  const now = Date.now();
+  const rows = (data ?? []) as unknown as (Notification & {
+    actor: { last_active_at: string | null; presence_enabled: boolean } | null;
+  })[];
   return Promise.all(
     rows.map(async (n) => {
+      const actorPresence = n.actor
+        ? resolvePresence(viewerPresenceEnabled, n.actor.presence_enabled, n.actor.last_active_at, now)
+        : null;
       // Network-effect notifications route to the joiner's profile (by actor).
       if (n.type === "affiliation_joined") {
-        return { ...n, href: n.actor_id ? `/people/${n.actor_id}` : "/discovery" };
+        return { ...n, actor_presence: actorPresence, href: n.actor_id ? `/people/${n.actor_id}` : "/discovery" };
       }
       const staticHref = STATIC_HREF[n.type];
-      if (staticHref) return { ...n, href: staticHref };
+      if (staticHref) return { ...n, actor_presence: actorPresence, href: staticHref };
       const postId = await resolvePostId(n.entity_id, n.entity_type);
-      return { ...n, href: postId ? `/feed/${postId}` : "/feed" };
+      return { ...n, actor_presence: actorPresence, href: postId ? `/feed/${postId}` : "/feed" };
     }),
   );
 }

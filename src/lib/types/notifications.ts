@@ -21,6 +21,9 @@ export type Notification = {
   // Resolved server-side target link (e.g. comment ids resolved to their post).
   // Optional so older callers/tests without it still type-check.
   href?: string;
+  // The actor's presence, resolved server-side for this recipient. Optional so
+  // older callers/tests without it still type-check.
+  actor_presence?: import("@/lib/presence").PresenceState | null;
   actor: {
     display_name: string | null;
     avatar_url: string | null;
