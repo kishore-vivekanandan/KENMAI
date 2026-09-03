@@ -8,6 +8,8 @@ export type SearchPeopleResult = {
   avatar_url: string | null;
   shared_count: number;
   shared_org_names: string[];
+  last_active_at: string | null;
+  presence_enabled: boolean;
 };
 
 export const PEOPLE_SORT_OPTIONS = ["shared", "recent", "alpha"] as const;

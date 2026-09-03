@@ -2,8 +2,18 @@ import Image from "next/image";
 import Link from "next/link";
 import { OrgChip } from "@/features/discovery/org-chip";
 import type { SearchPeopleResult } from "@/lib/types/search";
+import { resolvePresence } from "@/lib/presence";
+import { PresenceDot } from "@/features/profiles/presence-dot";
 
-export function PeopleResults({ people }: { people: SearchPeopleResult[] }) {
+export function PeopleResults({
+  people,
+  viewerPresenceEnabled = true,
+  now = Date.now(),
+}: {
+  people: SearchPeopleResult[];
+  viewerPresenceEnabled?: boolean;
+  now?: number;
+}) {
   if (people.length === 0) {
     return <p className="k-search-empty-section">No people found matching your search.</p>;
   }
@@ -11,6 +21,7 @@ export function PeopleResults({ people }: { people: SearchPeopleResult[] }) {
     <div style={{ display: "flex", flexDirection: "column", gap: "0.65rem" }}>
       {people.map((p) => {
         const name = p.display_name ?? "Someone";
+        const presence = resolvePresence(viewerPresenceEnabled, p.presence_enabled, p.last_active_at, now);
         return (
           <Link
             key={p.profile_id}
@@ -18,13 +29,16 @@ export function PeopleResults({ people }: { people: SearchPeopleResult[] }) {
             className="k-card k-card-link"
             style={{ display: "flex", alignItems: "flex-start", gap: "0.85rem", textDecoration: "none" }}
           >
-            {p.avatar_url ? (
-              <Image src={p.avatar_url} alt="" width={44} height={44} style={{ borderRadius: "999px", flexShrink: 0 }} />
-            ) : (
-              <div className="k-avatar-fallback" style={{ width: 44, height: 44, fontSize: "1rem", flexShrink: 0 }}>
-                {name.charAt(0).toUpperCase()}
-              </div>
-            )}
+            <span className="k-avatar-wrap">
+              {p.avatar_url ? (
+                <Image src={p.avatar_url} alt="" width={44} height={44} style={{ borderRadius: "999px", flexShrink: 0 }} />
+              ) : (
+                <div className="k-avatar-fallback" style={{ width: 44, height: 44, fontSize: "1rem", flexShrink: 0 }}>
+                  {name.charAt(0).toUpperCase()}
+                </div>
+              )}
+              <PresenceDot state={presence} />
+            </span>
             <div style={{ flex: 1, minWidth: 0 }}>
               <span style={{ fontWeight: 600, color: "var(--text-primary)", fontSize: "0.9rem" }}>{name}</span>
               {p.headline && (

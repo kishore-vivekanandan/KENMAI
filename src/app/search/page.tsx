@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { guardDeletionPending } from "@/lib/guard-deletion";
 import { guardAgeVerification } from "@/lib/guard-age";
+import { getViewerPresenceEnabled } from "@/lib/presence-queries";
 import { searchAll } from "@/features/search/queries";
 import { PeopleResults } from "@/features/search/people-results";
 import { PostResults } from "@/features/search/post-results";
@@ -39,6 +40,8 @@ export default async function SearchPage({
   const FULL = 50;
 
   const results = await searchAll(q, sort, orgType, orgName, session.user.id);
+  const viewerPresenceEnabled = await getViewerPresenceEnabled(session.user.id);
+  const now = Date.now();
 
   const vattamsLimit = section === "vattams" ? FULL : PREVIEW;
   const peopleLimit  = section === "people"  ? FULL : PREVIEW;
@@ -88,7 +91,7 @@ export default async function SearchPage({
               </div>
               <PeopleFilterBar query={q} sort={sort} orgType={orgType} orgName={orgName} />
               <div style={{ marginTop: "1rem" }}>
-                <PeopleResults people={results.people.slice(0, peopleLimit)} />
+                <PeopleResults people={results.people.slice(0, peopleLimit)} viewerPresenceEnabled={viewerPresenceEnabled} now={now} />
               </div>
             </section>
 
