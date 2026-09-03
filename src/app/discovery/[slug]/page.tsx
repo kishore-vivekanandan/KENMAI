@@ -3,6 +3,8 @@ import { notFound, redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { guardDeletionPending } from "@/lib/guard-deletion";
 import { guardAgeVerification } from "@/lib/guard-age";
+import { resolvePresence } from "@/lib/presence";
+import { getViewerPresenceEnabled } from "@/lib/presence-queries";
 import {
   getVattamBySlug,
   getVattamPeople,
@@ -34,14 +36,16 @@ export default async function VattamPage({
   const vattam = await getVattamBySlug(slug);
   if (!vattam) notFound();
 
-  const [people, memberCount, membership] = await Promise.all([
+  const [people, memberCount, membership, viewerPresenceEnabled] = await Promise.all([
     getVattamPeople(vattam.id, userId),
     getVattamMemberCount(vattam.id),
     getVattamMembership(vattam.id, userId),
+    getViewerPresenceEnabled(userId),
   ]);
 
   const joined = !!membership;
   const kalamPosts = await getVattamFeed(vattam.id, userId);
+  const now = Date.now();
 
   return (
     <>
@@ -113,7 +117,11 @@ export default async function VattamPage({
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
             {people.map((person) => (
-              <VattamPersonCard key={person.profile_id} person={person} />
+              <VattamPersonCard
+                key={person.profile_id}
+                person={person}
+                presence={resolvePresence(viewerPresenceEnabled, person.presence_enabled, person.last_active_at, now)}
+              />
             ))}
           </div>
         )}

@@ -34,6 +34,8 @@ export type VattamPerson = {
   availability: AvailabilityKind[];
   here_to_learn: boolean;
   want_to_learn: string;
+  last_active_at: string | null;
+  presence_enabled: boolean;
 };
 
 /** Vattam annotated with its member count, used on the browser page */

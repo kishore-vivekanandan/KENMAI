@@ -5,6 +5,9 @@ import { auth } from "@/auth";
 import { guardDeletionPending } from "@/lib/guard-deletion";
 import { guardAgeVerification } from "@/lib/guard-age";
 import { getProfile, getSharedOrganizations } from "@/features/discovery/queries";
+import { resolvePresence } from "@/lib/presence";
+import { getViewerPresenceEnabled } from "@/lib/presence-queries";
+import { PresenceDot } from "@/features/profiles/presence-dot";
 import { getNetworkCounts, getRelationship } from "@/features/connections/queries";
 import { getUserVattams, getProfileSkills } from "@/features/vattam/queries";
 import { getMyAffiliations } from "@/features/affiliations/queries";
@@ -34,7 +37,7 @@ export default async function PersonPage({
   await guardAgeVerification(session.user.id);
   const userId = session.user.id;
 
-  const [profile, shared, relationship, counts, theirVattams, theirSkills, theirAffiliations, blockState] = await Promise.all([
+  const [profile, shared, relationship, counts, theirVattams, theirSkills, theirAffiliations, blockState, viewerPresenceEnabled] = await Promise.all([
     getProfile(id),
     getSharedOrganizations(id, userId),
     getRelationship(id, userId),
@@ -43,6 +46,7 @@ export default async function PersonPage({
     getProfileSkills(id),
     getMyAffiliations(id),
     getBlockState(userId, id),
+    getViewerPresenceEnabled(userId),
   ]);
 
   const isAnyBlock = blockState !== "none";
@@ -54,6 +58,7 @@ export default async function PersonPage({
   if (profile.account_status === "suspended" && id !== userId) notFound();
 
   const name = profile.display_name ?? "This person";
+  const presence = resolvePresence(viewerPresenceEnabled, profile.presence_enabled, profile.last_active_at);
   const anyOverlap = shared.some((s) => s.overlapped_in_time);
   const atConnectionLimit = counts.connectionCount >= CONNECTION_LIMIT;
   const atFollowingLimit = counts.followingCount >= FOLLOWING_LIMIT;
@@ -75,13 +80,16 @@ export default async function PersonPage({
 
         <div className="k-card" style={{ marginBottom: "1.25rem" }}>
           <div style={{ display: "flex", alignItems: "center", gap: "1rem", marginBottom: "1rem" }}>
-            {profile.avatar_url ? (
-              <Image src={profile.avatar_url} alt="" width={72} height={72} style={{ borderRadius: "999px", border: "3px solid rgba(13,148,136,0.18)" }} />
-            ) : (
-              <div className="k-avatar-fallback" style={{ width: 72, height: 72, fontSize: "1.6rem" }}>
-                {name.charAt(0).toUpperCase()}
-              </div>
-            )}
+            <span className="k-avatar-wrap">
+              {profile.avatar_url ? (
+                <Image src={profile.avatar_url} alt="" width={72} height={72} style={{ borderRadius: "999px", border: "3px solid rgba(13,148,136,0.18)" }} />
+              ) : (
+                <div className="k-avatar-fallback" style={{ width: 72, height: 72, fontSize: "1.6rem" }}>
+                  {name.charAt(0).toUpperCase()}
+                </div>
+              )}
+              <PresenceDot state={presence} />
+            </span>
             <div>
               <h1 style={{ fontSize: "1.3rem", fontWeight: 700, color: "var(--text-primary)", letterSpacing: "-0.02em", margin: 0 }}>{name}</h1>
               {profile.headline && <p style={{ fontSize: "0.9rem", color: "var(--text-secondary)", margin: "0.2rem 0 0" }}>{profile.headline}</p>}

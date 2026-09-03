@@ -9,9 +9,13 @@ export type Conversation = {
     display_name: string | null;
     avatar_url: string | null;
     headline: string | null;
+    last_active_at: string | null;
+    presence_enabled: boolean;
   };
   last_message_body: string | null;
   has_unread: boolean;
+  /** The other participant's presence, resolved server-side for this viewer. */
+  other_presence: import("@/lib/presence").PresenceState | null;
 };
 
 export type Message = {

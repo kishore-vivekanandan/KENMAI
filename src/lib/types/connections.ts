@@ -30,6 +30,8 @@ export type ConnectionPerson = {
   display_name: string | null;
   headline: string | null;
   avatar_url: string | null;
+  last_active_at: string | null;
+  presence_enabled: boolean;
 };
 
 /** An incoming pending request paired with the requester's profile. */

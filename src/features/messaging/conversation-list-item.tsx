@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { timeAgo } from "@/lib/time";
 import type { Conversation } from "@/lib/types/messages";
+import { PresenceDot } from "@/features/profiles/presence-dot";
 
 export function ConversationListItem({
   conv,
@@ -15,13 +16,16 @@ export function ConversationListItem({
   const name = conv.other.display_name ?? "Someone";
   const content = (
     <div className={`k-conv-item${active ? " active" : ""}`}>
-      {conv.other.avatar_url ? (
-        <Image src={conv.other.avatar_url} alt="" width={40} height={40} style={{ borderRadius: "999px", flexShrink: 0 }} />
-      ) : (
-        <div className="k-avatar-fallback" style={{ width: 40, height: 40, fontSize: "0.95rem", flexShrink: 0 }}>
-          {name.charAt(0).toUpperCase()}
-        </div>
-      )}
+      <span className="k-avatar-wrap">
+        {conv.other.avatar_url ? (
+          <Image src={conv.other.avatar_url} alt="" width={40} height={40} style={{ borderRadius: "999px", flexShrink: 0 }} />
+        ) : (
+          <div className="k-avatar-fallback" style={{ width: 40, height: 40, fontSize: "0.95rem", flexShrink: 0 }}>
+            {name.charAt(0).toUpperCase()}
+          </div>
+        )}
+        <PresenceDot state={conv.other_presence} />
+      </span>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: "0.5rem" }}>
           <span style={{ fontWeight: conv.has_unread ? 700 : 600, fontSize: "0.88rem", color: "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>

@@ -123,9 +123,10 @@ export function MessagesButton({
         participant_b: adminProfile.id,
         last_message_at: null,
         created_at: new Date().toISOString(),
-        other: adminProfile,
+        other: { ...adminProfile, last_active_at: null, presence_enabled: true },
         last_message_body: null,
         has_unread: false,
+        other_presence: null,
       });
       setActiveMessages([]);
     }

@@ -7,6 +7,7 @@ import { guardAgeVerification } from "@/lib/guard-age";
 import { getConversation, getMessages, markConversationReadQuery } from "@/features/messaging/queries";
 import { MessageThread } from "@/features/messaging/message-thread";
 import { MessageComposer } from "@/features/messaging/message-composer";
+import { PresenceDot } from "@/features/profiles/presence-dot";
 import { Navbar } from "@/components/navbar";
 import { BottomNav } from "@/components/bottom-nav";
 
@@ -40,13 +41,16 @@ export default async function ConversationPage({
       <div className="k-page k-page-chat k-page-chat-with-nav" style={{ maxWidth: 720, display: "flex", flexDirection: "column" }}>
         <div style={{ display: "flex", alignItems: "center", gap: "0.85rem", marginBottom: "1.25rem", paddingBottom: "1.25rem", borderBottom: "1px solid var(--card-border)", flexShrink: 0 }}>
           <Link href="/messages" className="k-back" style={{ marginRight: "0.25rem" }}>←</Link>
-          {other.avatar_url ? (
-            <Image src={other.avatar_url} alt="" width={42} height={42} style={{ borderRadius: "999px" }} />
-          ) : (
-            <div className="k-avatar-fallback" style={{ width: 42, height: 42, fontSize: "1rem" }}>
-              {name.charAt(0).toUpperCase()}
-            </div>
-          )}
+          <span className="k-avatar-wrap">
+            {other.avatar_url ? (
+              <Image src={other.avatar_url} alt="" width={42} height={42} style={{ borderRadius: "999px" }} />
+            ) : (
+              <div className="k-avatar-fallback" style={{ width: 42, height: 42, fontSize: "1rem" }}>
+                {name.charAt(0).toUpperCase()}
+              </div>
+            )}
+            <PresenceDot state={conv.other_presence} />
+          </span>
           <div>
             <Link href={`/people/${other.id}`} style={{ fontWeight: 700, color: "var(--text-primary)", textDecoration: "none", fontSize: "1rem" }}>{name}</Link>
             {other.headline && <p style={{ fontSize: "0.78rem", color: "var(--text-secondary)", margin: "0.1rem 0 0" }}>{other.headline}</p>}

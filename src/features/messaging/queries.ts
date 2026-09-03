@@ -1,16 +1,17 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import type { Conversation, Message } from "@/lib/types/messages";
+import { resolvePresence } from "@/lib/presence";
 
-type ProfileShape = { id: string; display_name: string | null; avatar_url: string | null; headline: string | null; account_status?: string };
+type ProfileShape = { id: string; display_name: string | null; avatar_url: string | null; headline: string | null; account_status?: string; last_active_at: string | null; presence_enabled: boolean };
 
 export async function getConversations(userId: string): Promise<Conversation[]> {
   const supabase = createClient();
   const { data, error } = await supabase
     .from("conversations")
     .select(`id, participant_a, participant_b, last_message_at, created_at,
-      profile_a:profiles!conversations_participant_a_fkey (id, display_name, avatar_url, headline, account_status),
-      profile_b:profiles!conversations_participant_b_fkey (id, display_name, avatar_url, headline, account_status)`)
+      profile_a:profiles!conversations_participant_a_fkey (id, display_name, avatar_url, headline, account_status, last_active_at, presence_enabled),
+      profile_b:profiles!conversations_participant_b_fkey (id, display_name, avatar_url, headline, account_status, last_active_at, presence_enabled)`)
     .or(`participant_a.eq.${userId},participant_b.eq.${userId}`)
     .order("last_message_at", { ascending: false, nullsFirst: false });
 
@@ -53,10 +54,22 @@ export async function getConversations(userId: string): Promise<Conversation[]> 
     }
   }
 
+  const now = Date.now();
   return visible.map((c) => {
     const isA = c.participant_a === userId;
+    const meProfile = (isA ? c.profile_a : c.profile_b) as unknown as ProfileShape;
     const otherProfile = isA ? (c.profile_b as unknown as ProfileShape) : (c.profile_a as unknown as ProfileShape);
-    return { id: c.id, participant_a: c.participant_a, participant_b: c.participant_b, last_message_at: c.last_message_at, created_at: c.created_at, other: otherProfile, last_message_body: lastMessages[c.id] ?? null, has_unread: unreadConvIds.has(c.id) };
+    return {
+      id: c.id,
+      participant_a: c.participant_a,
+      participant_b: c.participant_b,
+      last_message_at: c.last_message_at,
+      created_at: c.created_at,
+      other: otherProfile,
+      last_message_body: lastMessages[c.id] ?? null,
+      has_unread: unreadConvIds.has(c.id),
+      other_presence: resolvePresence(meProfile?.presence_enabled ?? true, otherProfile.presence_enabled, otherProfile.last_active_at, now),
+    };
   }) as Conversation[];
 }
 
@@ -65,15 +78,16 @@ export async function getConversation(id: string, userId: string): Promise<Conve
   const { data, error } = await supabase
     .from("conversations")
     .select(`id, participant_a, participant_b, last_message_at, created_at,
-      profile_a:profiles!conversations_participant_a_fkey (id, display_name, avatar_url, headline, account_status),
-      profile_b:profiles!conversations_participant_b_fkey (id, display_name, avatar_url, headline, account_status)`)
+      profile_a:profiles!conversations_participant_a_fkey (id, display_name, avatar_url, headline, account_status, last_active_at, presence_enabled),
+      profile_b:profiles!conversations_participant_b_fkey (id, display_name, avatar_url, headline, account_status, last_active_at, presence_enabled)`)
     .eq("id", id).single();
   if (error || !data) return null;
   const isA = data.participant_a === userId;
+  const meProfile = (isA ? data.profile_a : data.profile_b) as unknown as ProfileShape;
   const otherProfile = isA ? (data.profile_b as unknown as ProfileShape) : (data.profile_a as unknown as ProfileShape);
   // A suspended participant's thread is not viewable by the other party.
   if (otherProfile?.account_status !== "active") return null;
-  return { id: data.id, participant_a: data.participant_a, participant_b: data.participant_b, last_message_at: data.last_message_at, created_at: data.created_at, other: otherProfile, last_message_body: null, has_unread: false };
+  return { id: data.id, participant_a: data.participant_a, participant_b: data.participant_b, last_message_at: data.last_message_at, created_at: data.created_at, other: otherProfile, last_message_body: null, has_unread: false, other_presence: resolvePresence(meProfile?.presence_enabled ?? true, otherProfile.presence_enabled, otherProfile.last_active_at) };
 }
 
 export async function getMessages(conversationId: string): Promise<Message[]> {

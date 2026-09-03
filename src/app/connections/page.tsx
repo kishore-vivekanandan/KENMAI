@@ -4,6 +4,9 @@ import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { guardDeletionPending } from "@/lib/guard-deletion";
 import { guardAgeVerification } from "@/lib/guard-age";
+import { resolvePresence, type PresenceState } from "@/lib/presence";
+import { getViewerPresenceEnabled } from "@/lib/presence-queries";
+import { PresenceDot } from "@/features/profiles/presence-dot";
 import {
   getMyConnections,
   getNetworkCounts,
@@ -24,12 +27,14 @@ export default async function ConnectionsPage() {
   await guardAgeVerification(session.user.id);
   const userId = session.user.id;
 
-  const [requests, connections, counts, following] = await Promise.all([
+  const [requests, connections, counts, following, viewerPresenceEnabled] = await Promise.all([
     getPendingRequests(userId),
     getMyConnections(userId),
     getNetworkCounts(userId),
     getFollowing(userId),
+    getViewerPresenceEnabled(userId),
   ]);
+  const now = Date.now();
 
   return (
     <>
@@ -51,7 +56,7 @@ export default async function ConnectionsPage() {
             <p style={{ fontSize: "0.875rem", color: "var(--text-muted)" }}>No pending requests.</p>
           ) : (
             <ul style={{ display: "flex", flexDirection: "column", gap: "0.75rem", listStyle: "none", padding: 0 }}>
-              {requests.map((req) => <RequestRow key={req.id} request={req} />)}
+              {requests.map((req) => <RequestRow key={req.id} request={req} viewerPresenceEnabled={viewerPresenceEnabled} now={now} />)}
             </ul>
           )}
         </section>
@@ -72,7 +77,7 @@ export default async function ConnectionsPage() {
           ) : (
             <ul style={{ display: "flex", flexDirection: "column", gap: "0.6rem", listStyle: "none", padding: 0 }}>
               {connections.map((person) => (
-                <PersonRow key={person.profile_id} person={person}>
+                <PersonRow key={person.profile_id} person={person} viewerPresenceEnabled={viewerPresenceEnabled} now={now}>
                   <DisconnectButton otherId={person.profile_id} />
                 </PersonRow>
               ))}
@@ -96,7 +101,7 @@ export default async function ConnectionsPage() {
           ) : (
             <ul style={{ display: "flex", flexDirection: "column", gap: "0.6rem", listStyle: "none", padding: 0 }}>
               {following.map((person) => (
-                <PersonRow key={person.profile_id} person={person}>
+                <PersonRow key={person.profile_id} person={person} viewerPresenceEnabled={viewerPresenceEnabled} now={now}>
                   <UnfollowButton targetId={person.profile_id} />
                 </PersonRow>
               ))}
@@ -109,12 +114,13 @@ export default async function ConnectionsPage() {
   );
 }
 
-function RequestRow({ request }: { request: IncomingRequest }) {
+function RequestRow({ request, viewerPresenceEnabled, now }: { request: IncomingRequest; viewerPresenceEnabled: boolean; now: number }) {
   const name = request.requester.display_name ?? "Someone";
+  const presence = resolvePresence(viewerPresenceEnabled, request.requester.presence_enabled, request.requester.last_active_at, now);
   return (
     <li className="k-card">
       <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", marginBottom: "0.75rem" }}>
-        <Avatar url={request.requester.avatar_url} name={name} size={44} />
+        <Avatar url={request.requester.avatar_url} name={name} size={44} presence={presence} />
         <div>
           <Link href={`/people/${request.requester.profile_id}`} style={{ fontWeight: 600, color: "var(--text-primary)", textDecoration: "none" }}>{name}</Link>
           {request.requester.headline && <p style={{ fontSize: "0.82rem", color: "var(--text-secondary)", margin: "0.1rem 0 0" }}>{request.requester.headline}</p>}
@@ -130,12 +136,13 @@ function RequestRow({ request }: { request: IncomingRequest }) {
   );
 }
 
-function PersonRow({ person, children }: { person: ConnectionPerson; children: React.ReactNode }) {
+function PersonRow({ person, children, viewerPresenceEnabled, now }: { person: ConnectionPerson; children: React.ReactNode; viewerPresenceEnabled: boolean; now: number }) {
   const name = person.display_name ?? "Someone";
+  const presence = resolvePresence(viewerPresenceEnabled, person.presence_enabled, person.last_active_at, now);
   return (
     <li className="k-card" style={{ display: "flex", alignItems: "center", gap: "0.75rem", padding: "0.9rem 1rem" }}>
       <Link href={`/people/${person.profile_id}`} style={{ display: "flex", flex: 1, alignItems: "center", gap: "0.75rem", textDecoration: "none" }}>
-        <Avatar url={person.avatar_url} name={name} size={40} />
+        <Avatar url={person.avatar_url} name={name} size={40} presence={presence} />
         <div>
           <span style={{ fontWeight: 600, color: "var(--text-primary)", fontSize: "0.9rem" }}>{name}</span>
           {person.headline && <p style={{ fontSize: "0.8rem", color: "var(--text-secondary)", margin: "0.1rem 0 0" }}>{person.headline}</p>}
@@ -146,8 +153,16 @@ function PersonRow({ person, children }: { person: ConnectionPerson; children: R
   );
 }
 
-function Avatar({ url, name, size }: { url: string | null; name: string; size: number }) {
-  if (url) return <Image src={url} alt="" width={size} height={size} style={{ borderRadius: "999px" }} />;
-  return <div className="k-avatar-fallback" style={{ width: size, height: size, fontSize: size * 0.4 }}>{name.charAt(0).toUpperCase()}</div>;
+function Avatar({ url, name, size, presence = null }: { url: string | null; name: string; size: number; presence?: PresenceState | null }) {
+  return (
+    <span className="k-avatar-wrap">
+      {url ? (
+        <Image src={url} alt="" width={size} height={size} style={{ borderRadius: "999px" }} />
+      ) : (
+        <div className="k-avatar-fallback" style={{ width: size, height: size, fontSize: size * 0.4 }}>{name.charAt(0).toUpperCase()}</div>
+      )}
+      <PresenceDot state={presence} />
+    </span>
+  );
 }
 

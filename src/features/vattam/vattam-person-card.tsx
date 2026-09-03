@@ -1,6 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { VattamPerson, AvailabilityKind } from "@/lib/types/vattam";
+import type { PresenceState } from "@/lib/presence";
+import { PresenceDot } from "@/features/profiles/presence-dot";
 
 const AVAILABILITY_LABEL: Record<AvailabilityKind, string> = {
   questions:   "Happy to answer questions",
@@ -8,7 +10,13 @@ const AVAILABILITY_LABEL: Record<AvailabilityKind, string> = {
   coffee_chat: "Coffee chat",
 };
 
-export function VattamPersonCard({ person }: { person: VattamPerson }) {
+export function VattamPersonCard({
+  person,
+  presence = null,
+}: {
+  person: VattamPerson;
+  presence?: PresenceState | null;
+}) {
   const name = person.display_name ?? "Someone";
   const sharedItems = [
     ...person.shared_org_names,
@@ -21,13 +29,16 @@ export function VattamPersonCard({ person }: { person: VattamPerson }) {
         href={`/people/${person.profile_id}`}
         style={{ display: "flex", alignItems: "flex-start", gap: "0.85rem", textDecoration: "none" }}
       >
-        {person.avatar_url ? (
-          <Image src={person.avatar_url} alt="" width={48} height={48} style={{ borderRadius: "999px", flexShrink: 0 }} />
-        ) : (
-          <div className="k-avatar-fallback" style={{ width: 48, height: 48, fontSize: "1.1rem", flexShrink: 0 }}>
-            {name.charAt(0).toUpperCase()}
-          </div>
-        )}
+        <span className="k-avatar-wrap">
+          {person.avatar_url ? (
+            <Image src={person.avatar_url} alt="" width={48} height={48} style={{ borderRadius: "999px", flexShrink: 0 }} />
+          ) : (
+            <div className="k-avatar-fallback" style={{ width: 48, height: 48, fontSize: "1.1rem", flexShrink: 0 }}>
+              {name.charAt(0).toUpperCase()}
+            </div>
+          )}
+          <PresenceDot state={presence} />
+        </span>
         <div style={{ flex: 1, minWidth: 0 }}>
           <span style={{ fontWeight: 600, color: "var(--text-primary)", fontSize: "0.95rem" }}>{name}</span>
           {person.headline && (

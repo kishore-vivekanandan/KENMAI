@@ -26,7 +26,7 @@ export async function getMyConnections(userId: string): Promise<ConnectionPerson
   const supabase = createClient();
   const { data, error } = await supabase
     .from("connection_requests")
-    .select("requester_id, addressee_id, requester:profiles!connection_requests_requester_id_fkey (id, display_name, headline, avatar_url, account_status), addressee:profiles!connection_requests_addressee_id_fkey (id, display_name, headline, avatar_url, account_status)")
+    .select("requester_id, addressee_id, requester:profiles!connection_requests_requester_id_fkey (id, display_name, headline, avatar_url, account_status, last_active_at, presence_enabled), addressee:profiles!connection_requests_addressee_id_fkey (id, display_name, headline, avatar_url, account_status, last_active_at, presence_enabled)")
     .eq("status", "accepted")
     .or(`requester_id.eq.${userId},addressee_id.eq.${userId}`);
   if (error) throw error;
@@ -43,6 +43,8 @@ export async function getMyConnections(userId: string): Promise<ConnectionPerson
       display_name: (other.display_name as string | null) ?? null,
       headline: (other.headline as string | null) ?? null,
       avatar_url: (other.avatar_url as string | null) ?? null,
+      last_active_at: (other.last_active_at as string | null) ?? null,
+      presence_enabled: (other.presence_enabled as boolean | undefined) ?? true,
     }));
 }
 
@@ -50,7 +52,7 @@ export async function getPendingRequests(userId: string): Promise<IncomingReques
   const supabase = createClient();
   const { data, error } = await supabase
     .from("connection_requests")
-    .select("id, note, created_at, requester:profiles!connection_requests_requester_id_fkey (id, display_name, headline, avatar_url, account_status)")
+    .select("id, note, created_at, requester:profiles!connection_requests_requester_id_fkey (id, display_name, headline, avatar_url, account_status, last_active_at, presence_enabled)")
     .eq("addressee_id", userId)
     .eq("status", "pending")
     .order("created_at", { ascending: false });
@@ -70,6 +72,8 @@ export async function getPendingRequests(userId: string): Promise<IncomingReques
           display_name: (requester.display_name as string | null) ?? null,
           headline: (requester.headline as string | null) ?? null,
           avatar_url: (requester.avatar_url as string | null) ?? null,
+          last_active_at: (requester.last_active_at as string | null) ?? null,
+          presence_enabled: (requester.presence_enabled as boolean | undefined) ?? true,
         },
       };
     });
@@ -87,7 +91,7 @@ export async function getFollowing(userId: string): Promise<ConnectionPerson[]> 
   const supabase = createClient();
   const { data, error } = await supabase
     .from("follows")
-    .select("followee:profiles!follows_followee_id_fkey (id, display_name, headline, avatar_url, account_status)")
+    .select("followee:profiles!follows_followee_id_fkey (id, display_name, headline, avatar_url, account_status, last_active_at, presence_enabled)")
     .eq("follower_id", userId)
     .order("created_at", { ascending: false });
   if (error) throw error;
@@ -100,5 +104,7 @@ export async function getFollowing(userId: string): Promise<ConnectionPerson[]> 
       display_name: (p.display_name as string | null) ?? null,
       headline: (p.headline as string | null) ?? null,
       avatar_url: (p.avatar_url as string | null) ?? null,
+      last_active_at: (p.last_active_at as string | null) ?? null,
+      presence_enabled: (p.presence_enabled as boolean | undefined) ?? true,
     }));
 }
