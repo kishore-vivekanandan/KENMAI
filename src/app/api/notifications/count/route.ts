@@ -43,6 +43,10 @@ export async function GET() {
           .eq("type", "direct_message")
           .is("read_at", null)
       : Promise.resolve({ count: 0 }),
+    // Presence heartbeat: this 20s poll doubles as the liveness signal. Always
+    // write regardless of presence_enabled — the reciprocal rule is applied only
+    // at display (src/lib/presence.ts), so re-enabling presence is instant.
+    supabase.from("profiles").update({ last_active_at: new Date().toISOString() }).eq("id", userId),
   ]);
 
   return NextResponse.json({ unread: unread ?? 0, messages: messages ?? 0 });
