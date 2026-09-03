@@ -1149,7 +1149,7 @@ captured in a migration (the repo's migration defined the older `search_posts(p_
 - **Legal:** Privacy Policy and Terms of Service updated for GDPR compliance, sub-processors, age policy, block/report tools; governing law replaced with neutral applicable law statement
 - **RLS audit:** all 49 policies audited; fixed uuid/text cast mismatches, privilege escalation via requester UPDATE, uncorrelated post_vattams subquery, self-follow prevention
 - **PWA & Web Push:** installable home-screen app (manifest + no-cache service worker); Web Push notifications (Option C — one `notifications` trigger → `pg_net` → `/api/push/dispatch` → `web-push`) with per-device opt-in/off; app-icon badge synced to the true unread total. See the PWA & Web Push section above.
-- **Test suite:** 365 tests across unit / integration / component layers; CI via GitHub Actions
+- **Test suite:** 367 tests across unit / integration / component layers; CI via GitHub Actions
 
 ### Later phases
 
@@ -1284,6 +1284,15 @@ drift in client components) and passes a resolved `PresenceState` into the card.
 viewer's own flag reaches each page via `getViewerPresenceEnabled(userId)`
 (`src/lib/presence-queries.ts`); in messaging it's read from whichever conversation
 participant *is* the viewer, so no extra query is needed there.
+
+**Surfaces (all people-oriented):** person profile, Vattam person cards, messaging
+(list + thread), connections list, People search results (`search_people` RPC), and
+the notification bell (actor dot). Deliberately **not** the feed / post cards —
+async content where a live dot on an old post conflates "active now" with the post's
+age; presence belongs where you decide who to reach out to *now*. When extending,
+`GET /api/notifications` (the 20s bell poll) must resolve presence the same way the
+server render (`getNotifications`) does, or the dot appears on first paint and
+vanishes on refresh — the route was made consistent for exactly this reason.
 
 ### Adding columns to an existing RLS table needs no RLS/grant migration
 
