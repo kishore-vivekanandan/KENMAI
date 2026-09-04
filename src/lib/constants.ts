@@ -5,6 +5,15 @@
 export const CONNECTION_LIMIT = 150;
 export const FOLLOWING_LIMIT = 1000;
 
+// Affiliation trust ("grade, don't gate" — see docs/affiliation-trust-plan.md).
+// VOUCHES_FOR_T1 is how many *anchored* (can_vouch) vouches promote an
+// affiliation from T0 (self-claimed) to T1 (community-verified). Tunable: N=2
+// balances ignition in a sparse alpha against a single compromised root not
+// sufficing alone. Enforced in the vouch server action (later slice).
+export const AFFILIATION_TRUST = {
+  VOUCHES_FOR_T1: 2,
+} as const;
+
 // Per-user anti-spam rate limits, enforced in the server actions via
 // checkRateLimit() (src/lib/rate-limit.ts) by counting the caller's own recent
 // rows in a sliding window. These throttle *velocity* — distinct from the

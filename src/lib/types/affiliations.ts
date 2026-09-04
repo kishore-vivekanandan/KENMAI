@@ -15,6 +15,9 @@ export type Organization = {
   slug: string;
 };
 
+/** A claim's confidence level. Two tiers by design — see docs/affiliation-trust-plan.md. */
+export type VerificationTier = "T0" | "T1";
+
 export type Affiliation = {
   id: string;
   profile_id: string;
@@ -23,6 +26,7 @@ export type Affiliation = {
   started_on: string | null; // ISO date, null = unknown
   ended_on: string | null; // ISO date, null = current
   created_at: string;
+  verification_tier: VerificationTier; // T0 self-claimed (default) / T1 community-verified
 };
 
 /** An affiliation joined to its organization, as shown in the list. */
