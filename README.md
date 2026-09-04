@@ -142,7 +142,7 @@ Copy [`.env.example`](./.env.example) to `.env.local` and fill in the values. Ne
 - [x] **Profile picture upload** — camera overlay, uploads via `/api/profile/avatar`, Supabase Storage
 - [x] **User avatar on Profile nav link** — desktop navbar and mobile bottom tab bar show the user's own avatar
 - [x] Discovery (`/discovery`) — **Vattam browser** (joined Vattams sorted to top) + people within each Vattam ranked by affiliation overlap
-- [x] **Vattams** — curated interest circles (Running, Painting, Public Speaking, AI, Reading, Fitness, Entrepreneurship, Leadership, Philosophy, Finance)
+- [x] **Vattams** — curated interest circles (Entrepreneurship, Technology, Career, Leadership, Philosophy, Science, Arts, Books, Sports, Culture), each with a set of covered **topics**
   - Join with `can_help_with` tags, availability signals (questions / mentorship / coffee chat)
   - **"What do you want to learn?"** free-text field — sets `here_to_learn` boolean automatically; shown on person card as "Wants to learn …"
   - Empty Vattams show "Be the first to join" instead of "0 members"
@@ -150,6 +150,7 @@ Copy [`.env.example`](./.env.example) to `.env.local` and fill in the values. Ne
 - [x] Social graph — follow (one-way, limit 1,000) and connect (mutual, limit 150)
 - [x] **Online presence** — green/amber activity dot (online / away; offline hidden) on the person profile, Vattam cards, messaging list + thread, connections list, People search, and the notification bell. Poll-derived from a single `last_active_at` (no history); reciprocal per-user privacy toggle in Profile → Privacy & data. Not shown on the feed (async content).- [x] **Rich text post composer** — TipTap editor with Bold / Italic / Underline / Hyperlink
   - **`#` Vattam tagging** inline (mandatory) — type `#` to tag a Vattam you've joined; scoped to joined Vattams only; hint shown below composer
+  - **`##` topic tagging** inline — type `##` to tag a topic of a joined Vattam (e.g. `##Startups`); the topic resolves to its parent Vattam, so the post lands in that Vattam's Kalam, and a `##` tag alone satisfies the mandatory-tag rule; renders as a link to the parent Vattam
   - **`@` people mentions** inline — type `@` to tag an accepted connection; fires `post_mention` notification; mention node renders as teal link
   - Vattam tags render as purple `#Name` links in the feed
   - Both `@` and `#` available in the edit flow (post menu → Edit)
@@ -172,7 +173,7 @@ Copy [`.env.example`](./.env.example) to `.env.local` and fill in the values. Ne
 - [x] **First-run onboarding** — skippable `/onboarding/welcome` (add your first affiliation) + a feed getting-started checklist (Add affiliation · Join a Vattam · Complete profile).
 - [x] **Product metrics** — aggregate, privacy-by-design analytics on `/admin` (no cookies, no per-user tracking — just counts of existing data).
 - [x] Kaenmai logo + favicons + SEO metadata
-- [x] **Test suite** — 367 tests (unit / integration / component); CI via GitHub Actions
+- [x] **Test suite** — 390 tests (unit / integration / component); CI via GitHub Actions
 
 ### Planned
 

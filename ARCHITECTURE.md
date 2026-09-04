@@ -171,6 +171,11 @@ Full entity chain:
 - **comments** — replies to posts (HTML via TipTap, supports `@` mentions). Sanitized the same way as posts.
   Same `removed_at / removed_by / removed_reason` admin soft-delete as posts.
 - **reactions** — typed reactions on posts: like / celebrate / insightful / support.
+- **post_topics** — which curated topic(s) a post was tagged with via `##topic`, plus the
+  parent Vattam. `(post_id, vattam_id, topic)` PK. A `##topic` tag also writes the parent's
+  `post_vattams` row (done in `createPost`), so the post enters that Vattam's Kalam with no RPC
+  change; `post_topics` records the specific topic for display and future matching. Service-role
+  writes; RLS world-read, author-gated write, `revoke ... from anon, authenticated`.
 - **conversations** — one row per accepted-connection pair (canonical order enforced by trigger).
 - **messages** — 1:1 direct messages within a conversation.
 - **notifications** — per-profile activity feed. Types: `follow`, `connection_request`,
@@ -181,10 +186,12 @@ Full entity chain:
   and `kalam_match` store the post id; `affiliation_joined` stores the joiner in `actor_id`
   (routed to `/people/{actor}`, not by entity).
 - **vattams** — curated interest circles (app-owner seeded, not user-created). Fields: `name`,
-  `slug` (unique), `description`, `emoji`, `disclaimer`. Ten circles: Running, Painting, Public Speaking,
-  AI, Reading, Fitness, Entrepreneurship, Leadership, Philosophy, Finance. `disclaimer text` is
+  `slug` (unique), `description`, `emoji`, `disclaimer`, `topics text[]`. Ten circles: Entrepreneurship,
+  Technology, Career, Leadership, Philosophy, Science, Arts, Books, Sports, Culture. `topics` is the
+  curated set of covered topics per circle (e.g. Entrepreneurship → Startups, Founders, SaaS, …),
+  shown as chips on the detail page and tagged in posts via `##topic`. `disclaimer text` is
   nullable — an optional advice caveat shown as fine print on the Vattam detail page only
-  (populated for Finance and Fitness; see the decisions log).
+  (populated for Entrepreneurship and Sports; see the decisions log).
 - **vattam_members** — a user's membership in a Vattam. `can_help_with text[]` (free-form tags),
   `availability text[]` (CHECK: subset of `{questions, mentorship, coffee_chat}`),
   `here_to_learn boolean` (derived — set true when `want_to_learn` is non-empty),
@@ -466,6 +473,10 @@ The design keeps Kaenmai's primitive (a shared past) load-bearing:
 - **Same post entity, shown in both places.** A Kalam post still flows to the
   author's main feed via the existing `#Vattam` tag; `feed()` now returns `intent`
   so `PostCard` shows the Ask/Offer/Share chip there too.
+- **`##topic` tags feed the Kalam too.** A `##Topic` tag resolves to its parent Vattam
+  and writes that parent's `post_vattams` row, so a topic-tagged post lands in the
+  parent's Kalam with no RPC change; `post_topics` separately records the topic. See the
+  "`##topic` tagging" decisions-log entry.
 - **Framing.** `KalamPostCard` leads with the author's affiliation context
   ("You both share SAP · …") + intent chip, so reading a post is also discovering
   a person. An empty Kalam is fine by design — the people surface carries the page.
@@ -1059,6 +1070,12 @@ it wouldn't reliably reach the poster either. Worst of both.
 ship before or after the migration — a missing/undefined column simply renders nothing.
 Migration `20260901100000_vattam_disclaimer.sql`.
 
+**Update (4 Sep 2026):** the circles were renamed in the Vattam-list migration, so the
+disclaimers moved with the content risk — Fitness's medical caveat now sits on **Sports**
+(which absorbed Fitness) and Finance's investment caveat on **Entrepreneurship** (which
+absorbed Finance). The regulated-advice topics still exist inside those broader circles;
+the ToS §3 binding text is unchanged.
+
 ### Rate limiting by counting recent rows, not a new table (anti-spam)
 
 **Problem:** nothing capped the *velocity* of content creation — a user or compromised account
@@ -1149,7 +1166,7 @@ captured in a migration (the repo's migration defined the older `search_posts(p_
 - **Legal:** Privacy Policy and Terms of Service updated for GDPR compliance, sub-processors, age policy, block/report tools; governing law replaced with neutral applicable law statement
 - **RLS audit:** all 49 policies audited; fixed uuid/text cast mismatches, privilege escalation via requester UPDATE, uncorrelated post_vattams subquery, self-follow prevention
 - **PWA & Web Push:** installable home-screen app (manifest + no-cache service worker); Web Push notifications (Option C — one `notifications` trigger → `pg_net` → `/api/push/dispatch` → `web-push`) with per-device opt-in/off; app-icon badge synced to the true unread total. See the PWA & Web Push section above.
-- **Test suite:** 367 tests across unit / integration / component layers; CI via GitHub Actions
+- **Test suite:** 390 tests across unit / integration / component layers; CI via GitHub Actions
 
 ### Later phases
 
@@ -1323,6 +1340,68 @@ writes to the live DB) — do not defer it. Never assume "safe pre-migration" un
 every new read path is verified fail-soft (returns `[]`/null on error rather than
 throwing). Codified in `CLAUDE.md` §1.5.
 
+### Vattam list migration — rename-in-place, and merge without collision
+
+**What (4 Sep 2026):** the original 10 circles (Running, Painting, Public Speaking, AI,
+Reading, Fitness, Entrepreneurship, Leadership, Philosophy, Finance) were replaced by a
+new curated 10 (Entrepreneurship, Technology, Career, Leadership, Philosophy, Science,
+Arts, Books, Sports, Culture), each gaining a `topics text[]` catalogue. Migration
+`20260904120000_vattams_new_list.sql`.
+
+**Why the migration shape matters:** Vattams are fully data-driven — no slug/name is
+hardcoded in app code — so the whole list change is a data migration, no code change to
+switch circles. Two constraints drove the technique:
+- `vattam_members` is `unique (profile_id, vattam_id)` and `post_vattams` is PK
+  `(post_id, vattam_id)`. When **two old circles merge into one** (Running + Fitness →
+  Sports; Finance → Entrepreneurship), a member/post attached to both would violate the
+  constraint under a naive `UPDATE ... SET vattam_id = target`.
+- The FK is `on delete cascade`, so deleting an old circle before re-pointing would drop
+  its members and tags.
+
+**Technique:** (1) **rename-in-place** for 1:1 maps (painting→Arts, ai→Technology,
+reading→Books, public-speaking→Career, running→Sports) — the row id is preserved, so
+members and post tags follow for free, zero re-point. (2) For true merges, **union not
+overwrite**: union the colliding members' `can_help_with`/`availability` (keep earliest
+`joined_at`), move the non-colliding ones, de-dupe `post_vattams` the same way, then
+delete the source row (cascade clears any leftover collider rows). (3) `insert` the two
+circles with no old source (Science, Culture). Disclaimers moved with the content:
+Sports inherited Fitness's medical caveat, Entrepreneurship inherited Finance's
+investment caveat.
+
+**Rule:** to merge one social-graph node into another, rename-in-place when you can
+(id preserved), and when you must re-point a uniquely-keyed edge table, union the
+colliders before deleting the source — never a blind `UPDATE`.
+
+### `##topic` tagging — a topic tag is its parent Vattam's tag
+
+**What:** posts can be tagged with `##Topic` (e.g. `##Startups`) alongside `#Vattam`.
+A topic belongs to a parent Vattam, so a `##topic` tag writes a normal `post_vattams`
+row for that parent — the post enters that Vattam's Kalam **with no RPC change** (the
+`vattam_feed` RPC already selects via `post_vattams`). A separate `post_topics` table
+records *which* topic. A `##topic` alone satisfies the mandatory-tag rule (it implies a
+Vattam); `##` autocomplete is scoped to joined Vattams' topics (mirrors the `#` rule).
+Posts only — comments have no Vattam tagging and aren't a Kalam surface.
+
+**TipTap `#`/`##` trigger collision (the hard part):** the topic instance uses
+`char: "##"` (works in `@tiptap/suggestion@3.30.2` — the matcher slices `char.length`),
+but the single-`#` Vattam suggester would still match the leading/second `#` and fight
+the topic dropdown. Fix: the Vattam suggester gets a `findSuggestionMatch` override
+(wrapping the exported default) that returns `null` when the matched `#` is the second
+`#` of a `##` (char before is `#`) or is immediately followed by `#`. The `##` instance
+is also registered before the `#` one as a secondary guard. **Risk:** `char:"##"` relies
+on 3.30.2's `slice(char.length)` — a unit test asserting `##sta`→`sta` is the intended
+guard; fallback is a single-`#` suggester matching only `##…`.
+
+**Serialization:** the topic node serializes as
+`<span data-type="topic-tag" data-id="<parent-vattam-id>" data-label="<Topic>"
+data-vattam-slug="<parent-slug>">`. It carries the parent **slug** because
+`renderMentions` links a topic to `/discovery/{slug}` and the topic label is not a slug
+(the vattam-tag branch's `label→slug` derivation would be wrong for topics). Tag
+extraction and `renderMentions` scan spans by `data-type` and pull attrs independently
+(attribute order varies — same rule as the existing vattam-tag extraction). Shared
+extractors live in `src/features/posts/extract-tags.ts` (used by both the composer and
+the edit form, replacing a duplicated `extractVattamIds`).
+
 ---
 
 ## Testing
@@ -1339,8 +1418,8 @@ npm run test:coverage # lcov + text coverage report
 
 | Layer | Directory | Count | What it covers |
 |-------|-----------|-------|----------------|
-| Unit | `src/__tests__/unit/` | 93 | `sanitize.ts`, `invite.ts`, `time.ts`, `constants.ts`, `push.ts`, `presence.ts` |
-| Integration | `src/__tests__/integration/` | 194 | All server actions + all API route handlers (incl. push subscribe/unsubscribe/dispatch, presence heartbeat + toggle) |
+| Unit | `src/__tests__/unit/` | 109 | `sanitize.ts`, `invite.ts`, `time.ts`, `constants.ts`, `push.ts`, `presence.ts`, tag extractors, `renderMentions` |
+| Integration | `src/__tests__/integration/` | 203 | All server actions + all API route handlers (incl. push subscribe/unsubscribe/dispatch, presence heartbeat + toggle) |
 | Component | `src/__tests__/components/` | 78 | React components via `@testing-library/react` |
 
 ### Supabase mock pattern
