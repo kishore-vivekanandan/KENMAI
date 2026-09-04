@@ -34,5 +34,6 @@ export const RATE_LIMITS = {
   sendMessage:           { table: "messages",            ownerColumn: "sender_id",    windowSeconds: 60,   max: 30, label: "messages" },
   sendConnectionRequest: { table: "connection_requests", ownerColumn: "requester_id", windowSeconds: 3600, max: 40, label: "connection requests" },
   submitReport:          { table: "reports",             ownerColumn: "reporter_id",  windowSeconds: 3600, max: 30, label: "reports" },
+  vouch:                 { table: "vouches",              ownerColumn: "voucher_id",   windowSeconds: 3600, max: 50, label: "vouches" },
 } as const satisfies Record<string, RateLimitConfig>;
 

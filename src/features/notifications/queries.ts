@@ -13,6 +13,9 @@ const STATIC_HREF: Partial<Record<NotificationType, string>> = {
   connection_request: "/connections",
   connection_accepted: "/connections",
   direct_message: "/messages",
+  // A confirmation lands on your own profile, where the affiliation now shows
+  // "confirmed by N people".
+  affiliation_vouched: "/profile",
 };
 
 async function getPrefs(
