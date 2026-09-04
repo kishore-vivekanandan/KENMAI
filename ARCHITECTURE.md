@@ -459,24 +459,31 @@ The design keeps Kaenmai's primitive (a shared past) load-bearing:
 
 - **People stay primary.** `/discovery/[slug]` shows members ranked by affiliation
   overlap at the top; the Kalam sits below as a secondary section.
-- **Typed posts.** A post carries an optional `intent` (`ask` / `offer` / `share`,
-  nullable column on `posts`). The composer shows the selector only once a Vattam
-  is `#`-tagged. Plain/legacy posts (`intent = null`) are unaffected everywhere.
-- **Hard affiliation gate.** `vattam_feed(p_user_id, p_vattam_id)` returns a Vattam's
-  posts only from authors the caller shares ≥1 organization with (plus the caller's
-  own). No shared past → not shown, regardless of intent or recency.
+- **Typed posts — the Kalam is intent-only.** A post carries an optional `intent`
+  (`ask` / `offer` / `share`, nullable column on `posts`). The composer shows the
+  selector only once a Vattam is `#`-tagged. **Only intent-typed posts appear in the
+  Kalam** (`vattam_feed` filters `intent is not null`, incl. the caller's own) — a
+  plain/legacy tagged post (`intent = null`) is ordinary feed content that carries a
+  Vattam tag, not a Kalam post. This keeps the surface coherent with its header
+  ("asks, offers & shares") and with the slice-8 T1 gate: since only T1 authors can
+  create intent posts, only confirmed people ever appear in a Kalam.
+- **Hard affiliation gate.** Within the intent-typed set, `vattam_feed(p_user_id,
+  p_vattam_id)` returns posts only from authors the caller shares ≥1 organization with
+  (plus the caller's own). No shared past → not shown.
 - **Reciprocal intent ranking, within the gated set.** An `ask` scores higher for
   callers who can help there (mentorship availability / non-empty `can_help_with`);
   an `offer` scores higher for callers who want to learn there (`here_to_learn` /
   `want_to_learn`). Order: match_score → shared-affiliation count → recency (tiebreak
   only). No engagement/recency-first ranking.
-- **Same post entity, shown in both places.** A Kalam post still flows to the
-  author's main feed via the existing `#Vattam` tag; `feed()` now returns `intent`
-  so `PostCard` shows the Ask/Offer/Share chip there too.
-- **`##topic` tags feed the Kalam too.** A `##Topic` tag resolves to its parent Vattam
-  and writes that parent's `post_vattams` row, so a topic-tagged post lands in the
-  parent's Kalam with no RPC change; `post_topics` separately records the topic. See the
-  "`##topic` tagging" decisions-log entry.
+- **Intent posts show in both places; plain tagged posts only in the main feed.** An
+  intent-typed Kalam post also flows to the author's main feed via the `#Vattam` tag
+  (`feed()` returns `intent` so `PostCard` shows the chip there too). A plain tagged
+  post appears in the main feed only — never in the Kalam.
+- **`##topic` tags feed the Kalam only when the post is intent-typed.** A `##Topic` tag
+  resolves to its parent Vattam and writes that parent's `post_vattams` row; `feed()`
+  and the Kalam surface it as usual, but it reaches the *Kalam* only if the post also
+  carries an intent (same intent-only rule). `post_topics` records the topic regardless.
+  See the "`##topic` tagging" decisions-log entry.
 - **Framing.** `KalamPostCard` leads with the author's affiliation context
   ("You both share SAP · …") + intent chip, so reading a post is also discovering
   a person. An empty Kalam is fine by design — the people surface carries the page.
@@ -1129,9 +1136,21 @@ captured in a migration (the repo's migration defined the older `search_posts(p_
 
 **Live-DB changes:** three migrations (`20260901110000`–`130000`); the rest is app code.
 
-### Affiliation trust — slice 8: Kalam T1 gate binds to intent-typed posts (4 Sep 2026)
+### Kalam is intent-only — plain tagged posts don't belong there (4 Sep 2026)
 
-Final slice. The plan says "posting into a circle's Kalam requires T1", but two
+**Bug found post-merge:** `vattam_feed` pulled *every* post tagged to a Vattam and
+used `intent` only for ranking — so a plain `#Vattam` post (intent null) from an
+unconfirmed (T0) author appeared in the Kalam. That contradicted the surface's own
+framing ("asks, offers & shares") and leaked past the slice-8 gate (which blocks T0
+from *intent* posts but not from plain tagged posts).
+
+**Fix:** `vattam_feed` now filters `where p.intent is not null` (migration
+`20260904180000`, CREATE OR REPLACE — same return type). Applies to the caller's own
+posts too, so the Kalam is uniformly intent-only. This makes the two rules reinforce:
+only T1 authors can create intent posts, and only intent posts appear in the Kalam →
+only confirmed people are ever in a Kalam. Plain tagged posts remain in the main feed.
+
+### Affiliation trust — slice 8: Kalam T1 gate binds to intent-typed posts (4 Sep 2026)Final slice. The plan says "posting into a circle's Kalam requires T1", but two
 model facts complicate the literal reading: (1) a Vattam is an interest circle with
 **no organization**, so "T1 for this circle" has nothing to bind to — the gate
 instead requires **≥1 T1 affiliation anywhere** (the author is community-verified
