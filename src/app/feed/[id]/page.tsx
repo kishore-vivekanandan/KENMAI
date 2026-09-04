@@ -7,9 +7,8 @@ import { getComments, getPost, getReactionSummary } from "@/features/posts/queri
 import { markPostNotificationsReadQuery } from "@/features/notifications/queries";
 import { linkify } from "@/features/posts/linkify";
 import { ReactionBar } from "@/features/posts/reaction-bar";
-import { DeletePostButton } from "@/features/posts/delete-post-button";
-import { EditPostButton } from "@/features/posts/edit-post-button";
-import { getAllVattams } from "@/features/vattam/queries";
+import { PostMenu } from "@/features/posts/post-menu";
+import { getAllVattams, getUserVattams } from "@/features/vattam/queries";
 import { ShareButton } from "@/features/posts/share-button";
 import { CommentComposer } from "@/features/posts/comment-composer";
 import { DeleteCommentButton } from "@/features/posts/delete-comment-button";
@@ -24,11 +23,12 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
   const session = await auth();
   if (!session?.user) redirect("/login");
 
-  const [post, comments, reactions, allVattams] = await Promise.all([
+  const [post, comments, reactions, allVattams, myVattamMemberships] = await Promise.all([
     getPost(id, session.user.id),
     getComments(id),
     getReactionSummary(id),
     getAllVattams(),
+    getUserVattams(session.user.id),
   ]);
 
   if (!post) notFound();
@@ -78,12 +78,14 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
               </div>
               <span style={{ fontSize: "0.72rem", color: "var(--text-muted)" }}>{timeAgo(post.created_at)}</span>
             </div>
-            {isMine && (
-              <div style={{ display: "flex", alignItems: "center", gap: "0.25rem", flexShrink: 0 }}>
-                <EditPostButton postId={post.id} currentBody={post.body} currentVattamTags={post.vattam_tags ?? []} allVattams={allVattams} />
-                <DeletePostButton postId={post.id} />
-              </div>
-            )}
+            <PostMenu
+              postId={post.id}
+              currentBody={post.body}
+              currentVattamTags={post.vattam_tags ?? []}
+              allVattams={allVattams}
+              myVattamIds={myVattamMemberships.map((m) => m.vattam_id)}
+              isMine={isMine}
+            />
           </div>
 
           {/* Body */}

@@ -173,7 +173,7 @@ Copy [`.env.example`](./.env.example) to `.env.local` and fill in the values. Ne
 - [x] **First-run onboarding** — skippable `/onboarding/welcome` (add your first affiliation) + a feed getting-started checklist (Add affiliation · Join a Vattam · Complete profile).
 - [x] **Product metrics** — aggregate, privacy-by-design analytics on `/admin` (no cookies, no per-user tracking — just counts of existing data).
 - [x] Kaenmai logo + favicons + SEO metadata
-- [x] **Test suite** — 390 tests (unit / integration / component); CI via GitHub Actions
+- [x] **Test suite** — 386 tests (unit / integration / component); CI via GitHub Actions
 
 ### Planned
 

@@ -1166,7 +1166,7 @@ captured in a migration (the repo's migration defined the older `search_posts(p_
 - **Legal:** Privacy Policy and Terms of Service updated for GDPR compliance, sub-processors, age policy, block/report tools; governing law replaced with neutral applicable law statement
 - **RLS audit:** all 49 policies audited; fixed uuid/text cast mismatches, privilege escalation via requester UPDATE, uncorrelated post_vattams subquery, self-follow prevention
 - **PWA & Web Push:** installable home-screen app (manifest + no-cache service worker); Web Push notifications (Option C — one `notifications` trigger → `pg_net` → `/api/push/dispatch` → `web-push`) with per-device opt-in/off; app-icon badge synced to the true unread total. See the PWA & Web Push section above.
-- **Test suite:** 390 tests across unit / integration / component layers; CI via GitHub Actions
+- **Test suite:** 386 tests across unit / integration / component layers; CI via GitHub Actions
 
 ### Later phases
 
@@ -1402,6 +1402,23 @@ extraction and `renderMentions` scan spans by `data-type` and pull attrs indepen
 extractors live in `src/features/posts/extract-tags.ts` (used by both the composer and
 the edit form, replacing a duplicated `extractVattamIds`).
 
+### Single-post page reuses `PostMenu` for edit/delete (one editor, not two)
+
+**What:** the post detail page (`/feed/[id]`) used a separate `EditPostButton` (a `✏️`
+icon opening an editor with a row of clickable Vattam chips) + `DeletePostButton`, while
+the feed card used `PostMenu` (the `···` dropdown whose edit mode is the TipTap editor
+with inline `#`/`##` autocomplete and the "Type # to tag a Vattam or ## to tag a topic —
+required" hint). Result: two divergent edit UIs, and the detail page's chip-based one
+predated `##topic` tagging so it couldn't tag topics at all. Fixed by rendering the same
+`PostMenu` on the detail page (it needs `myVattamIds`, so the page now also calls
+`getUserVattams`). `EditPostButton` and `DeletePostButton` had no other callers and were
+deleted (with `DeletePostButton`'s 4-test suite) in the same change.
+
+**Why it laid out correctly:** `PostMenu`'s edit mode returns a full-width column as the
+component's entire output, and it sits as a sibling of the `flex:1` author-info div in a
+horizontal author row — identical structure on both surfaces, so the layout the feed
+already proved carries over unchanged.
+
 ---
 
 ## Testing
@@ -1420,7 +1437,7 @@ npm run test:coverage # lcov + text coverage report
 |-------|-----------|-------|----------------|
 | Unit | `src/__tests__/unit/` | 109 | `sanitize.ts`, `invite.ts`, `time.ts`, `constants.ts`, `push.ts`, `presence.ts`, tag extractors, `renderMentions` |
 | Integration | `src/__tests__/integration/` | 203 | All server actions + all API route handlers (incl. push subscribe/unsubscribe/dispatch, presence heartbeat + toggle) |
-| Component | `src/__tests__/components/` | 78 | React components via `@testing-library/react` |
+| Component | `src/__tests__/components/` | 74 | React components via `@testing-library/react` |
 
 ### Supabase mock pattern
 
