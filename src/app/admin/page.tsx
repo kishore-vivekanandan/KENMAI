@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { updateReportStatus } from "@/features/reports/admin-actions";
 import { removePostAsAdmin, removeCommentAsAdmin, restorePost, restoreComment, suspendUser, unsuspendUser } from "@/features/admin/moderation-actions";
 import { addInvite, removeInvite, listInvites } from "@/features/invites/admin-actions";
-import { seedVerifiedRoot } from "@/features/admin/affiliation-trust-actions";
+import { VerifiedRootPicker } from "@/features/admin/verified-root-picker";
 import { getProductMetrics } from "@/features/admin/metrics";
 import { timeAgo } from "@/lib/time";
 import { Navbar } from "@/components/navbar";
@@ -324,26 +324,13 @@ export default async function AdminPage() {
         <div style={{ marginTop: "2.5rem" }}>
           <h2 className="k-page-title" style={{ fontSize: "1.15rem", marginBottom: "0.25rem" }}>Verified roots</h2>
           <p style={{ fontSize: "0.85rem", color: "var(--text-muted)", marginBottom: "1rem", maxWidth: 560 }}>
-            Seed a member as a verified root for one organization: marks their
-            affiliation community-verified and lets their vouches count toward
-            promoting others. This bootstraps a cluster&rsquo;s web-of-trust — use it
+            Find a member, then vouch one of their affiliations: it becomes
+            community-verified (T1) and their vouches start counting toward
+            confirming others. This bootstraps a cluster&rsquo;s web-of-trust — use it
             for people you personally know were there. Recorded in the audit log.
           </p>
 
-          <form
-            action={async (fd: FormData) => {
-              "use server";
-              await seedVerifiedRoot(
-                (fd.get("profile_id") as string)?.trim() ?? "",
-                (fd.get("organization_id") as string)?.trim() ?? "",
-              );
-            }}
-            style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", maxWidth: 560 }}
-          >
-            <input name="profile_id" required placeholder="Member profile ID" className="k-input" style={{ flex: 1, minWidth: 200 }} />
-            <input name="organization_id" required placeholder="Organization ID" className="k-input" style={{ flex: 1, minWidth: 200 }} />
-            <button type="submit" className="k-btn-primary" style={{ whiteSpace: "nowrap" }}>Seed root</button>
-          </form>
+          <VerifiedRootPicker />
         </div>
 
         {/* Invite gate */}
