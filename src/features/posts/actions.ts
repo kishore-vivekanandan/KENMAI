@@ -5,7 +5,7 @@ import { sanitizePostHtml, HTML_RE } from "@/lib/sanitize";
 import { createClient } from "@/lib/supabase/server";
 import { auth } from "@/auth";
 import { checkRateLimit } from "@/lib/rate-limit";
-import { RATE_LIMITS } from "@/lib/constants";
+import { RATE_LIMITS, AFFILIATION_TRUST } from "@/lib/constants";
 import { REACTION_KINDS, type ReactionKind } from "@/lib/types/posts";
 import type { TopicTag } from "./extract-tags";
 
@@ -134,6 +134,25 @@ export async function createPost(
   const supabase = createClient();
   const limited = await checkRateLimit(supabase, RATE_LIMITS.createPost, uid);
   if (limited) return limited;
+
+  // Kalam injection gate (plan slice 8): an intent-typed post (Ask/Offer/Share)
+  // is the consent-free write into a circle that notifies affiliated strangers,
+  // so it requires the author to be community-verified somewhere — >= 1 T1
+  // affiliation. Plain tagged posts (intent null) are unaffected. A pure forger
+  // with only self-claimed (T0) affiliations is blocked here.
+  if (AFFILIATION_TRUST.KALAM_REQUIRES_T1 && intent) {
+    const { count } = await supabase
+      .from("affiliations")
+      .select("id", { count: "exact", head: true })
+      .eq("profile_id", uid)
+      .eq("verification_tier", "T1");
+    if ((count ?? 0) === 0) {
+      return {
+        error:
+          "Posting an Ask, Offer, or Share needs a confirmed affiliation. Ask a former colleague to confirm one of yours from your profile, then try again.",
+      };
+    }
+  }
 
   const { data: post, error } = await supabase
     .from("posts")

@@ -13,9 +13,11 @@ export type ModerationAction =
   | "user_suspended"
   | "user_unsuspended"
   | "invite_added"
-  | "invite_removed";
+  | "invite_removed"
+  | "affiliation_seeded"
+  | "affiliation_unseeded";
 
-export type ModerationTargetType = "post" | "comment" | "user" | "report" | "invite";
+export type ModerationTargetType = "post" | "comment" | "user" | "report" | "invite" | "affiliation";
 
 export type ModerationLogEntry = {
   actorId: string;

@@ -15,7 +15,7 @@ export default function TermsPage() {
         in to or using Kaenmai, you agree to these Terms. Please read them carefully.
       </p>
       <p>
-        Kaenmai is a non-commercial, invite-only Alpha MVP made available to limited test users, currently under active development.
+        Kaenmai is a non-commercial, invite-only Alpha MVP made available to limited test users, currently a personal-learning development project.
         Features, limits, and aspects of the service may change as Kaenmai evolves.
       </p>
 

@@ -31,6 +31,7 @@ export type VattamPerson = {
   shared_count: number;
   shared_org_names: string[];
   shared_vattam_names: string[];
+  shared_vouches: number; // counted vouches on the shared affiliations (ranking signal)
   can_help_with: string[];
   availability: AvailabilityKind[];
   here_to_learn: boolean;

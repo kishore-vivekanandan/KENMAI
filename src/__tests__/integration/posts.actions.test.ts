@@ -73,7 +73,10 @@ function makeFormData(fields: Record<string, string>): FormData {
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(auth).mockResolvedValue({ user: { id: "user-1" } } as any);
-  resolveWith = { error: null };
+  // Default resolveWith carries a T1 affiliation count of 1 so the Kalam-intent
+  // gate (createPost) passes by default; gate-specific tests override to 0.
+  // Other .eq()-terminated awaits ignore `count`, so this is harmless for them.
+  resolveWith = { count: 1, error: null };
   wireChain();
   mockSingle.mockResolvedValue({ data: { id: "post-1" }, error: null });
   mockMaybeSingle.mockResolvedValue({ data: null, error: null });
@@ -186,6 +189,26 @@ describe("createPost", () => {
     await createPost(undefined, makeFormData({ body: "hi", vattam_ids: "v1", intent: "bogus" }));
     expect(insertSpy).toHaveBeenCalledWith(expect.objectContaining({ intent: null }));
     self.insert = chainFn as unknown as typeof self.insert;
+  });
+
+  it("blocks an intent-typed post when the author has no T1 affiliation", async () => {
+    resolveWith = { count: 0, error: null }; // no confirmed affiliation
+    const result = await createPost(undefined, makeFormData({ body: "help?", vattam_ids: "v1", intent: "ask" }));
+    expect(result).toEqual(
+      expect.objectContaining({ error: expect.stringMatching(/confirmed affiliation/i) }),
+    );
+  });
+
+  it("allows a PLAIN tagged post even with no T1 affiliation (gate only bites intent)", async () => {
+    resolveWith = { count: 0, error: null };
+    const result = await createPost(undefined, makeFormData({ body: "just sharing", vattam_ids: "v1" }));
+    expect(result).toEqual({ error: null });
+  });
+
+  it("allows an intent-typed post when the author has a T1 affiliation", async () => {
+    resolveWith = { count: 1, error: null };
+    const result = await createPost(undefined, makeFormData({ body: "help?", vattam_ids: "v1", intent: "ask" }));
+    expect(result).toEqual({ error: null });
   });
 
   it("looks up Kalam match recipients for an Ask post", async () => {

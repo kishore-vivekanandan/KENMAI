@@ -31,6 +31,7 @@ const MESSAGE: Record<NotificationType, (actor: string) => string> = {
   post_mention:        (a) => `${a} mentioned you in a post`,
   kalam_match:         (a) => `${a} posted something you can help with`,
   affiliation_joined:  (a) => `${a}, who you share an affiliation with, just joined Kaenmai`,
+  affiliation_vouched: (a) => `${a} confirmed a shared affiliation with you`,
 };
 
 // Notification-type → in-app URL. Mirrors NOTIF_HREF in notification-item.tsx.
@@ -48,6 +49,8 @@ function hrefFor(type: NotificationType, postId: string | null, actorId: string 
       return postId ? `/feed/${postId}` : "/feed";
     case "affiliation_joined":
       return actorId ? `/people/${actorId}` : "/discovery";
+    case "affiliation_vouched":
+      return "/profile";
     case "direct_message":
       return "/messages";
     case "follow":

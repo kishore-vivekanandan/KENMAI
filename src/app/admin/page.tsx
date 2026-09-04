@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { updateReportStatus } from "@/features/reports/admin-actions";
 import { removePostAsAdmin, removeCommentAsAdmin, restorePost, restoreComment, suspendUser, unsuspendUser } from "@/features/admin/moderation-actions";
 import { addInvite, removeInvite, listInvites } from "@/features/invites/admin-actions";
+import { seedVerifiedRoot } from "@/features/admin/affiliation-trust-actions";
 import { getProductMetrics } from "@/features/admin/metrics";
 import { timeAgo } from "@/lib/time";
 import { Navbar } from "@/components/navbar";
@@ -30,6 +31,8 @@ const ACTION_LABEL: Record<string, string> = {
   user_unsuspended: "Unsuspended user",
   invite_added:     "Added invite",
   invite_removed:   "Removed invite",
+  affiliation_seeded:   "Seeded verified root",
+  affiliation_unseeded: "Unseeded verified root",
 };
 
 type ModerationActionRow = {
@@ -316,6 +319,32 @@ export default async function AdminPage() {
             </table>
           </div>
         )}
+
+        {/* Verified roots (affiliation trust bootstrap) */}
+        <div style={{ marginTop: "2.5rem" }}>
+          <h2 className="k-page-title" style={{ fontSize: "1.15rem", marginBottom: "0.25rem" }}>Verified roots</h2>
+          <p style={{ fontSize: "0.85rem", color: "var(--text-muted)", marginBottom: "1rem", maxWidth: 560 }}>
+            Seed a member as a verified root for one organization: marks their
+            affiliation community-verified and lets their vouches count toward
+            promoting others. This bootstraps a cluster&rsquo;s web-of-trust — use it
+            for people you personally know were there. Recorded in the audit log.
+          </p>
+
+          <form
+            action={async (fd: FormData) => {
+              "use server";
+              await seedVerifiedRoot(
+                (fd.get("profile_id") as string)?.trim() ?? "",
+                (fd.get("organization_id") as string)?.trim() ?? "",
+              );
+            }}
+            style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", maxWidth: 560 }}
+          >
+            <input name="profile_id" required placeholder="Member profile ID" className="k-input" style={{ flex: 1, minWidth: 200 }} />
+            <input name="organization_id" required placeholder="Organization ID" className="k-input" style={{ flex: 1, minWidth: 200 }} />
+            <button type="submit" className="k-btn-primary" style={{ whiteSpace: "nowrap" }}>Seed root</button>
+          </form>
+        </div>
 
         {/* Invite gate */}
         <div style={{ marginTop: "2.5rem" }}>

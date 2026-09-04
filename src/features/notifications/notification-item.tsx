@@ -14,6 +14,7 @@ const NOTIF_LABELS: Record<NotificationType, (name: string) => string> = {
   post_mention:         (n) => `${n} mentioned you in a post`,
   kalam_match:          (n) => `${n} posted something you can help with`,
   affiliation_joined:   (n) => `${n}, who you share an affiliation with, just joined Kaenmai`,
+  affiliation_vouched:  (n) => `${n} confirmed a shared affiliation with you`,
 };
 
 const NOTIF_HREF: Record<NotificationType, (entityId: string | null) => string> = {
@@ -27,6 +28,9 @@ const NOTIF_HREF: Record<NotificationType, (entityId: string | null) => string> 
   kalam_match:          (id) => id ? `/feed/${id}` : "/feed",
   // Fallback only — getNotifications sets href to /people/{actor} server-side.
   affiliation_joined:   ()  => "/discovery",
+  // A confirmation lands on your own profile, where the affiliation now shows
+  // "confirmed". getNotifications overrides href to /profile server-side.
+  affiliation_vouched:  ()  => "/profile",
 };
 
 export function NotificationItem({ notif }: { notif: Notification }) {

@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { removeAffiliation } from "./actions";
+import { TrustBadge } from "./trust-badge";
 import type {
   AffiliationWithOrganization,
   OrganizationKind,
@@ -96,6 +97,7 @@ function AffiliationRow({
             </span>
           )}
         </p>
+        <TrustBadge tier={affiliation.verification_tier} vouchCount={0} />
         {error && (
           <span role="alert" style={{ fontSize: "0.75rem", color: "#dc2626" }}>{error}</span>
         )}

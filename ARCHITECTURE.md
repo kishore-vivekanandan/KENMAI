@@ -1129,6 +1129,98 @@ captured in a migration (the repo's migration defined the older `search_posts(p_
 
 **Live-DB changes:** three migrations (`20260901110000`–`130000`); the rest is app code.
 
+### Affiliation trust — slice 8: Kalam T1 gate binds to intent-typed posts (4 Sep 2026)
+
+Final slice. The plan says "posting into a circle's Kalam requires T1", but two
+model facts complicate the literal reading: (1) a Vattam is an interest circle with
+**no organization**, so "T1 for this circle" has nothing to bind to — the gate
+instead requires **≥1 T1 affiliation anywhere** (the author is community-verified
+*somewhere*, matching the real threat: a forged *identity*). (2) **Every** post is
+technically a Kalam post — all posts carry a mandatory `#`/`##` tag and `vattam_feed`
+includes them regardless of `intent` (intent only affects ranking) — so gating "all
+Kalam posts" would block all T0 posting, far broader than the §2.4 threat. So the
+gate binds to the **intent-typed** post (Ask/Offer/Share): the distinctive Kalam
+action that fires `kalam_match` notifications to affiliated strangers (the actual
+consent-free injection-with-notification vector). Plain tagged posts stay open to T0.
+
+Enforced in `createPost` (a head-count of the author's `verification_tier='T1'`
+affiliations), behind `AFFILIATION_TRUST.KALAM_REQUIRES_T1` — a one-line off switch,
+**no migration**, so the gate can be lifted instantly if cold-start friction bites.
+**Deploy caveat:** shipped ON while all live members are T0, so Ask/Offer/Share is
+frozen until roots are seeded (`/admin` → Verified roots — a seeded root is T1
+directly, so the admin can post at once) and vouching propagates others to T1.
+
+### Affiliation trust — slice 1: schema foundation applied (4 Sep 2026)First build slice of the trust plan (`docs/affiliation-trust-plan.md`). Migration
+`20260904140000_affiliation_trust.sql`: `affiliations.verification_tier text default
+'T0'` (CHECK T0/T1), `profiles.can_vouch boolean default false` (the hidden anchor
+capability), and a `vouches` table `(voucher_id text, subject_affiliation_id,
+organization_id, counts boolean, created_at)` unique on `(voucher_id,
+subject_affiliation_id)`. **Data-model only — every default means zero behaviour
+change** (all existing affiliations are T0, no profile can_vouch). `voucher_id` is
+`text` (identity columns are text since Auth.js); `vouches` is world-read + `revoke
+all from anon, authenticated` (§3), written only via the service role in the later
+vouch action. `AFFILIATION_TRUST.VOUCHES_FOR_T1 = 2` constant added next to the
+network limits. Applied + verified (columns present, RLS on, no anon grants).
+
+**Tooling gotcha:** `supabase db query --linked --file` returns only the **last**
+statement's result set when a file contains multiple `select`s — the earlier ones run
+but their output is dropped. Run each verification `select` in its own file/invocation
+rather than batching them, or a passing check looks like it "returned nothing".
+
+### Affiliation trust: grade, don't gate (design, not yet built)
+
+**Problem (brainstormed 4 Sep 2026):** affiliations are the product's trust
+primitive but are **self-asserted, unverified free text**. A bad actor types "SAP",
+picks the same org row everyone else does, and is inside that cluster — listed in
+discovery, reading/posting that Vattam's Kalam, sending connection requests. The gate
+is "did you *type* SAP," not "can you prove it": a **claim, not a credential.** A
+forged affiliation **counterfeits trust** (it doesn't steal data), so it is never
+*solved*, only made *uneconomical*.
+
+**Threat-model findings:** (1) the most *dangerous* attacker (social engineer using
+"fellow ex-SAP!" to manufacture rapport) and the most *common* one (vanity/gray-zone
+claims — interviewed-at, took-a-MOOC) need **opposite** treatments — a barrier vs a
+soft signal — so a binary verified/not serves neither. (2) The **accept-gate is the
+load-bearing existing defense**: DMs and `@`-mentions already require an *accepted*
+connection, so a forger's active reach is throttled by others' judgment. The one
+consent-free write path into a circle — **Kalam posting** (+ its `kalam_match`
+notifications) — is the **top attack vector.**
+
+**Hard constraints:** defunct/old affiliations can't be verified by any authority
+(no `@company.com`, no HR) — and those are the *headline* use case, so
+corporate-email verification can't be a universal gate; verification friction hits
+cold-start (the #1 product risk); identity (OAuth) ≠ affiliation.
+
+**Decision — grade, don't gate.** Don't block entry; attach a **confidence tier** per
+affiliation and let *reach scale with confidence*. Everyone still gets in (cold-start
+preserved), but dangerous actions cost trust a forger lacks. **Two visible tiers, not
+three:** T0 "self-claimed" (default, read-only in Kalam) → T1 "community-verified" (N
+members who share the org **vouch**; unlocks **Kalam posting** + a "✓ confirmed" badge
++ discovery-ranking boost). The would-be third tier collapsed into a **hidden
+`can_vouch` capability** (not a badge) — it was conflating *claim-trust* with
+*vouching-authority*. **Member vouching is the only organic earn-path** — domain email
+(verifies the wrong population: current employees of still-existing orgs, opposite of
+the past/defunct headline case) and LinkedIn match (OAuth returns `openid email
+profile` only — no employment; partner APIs are gated/paid and still self-asserted)
+were both **rejected**. Clusters are **bootstrapped by admin-seeding** a few
+known-good roots (T1 + `can_vouch`); from there the web-of-trust grows peer-to-peer,
+carrying the defunct-institution cohort no institution can verify. **Same-org is
+enough to vouch — no time-period overlap** (era-overlap is self-defeating in a
+low-density network; may return later as a ranking weight, never a gate). It compounds
+into a self-policing cluster and is the **moat** (a web-of-trust over a shared past —
+hard for LinkedIn to replicate). **Sybil-resistance is anchoring:** a vouch counts
+only if the voucher's trust traces back to an admin-seeded root via `can_vouch`
+(anyone may *tap* confirm; only an anchored tap *counts*, silently) — plus N-of-M and
+reputation-staking. **Ranking:** the badge is binary for humans, but the ranker reads
+the raw vouch count (continuous), so two display tiers lose no ranking gradient.
+
+**Rejected:** document upload / hard signup verification — fails the
+defunct-institution headline case, is a GDPR liability (storing employment docs), and
+taxes cold-start worst.
+
+**Full design + open questions (bootstrap root, hard-gate stance, vouching social
+dynamics, data model):** `docs/affiliation-trust-plan.md`.
+
 ---
 
 ## Feature plan
@@ -1401,6 +1493,24 @@ extraction and `renderMentions` scan spans by `data-type` and pull attrs indepen
 (attribute order varies — same rule as the existing vattam-tag extraction). Shared
 extractors live in `src/features/posts/extract-tags.ts` (used by both the composer and
 the edit form, replacing a duplicated `extractVattamIds`).
+
+### A pure presentational component must not transitively import `@/auth`
+
+**What (4 Sep 2026, affiliation-trust slice 5/6):** the trust badge was first
+defined *inside* `affiliation-row.tsx`, which also imports the `vouchForAffiliation`
+server action (→ `@/auth` → `next-auth`). When `affiliation-list.tsx` imported the
+badge from there, a previously-pure render test (`affiliations-section.test.tsx`)
+transitively pulled `next-auth`, which fails to load in jsdom ("Cannot find module
+next/server") — the same reason composers are integration-tested, not render-tested.
+
+**Fix:** extract the pure `TrustBadge` to its own module (`trust-badge.tsx`), no
+server-action import. Components that only *show* trust import the badge; only the
+interactive `AffiliationRow` (which actually vouches) pulls the action chain, and its
+own test mocks `vouch-actions`.
+
+**Rule:** keep pure presentational components in a module free of server-action
+(`@/auth`) imports, so they can be render-tested and freely reused. Co-locating a
+badge with the action that mutates it couples every consumer to `next-auth`.
 
 ### Single-post page reuses `PostMenu` for edit/delete (one editor, not two)
 

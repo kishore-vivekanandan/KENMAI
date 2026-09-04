@@ -6,6 +6,7 @@ export type SharedPerson = {
   avatar_url: string | null;
   shared_count: number;
   shared_org_names: string[];
+  shared_vouches: number; // counted vouches on the shared affiliations (ranking signal)
   last_active_at: string | null;
   presence_enabled: boolean;
 };
