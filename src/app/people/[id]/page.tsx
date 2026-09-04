@@ -12,6 +12,7 @@ import { getNetworkCounts, getRelationship } from "@/features/connections/querie
 import { getUserVattams, getProfileSkills } from "@/features/vattam/queries";
 import { getMyAffiliations, getVouchableAffiliations, getVouchCounts } from "@/features/affiliations/queries";
 import { AffiliationRow } from "@/features/affiliations/affiliation-row";
+import { VerifiedBadge } from "@/features/affiliations/verified-badge";
 import { getBlockState } from "@/features/blocks/actions";
 import { ProfileActions } from "@/features/connections/profile-actions";
 import { OrgChip } from "@/features/discovery/org-chip";
@@ -101,7 +102,7 @@ export default async function PersonPage({
               <PresenceDot state={presence} />
             </span>
             <div>
-              <h1 style={{ fontSize: "1.3rem", fontWeight: 700, color: "var(--text-primary)", letterSpacing: "-0.02em", margin: 0 }}>{name}</h1>
+              <h1 style={{ fontSize: "1.3rem", fontWeight: 700, color: "var(--text-primary)", letterSpacing: "-0.02em", margin: 0 }}>{name}<VerifiedBadge verified={profile.is_verified} size={18} /></h1>
               {profile.headline && <p style={{ fontSize: "0.9rem", color: "var(--text-secondary)", margin: "0.2rem 0 0" }}>{profile.headline}</p>}
               {profile.location && <p style={{ fontSize: "0.82rem", color: "var(--text-muted)", margin: "0.15rem 0 0" }}>📍 {profile.location}</p>}
             </div>

@@ -15,6 +15,7 @@ import {
 } from "@/features/connections/queries";
 import { RequestActions } from "@/features/connections/request-actions";
 import { getVouchableAffiliations } from "@/features/affiliations/queries";
+import { VerifiedBadge } from "@/features/affiliations/verified-badge";
 import type { VouchableAffiliation } from "@/lib/types/affiliations";
 import { DisconnectButton } from "@/features/connections/disconnect-button";
 import { UnfollowButton } from "@/features/connections/unfollow-button";
@@ -135,7 +136,7 @@ function RequestRow({ request, vouchable, viewerPresenceEnabled, now }: { reques
       <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", marginBottom: "0.75rem" }}>
         <Avatar url={request.requester.avatar_url} name={name} size={44} presence={presence} />
         <div>
-          <Link href={`/people/${request.requester.profile_id}`} style={{ fontWeight: 600, color: "var(--text-primary)", textDecoration: "none" }}>{name}</Link>
+          <Link href={`/people/${request.requester.profile_id}`} style={{ fontWeight: 600, color: "var(--text-primary)", textDecoration: "none" }}>{name}</Link><VerifiedBadge verified={request.requester.is_verified} />
           {request.requester.headline && <p style={{ fontSize: "0.82rem", color: "var(--text-secondary)", margin: "0.1rem 0 0" }}>{request.requester.headline}</p>}
         </div>
       </div>
@@ -157,7 +158,7 @@ function PersonRow({ person, children, viewerPresenceEnabled, now }: { person: C
       <Link href={`/people/${person.profile_id}`} style={{ display: "flex", flex: 1, alignItems: "center", gap: "0.75rem", textDecoration: "none" }}>
         <Avatar url={person.avatar_url} name={name} size={40} presence={presence} />
         <div>
-          <span style={{ fontWeight: 600, color: "var(--text-primary)", fontSize: "0.9rem" }}>{name}</span>
+          <span style={{ fontWeight: 600, color: "var(--text-primary)", fontSize: "0.9rem" }}>{name}</span><VerifiedBadge verified={person.is_verified} />
           {person.headline && <p style={{ fontSize: "0.8rem", color: "var(--text-secondary)", margin: "0.1rem 0 0" }}>{person.headline}</p>}
         </div>
       </Link>

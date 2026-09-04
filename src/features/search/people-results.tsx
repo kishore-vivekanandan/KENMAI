@@ -4,6 +4,7 @@ import { OrgChip } from "@/features/discovery/org-chip";
 import type { SearchPeopleResult } from "@/lib/types/search";
 import { resolvePresence } from "@/lib/presence";
 import { PresenceDot } from "@/features/profiles/presence-dot";
+import { VerifiedBadge } from "@/features/affiliations/verified-badge";
 
 export function PeopleResults({
   people,
@@ -40,7 +41,7 @@ export function PeopleResults({
               <PresenceDot state={presence} />
             </span>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <span style={{ fontWeight: 600, color: "var(--text-primary)", fontSize: "0.9rem" }}>{name}</span>
+              <span style={{ fontWeight: 600, color: "var(--text-primary)", fontSize: "0.9rem" }}>{name}</span><VerifiedBadge verified={p.is_verified} />
               {p.headline && (
                 <p style={{ fontSize: "0.8rem", color: "var(--text-secondary)", margin: "0.1rem 0 0.4rem" }}>{p.headline}</p>
               )}

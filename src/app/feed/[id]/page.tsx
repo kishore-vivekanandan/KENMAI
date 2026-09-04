@@ -8,6 +8,7 @@ import { markPostNotificationsReadQuery } from "@/features/notifications/queries
 import { linkify } from "@/features/posts/linkify";
 import { ReactionBar } from "@/features/posts/reaction-bar";
 import { PostMenu } from "@/features/posts/post-menu";
+import { VerifiedBadge } from "@/features/affiliations/verified-badge";
 import { getAllVattams, getUserVattams } from "@/features/vattam/queries";
 import { ShareButton } from "@/features/posts/share-button";
 import { CommentComposer } from "@/features/posts/comment-composer";
@@ -62,6 +63,7 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
                 <Link href={`/people/${post.author_id}`} style={{ fontWeight: 600, color: "var(--text-primary)", textDecoration: "none", fontSize: "0.9rem" }}>
                   {authorName}
                 </Link>
+                <VerifiedBadge verified={post.author_is_verified} />
                 {post.vattam_tags?.map((v) => (
                   <Link
                     key={v.id}
@@ -135,7 +137,7 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
                   </Link>
                   <div style={{ flex: 1, background: "var(--surface)", borderRadius: "10px", padding: "0.6rem 0.85rem" }}>
                     <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.2rem" }}>
-                      <Link href={`/people/${c.author_id}`} style={{ fontSize: "0.85rem", fontWeight: 600, color: "var(--text-primary)", textDecoration: "none" }}>{cName}</Link>
+                      <Link href={`/people/${c.author_id}`} style={{ fontSize: "0.85rem", fontWeight: 600, color: "var(--text-primary)", textDecoration: "none" }}>{cName}</Link><VerifiedBadge verified={c.author?.is_verified ?? false} />
                       <span style={{ fontSize: "0.72rem", color: "var(--text-muted)" }}>{timeAgo(c.created_at)}</span>
                       {mine && <DeleteCommentButton commentId={c.id} postId={post.id} />}
                       {!mine && <ReportButton targetType="comment" targetId={c.id} label="" />}
