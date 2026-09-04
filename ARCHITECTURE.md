@@ -1136,6 +1136,33 @@ captured in a migration (the repo's migration defined the older `search_posts(p_
 
 **Live-DB changes:** three migrations (`20260901110000`–`130000`); the rest is app code.
 
+### Verified badge — derived from a T1 affiliation, shown everywhere (4 Sep 2026)
+
+A member gets a "verified" mark next to their name once they have ≥1 confirmed
+(**T1**) affiliation. **Derived live, never stored** — computed from `affiliations`,
+not the stale unused `profiles.is_verified` column (which would go stale the moment a
+member's last T1 is removed; that column is left untouched, a possible later drop).
+
+**Two mechanisms, matched to each surface's data source** (there is no shared
+name-render component — every surface renders the name inline):
+- **RPC-fed surfaces** (feed, Kalam, discovery, search, Vattam people): compute inline
+  in SQL — `exists (select 1 from affiliations a where a.profile_id = pr.id and
+  a.verification_tier = 'T1')` — appended as `author_is_verified` / `is_verified`.
+  Migration `20260904190000` DROP+CREATEs the six RPCs (return-type change); bodies
+  were copied **from the live `pg_get_functiondef`**, not the migration history, because
+  several had drifted (e.g. `search_people` is `plpgsql` with the sort/org-filter
+  signature and never got `shared_vouches`) — copying live avoids silently reverting drift.
+- **Plain `.from()` surfaces** (single post, comments, profile, conversations,
+  notifications, connections/following/requests): a batch helper
+  `getVerifiedProfileIds(ids): Set<string>` (`src/features/affiliations/verified.ts`) —
+  one query, **fail-soft** (empty Set on error, so a trust hiccup never breaks a page
+  showing a name) — called once per surface, then `is_verified` stamped per person.
+
+**The mark is a distinct Kaenmai teal shield-with-check** (`VerifiedBadge`,
+`src/features/affiliations/verified-badge.tsx`), deliberately NOT a clone of X's /
+Instagram's checkmark (trademarked). Pure presentation, no `@/auth` import (mirrors
+`trust-badge.tsx`), returns null when unverified so callers render it unconditionally.
+
 ### Kalam is intent-only — plain tagged posts don't belong there (4 Sep 2026)
 
 **Bug found post-merge:** `vattam_feed` pulled *every* post tagged to a Vattam and
