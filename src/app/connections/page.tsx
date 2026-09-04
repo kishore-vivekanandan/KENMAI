@@ -14,6 +14,8 @@ import {
   getFollowing,
 } from "@/features/connections/queries";
 import { RequestActions } from "@/features/connections/request-actions";
+import { getVouchableAffiliations } from "@/features/affiliations/queries";
+import type { VouchableAffiliation } from "@/lib/types/affiliations";
 import { DisconnectButton } from "@/features/connections/disconnect-button";
 import { UnfollowButton } from "@/features/connections/unfollow-button";
 import { Navbar } from "@/components/navbar";
@@ -36,6 +38,17 @@ export default async function ConnectionsPage() {
   ]);
   const now = Date.now();
 
+  // For each pending request, the requester's affiliations the viewer shares
+  // and could confirm — powers the optional vouch-on-connect checkboxes.
+  const vouchableByRequest = new Map<string, VouchableAffiliation[]>(
+    await Promise.all(
+      requests.map(
+        async (r) =>
+          [r.id, await getVouchableAffiliations(userId, r.requester.profile_id)] as const,
+      ),
+    ),
+  );
+
   return (
     <>
       <Navbar active="connections" />
@@ -56,7 +69,7 @@ export default async function ConnectionsPage() {
             <p style={{ fontSize: "0.875rem", color: "var(--text-muted)" }}>No pending requests.</p>
           ) : (
             <ul style={{ display: "flex", flexDirection: "column", gap: "0.75rem", listStyle: "none", padding: 0 }}>
-              {requests.map((req) => <RequestRow key={req.id} request={req} viewerPresenceEnabled={viewerPresenceEnabled} now={now} />)}
+              {requests.map((req) => <RequestRow key={req.id} request={req} vouchable={vouchableByRequest.get(req.id) ?? []} viewerPresenceEnabled={viewerPresenceEnabled} now={now} />)}
             </ul>
           )}
         </section>
@@ -114,7 +127,7 @@ export default async function ConnectionsPage() {
   );
 }
 
-function RequestRow({ request, viewerPresenceEnabled, now }: { request: IncomingRequest; viewerPresenceEnabled: boolean; now: number }) {
+function RequestRow({ request, vouchable, viewerPresenceEnabled, now }: { request: IncomingRequest; vouchable: VouchableAffiliation[]; viewerPresenceEnabled: boolean; now: number }) {
   const name = request.requester.display_name ?? "Someone";
   const presence = resolvePresence(viewerPresenceEnabled, request.requester.presence_enabled, request.requester.last_active_at, now);
   return (
@@ -131,7 +144,7 @@ function RequestRow({ request, viewerPresenceEnabled, now }: { request: Incoming
           &ldquo;{request.note}&rdquo;
         </p>
       )}
-      <RequestActions requestId={request.id} />
+      <RequestActions requestId={request.id} vouchable={vouchable} />
     </li>
   );
 }

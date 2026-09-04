@@ -33,3 +33,15 @@ export type Affiliation = {
 export type AffiliationWithOrganization = Affiliation & {
   organizations: Pick<Organization, "id" | "name" | "kind"> | null;
 };
+
+/**
+ * A subject's affiliation the viewer shares the org for and could vouch. Powers
+ * the vouch-on-connect checkbox and the vouch-from-profile affordance.
+ */
+export type VouchableAffiliation = {
+  affiliation_id: string; // the subject's affiliation — the vouch target
+  organization_id: string;
+  organization_name: string;
+  verification_tier: VerificationTier;
+  already_vouched: boolean; // has the viewer already vouched this one?
+};
