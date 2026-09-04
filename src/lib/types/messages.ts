@@ -11,6 +11,7 @@ export type Conversation = {
     headline: string | null;
     last_active_at: string | null;
     presence_enabled: boolean;
+    is_verified: boolean;
   };
   last_message_body: string | null;
   has_unread: boolean;

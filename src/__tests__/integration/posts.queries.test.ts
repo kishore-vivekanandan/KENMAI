@@ -11,7 +11,7 @@ const self: Record<string, unknown> = {};
 const chainFn = () => self;
 
 function wire() {
-  for (const m of ["select", "eq", "is", "order"]) self[m] = chainFn;
+  for (const m of ["select", "eq", "is", "order", "in"]) self[m] = chainFn;
   // from() differentiates comments (returns a thenable resolving to commentsResult)
   // from everything else (thenable resolving to a benign count).
   self.from = (table: string) => {

@@ -32,6 +32,7 @@ export type ConnectionPerson = {
   avatar_url: string | null;
   last_active_at: string | null;
   presence_enabled: boolean;
+  is_verified: boolean;
 };
 
 /** An incoming pending request paired with the requester's profile. */

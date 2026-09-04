@@ -3,6 +3,7 @@ import Link from "next/link";
 import { timeAgo } from "@/lib/time";
 import type { Conversation } from "@/lib/types/messages";
 import { PresenceDot } from "@/features/profiles/presence-dot";
+import { VerifiedBadge } from "@/features/affiliations/verified-badge";
 
 export function ConversationListItem({
   conv,
@@ -29,7 +30,7 @@ export function ConversationListItem({
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: "0.5rem" }}>
           <span style={{ fontWeight: conv.has_unread ? 700 : 600, fontSize: "0.88rem", color: "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-            {name}
+            {name}<VerifiedBadge verified={conv.other.is_verified} />
           </span>
           <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", flexShrink: 0 }}>
             {conv.last_message_at && (

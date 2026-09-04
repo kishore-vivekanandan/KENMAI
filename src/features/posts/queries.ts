@@ -1,5 +1,6 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
+import { getVerifiedProfileIds } from "@/features/affiliations/verified";
 import type { Comment, FeedItem, ReactionKind, ReactionSummary } from "@/lib/types/posts";
 
 export async function getFeed(userId: string): Promise<FeedItem[]> {
@@ -34,6 +35,8 @@ export async function getPost(id: string, userId: string): Promise<FeedItem | nu
   const authorRaw = post.author as unknown;
   const author = (Array.isArray(authorRaw) ? authorRaw[0] : authorRaw) as { display_name: string | null; avatar_url: string | null } | null | undefined;
 
+  const verified = await getVerifiedProfileIds([post.author_id as string]);
+
   return {
     id: post.id as string,
     author_id: post.author_id as string,
@@ -46,6 +49,7 @@ export async function getPost(id: string, userId: string): Promise<FeedItem | nu
     reaction_count: reactionCount ?? 0,
     my_reaction: (myReactionRes.data?.kind as ReactionKind | undefined) ?? null,
     vattam_tags: [],
+    author_is_verified: verified.has(post.author_id as string),
   };
 }
 
@@ -59,6 +63,7 @@ export type PublicPost = {
   comment_count: number;
   reaction_count: number;
   reaction_summary: ReactionSummary;
+  author_is_verified: boolean;
 };
 
 export async function getPublicPost(id: string): Promise<PublicPost | null> {
@@ -91,6 +96,8 @@ export async function getPublicPost(id: string): Promise<PublicPost | null> {
     summary[kind] = (summary[kind] ?? 0) + 1;
   }
 
+  const verified = await getVerifiedProfileIds([post.author_id as string]);
+
   return {
     id: post.id as string,
     author_id: post.author_id as string,
@@ -101,6 +108,7 @@ export async function getPublicPost(id: string): Promise<PublicPost | null> {
     comment_count: commentCount ?? 0,
     reaction_count: Object.values(summary).reduce((a, b) => a + b, 0),
     reaction_summary: summary,
+    author_is_verified: verified.has(post.author_id as string),
   };
 }
 
@@ -119,7 +127,31 @@ export async function getComments(postId: string): Promise<Comment[]> {
     const author = (Array.isArray(a) ? a[0] : a) as { account_status?: string } | null | undefined;
     return !author?.account_status || author.account_status === "active";
   });
-  return visible as unknown as Comment[];
+
+  const verified = await getVerifiedProfileIds(visible.map((c) => c.author_id as string));
+
+  return visible.map((c) => {
+    const a = c.author as unknown;
+    const author = (Array.isArray(a) ? a[0] : a) as
+      | { id: string; display_name: string | null; avatar_url: string | null }
+      | null
+      | undefined;
+    return {
+      id: c.id as string,
+      post_id: c.post_id as string,
+      author_id: c.author_id as string,
+      body: c.body as string,
+      created_at: c.created_at as string,
+      author: author
+        ? {
+            id: author.id,
+            display_name: author.display_name,
+            avatar_url: author.avatar_url,
+            is_verified: verified.has(c.author_id as string),
+          }
+        : null,
+    };
+  });
 }
 
 export async function getReactionSummary(postId: string): Promise<ReactionSummary> {

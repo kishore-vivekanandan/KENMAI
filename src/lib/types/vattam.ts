@@ -38,6 +38,7 @@ export type VattamPerson = {
   want_to_learn: string;
   last_active_at: string | null;
   presence_enabled: boolean;
+  is_verified: boolean;
 };
 
 /** Vattam annotated with its member count, used on the browser page */
@@ -59,4 +60,5 @@ export type KalamPost = {
   my_reaction: string | null;
   author_shared_org_names: string[];
   match_score: number;
+  author_is_verified: boolean;
 };

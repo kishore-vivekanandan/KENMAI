@@ -3,6 +3,7 @@ import Link from "next/link";
 import { timeAgo } from "@/lib/time";
 import type { Notification, NotificationType } from "@/lib/types/notifications";
 import { PresenceDot } from "@/features/profiles/presence-dot";
+import { VerifiedBadge } from "@/features/affiliations/verified-badge";
 
 const NOTIF_LABELS: Record<NotificationType, (name: string) => string> = {
   follow:               (n) => `${n} started following you`,
@@ -61,7 +62,7 @@ export function NotificationItem({ notif }: { notif: Notification }) {
       </span>
       <div style={{ flex: 1, minWidth: 0 }}>
         <p style={{ fontSize: "0.82rem", color: "var(--text-primary)", margin: 0, lineHeight: 1.45 }}>
-          {label}
+          {label}<VerifiedBadge verified={notif.actor?.is_verified ?? false} />
         </p>
         <p style={{ fontSize: "0.72rem", color: "var(--text-muted)", margin: "0.2rem 0 0" }}>
           {timeAgo(notif.created_at)}

@@ -4,6 +4,7 @@ import { sanitizePostHtml, HTML_RE, renderMentions } from "@/lib/sanitize";
 import { linkify } from "./linkify";
 import { ReactionBar } from "./reaction-bar";
 import { PostMenu } from "./post-menu";
+import { VerifiedBadge } from "@/features/affiliations/verified-badge";
 import { timeAgo } from "@/lib/time";
 import type { FeedItem } from "@/lib/types/posts";
 import type { Vattam } from "@/lib/types/vattam";
@@ -51,6 +52,7 @@ export function PostCard({
             <Link href={`/people/${post.author_id}`} style={{ fontWeight: 600, color: "var(--text-primary)", textDecoration: "none", fontSize: "0.9rem" }}>
               {name}
             </Link>
+            <VerifiedBadge verified={post.author_is_verified} />
             {post.intent && (
               <span style={{ fontSize: "0.7rem", fontWeight: 700, borderRadius: "999px", padding: "0.05rem 0.45rem", whiteSpace: "nowrap",
                 background: post.intent === "ask" ? "rgba(217,119,6,0.12)" : post.intent === "offer" ? "rgba(13,148,136,0.14)" : "rgba(100,116,139,0.14)",

@@ -149,7 +149,7 @@ export async function createPost(
     if ((count ?? 0) === 0) {
       return {
         error:
-          "Posting an Ask, Offer, or Share needs a confirmed affiliation. Ask a former colleague to confirm one of yours from your profile, then try again.",
+          "Posting an Ask, Offer, or Share needs a confirmed affiliation. Ask your connections to confirm at least one of your affiliations from your profile.",
       };
     }
   }

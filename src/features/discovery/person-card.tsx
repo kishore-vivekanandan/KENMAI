@@ -4,6 +4,7 @@ import { OrgChip } from "./org-chip";
 import type { SharedPerson } from "@/lib/types/discovery";
 import type { PresenceState } from "@/lib/presence";
 import { PresenceDot } from "@/features/profiles/presence-dot";
+import { VerifiedBadge } from "@/features/affiliations/verified-badge";
 
 export function PersonCard({
   person,
@@ -39,7 +40,7 @@ export function PersonCard({
 
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ marginBottom: "0.4rem" }}>
-          <span style={{ fontWeight: 600, color: "var(--text-primary)", fontSize: "0.95rem" }}>{name}</span>
+          <span style={{ fontWeight: 600, color: "var(--text-primary)", fontSize: "0.95rem" }}>{name}</span><VerifiedBadge verified={person.is_verified} />
           {person.headline && (
             <p style={{ fontSize: "0.82rem", color: "var(--text-secondary)", margin: "0.1rem 0 0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
               {person.headline}

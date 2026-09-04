@@ -29,6 +29,7 @@ export function PostResults({
             reaction_count: p.reaction_count,
             my_reaction: p.my_reaction,
             vattam_tags: [],
+            author_is_verified: p.author_is_verified,
           } as FeedItem}
           currentUserId={currentUserId}
         />

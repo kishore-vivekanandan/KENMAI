@@ -55,6 +55,7 @@ function makePost(overrides: Partial<FeedItem> = {}): FeedItem {
     reaction_count: 0,
     my_reaction: null,
     vattam_tags: [],
+    author_is_verified: false,
     ...overrides,
   };
 }

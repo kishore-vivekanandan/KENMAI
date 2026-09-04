@@ -4,6 +4,7 @@ import { resolvePostId } from "@/lib/notification-target";
 import { mutedTypes, type NotificationPrefs } from "@/lib/notification-prefs";
 import { resolvePresence } from "@/lib/presence";
 import { getViewerPresenceEnabled } from "@/lib/presence-queries";
+import { getVerifiedProfileIds } from "@/features/affiliations/verified";
 import type { Notification, NotificationType } from "@/lib/types/notifications";
 
 // Static (non-post) routes. Post types are resolved per-row (comment ids →
@@ -48,19 +49,25 @@ export async function getNotifications(userId: string): Promise<Notification[]> 
   const rows = (data ?? []) as unknown as (Notification & {
     actor: { last_active_at: string | null; presence_enabled: boolean } | null;
   })[];
+  const verifiedActors = await getVerifiedProfileIds(
+    rows.map((n) => n.actor_id).filter(Boolean) as string[],
+  );
   return Promise.all(
     rows.map(async (n) => {
       const actorPresence = n.actor
         ? resolvePresence(viewerPresenceEnabled, n.actor.presence_enabled, n.actor.last_active_at, now)
         : null;
+      const actor = n.actor
+        ? { ...n.actor, is_verified: !!n.actor_id && verifiedActors.has(n.actor_id) }
+        : n.actor;
       // Network-effect notifications route to the joiner's profile (by actor).
       if (n.type === "affiliation_joined") {
-        return { ...n, actor_presence: actorPresence, href: n.actor_id ? `/people/${n.actor_id}` : "/discovery" };
+        return { ...n, actor, actor_presence: actorPresence, href: n.actor_id ? `/people/${n.actor_id}` : "/discovery" };
       }
       const staticHref = STATIC_HREF[n.type];
-      if (staticHref) return { ...n, actor_presence: actorPresence, href: staticHref };
+      if (staticHref) return { ...n, actor, actor_presence: actorPresence, href: staticHref };
       const postId = await resolvePostId(n.entity_id, n.entity_type);
-      return { ...n, actor_presence: actorPresence, href: postId ? `/feed/${postId}` : "/feed" };
+      return { ...n, actor, actor_presence: actorPresence, href: postId ? `/feed/${postId}` : "/feed" };
     }),
   );
 }

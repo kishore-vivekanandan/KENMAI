@@ -10,6 +10,7 @@ export type SearchPeopleResult = {
   shared_org_names: string[];
   last_active_at: string | null;
   presence_enabled: boolean;
+  is_verified: boolean;
 };
 
 export const PEOPLE_SORT_OPTIONS = ["shared", "recent", "alpha"] as const;
@@ -26,6 +27,7 @@ export type SearchPostResult = {
   reaction_count: number;
   my_reaction: ReactionKind | null;
   relevance_tier: 1 | 2 | 3;
+  author_is_verified: boolean;
 };
 
 export type SearchOrgResult = {

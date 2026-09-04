@@ -8,6 +8,7 @@ import { getConversation, getMessages, markConversationReadQuery } from "@/featu
 import { MessageThread } from "@/features/messaging/message-thread";
 import { MessageComposer } from "@/features/messaging/message-composer";
 import { PresenceDot } from "@/features/profiles/presence-dot";
+import { VerifiedBadge } from "@/features/affiliations/verified-badge";
 import { Navbar } from "@/components/navbar";
 import { BottomNav } from "@/components/bottom-nav";
 
@@ -52,7 +53,7 @@ export default async function ConversationPage({
             <PresenceDot state={conv.other_presence} />
           </span>
           <div>
-            <Link href={`/people/${other.id}`} style={{ fontWeight: 700, color: "var(--text-primary)", textDecoration: "none", fontSize: "1rem" }}>{name}</Link>
+            <Link href={`/people/${other.id}`} style={{ fontWeight: 700, color: "var(--text-primary)", textDecoration: "none", fontSize: "1rem" }}>{name}</Link><VerifiedBadge verified={other.is_verified} />
             {other.headline && <p style={{ fontSize: "0.78rem", color: "var(--text-secondary)", margin: "0.1rem 0 0" }}>{other.headline}</p>}
           </div>
         </div>

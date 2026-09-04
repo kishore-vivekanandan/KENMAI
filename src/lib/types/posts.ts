@@ -27,6 +27,7 @@ export type FeedItem = {
   reaction_count: number;
   my_reaction: ReactionKind | null;
   vattam_tags: VattamTag[];
+  author_is_verified: boolean;
 };
 
 export type Comment = {
@@ -39,6 +40,7 @@ export type Comment = {
     id: string;
     display_name: string | null;
     avatar_url: string | null;
+    is_verified: boolean;
   } | null;
 };
 

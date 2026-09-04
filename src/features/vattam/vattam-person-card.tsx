@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { VattamPerson, AvailabilityKind } from "@/lib/types/vattam";
 import type { PresenceState } from "@/lib/presence";
 import { PresenceDot } from "@/features/profiles/presence-dot";
+import { VerifiedBadge } from "@/features/affiliations/verified-badge";
 
 const AVAILABILITY_LABEL: Record<AvailabilityKind, string> = {
   questions:   "Happy to answer questions",
@@ -40,7 +41,7 @@ export function VattamPersonCard({
           <PresenceDot state={presence} />
         </span>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <span style={{ fontWeight: 600, color: "var(--text-primary)", fontSize: "0.95rem" }}>{name}</span>
+          <span style={{ fontWeight: 600, color: "var(--text-primary)", fontSize: "0.95rem" }}>{name}</span><VerifiedBadge verified={person.is_verified} />
           {person.headline && (
             <p style={{ fontSize: "0.82rem", color: "var(--text-secondary)", margin: "0.1rem 0 0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
               {person.headline}
