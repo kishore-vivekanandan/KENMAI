@@ -12,6 +12,15 @@ export const FOLLOWING_LIMIT = 1000;
 // sufficing alone. Enforced in the vouch server action (later slice).
 export const AFFILIATION_TRUST = {
   VOUCHES_FOR_T1: 2,
+  // Gate the Kalam injection vector: posting an intent-typed Kalam post
+  // (Ask/Offer/Share — the one that notifies affiliated strangers via
+  // kalam_match) requires the author to have >= 1 T1 (community-verified)
+  // affiliation. Plain tagged posts are unaffected. This is the "grade, don't
+  // gate" enforcement point (plan section 5, slice 8). A single flag so it can
+  // be flipped off in one line (no migration) if cold-start friction bites:
+  // until roots are seeded and vouching propagates, T0-only members can't post
+  // Ask/Offer/Share.
+  KALAM_REQUIRES_T1: true,
 } as const;
 
 // Per-user anti-spam rate limits, enforced in the server actions via

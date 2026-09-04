@@ -1129,9 +1129,28 @@ captured in a migration (the repo's migration defined the older `search_posts(p_
 
 **Live-DB changes:** three migrations (`20260901110000`–`130000`); the rest is app code.
 
-### Affiliation trust — slice 1: schema foundation applied (4 Sep 2026)
+### Affiliation trust — slice 8: Kalam T1 gate binds to intent-typed posts (4 Sep 2026)
 
-First build slice of the trust plan (`docs/affiliation-trust-plan.md`). Migration
+Final slice. The plan says "posting into a circle's Kalam requires T1", but two
+model facts complicate the literal reading: (1) a Vattam is an interest circle with
+**no organization**, so "T1 for this circle" has nothing to bind to — the gate
+instead requires **≥1 T1 affiliation anywhere** (the author is community-verified
+*somewhere*, matching the real threat: a forged *identity*). (2) **Every** post is
+technically a Kalam post — all posts carry a mandatory `#`/`##` tag and `vattam_feed`
+includes them regardless of `intent` (intent only affects ranking) — so gating "all
+Kalam posts" would block all T0 posting, far broader than the §2.4 threat. So the
+gate binds to the **intent-typed** post (Ask/Offer/Share): the distinctive Kalam
+action that fires `kalam_match` notifications to affiliated strangers (the actual
+consent-free injection-with-notification vector). Plain tagged posts stay open to T0.
+
+Enforced in `createPost` (a head-count of the author's `verification_tier='T1'`
+affiliations), behind `AFFILIATION_TRUST.KALAM_REQUIRES_T1` — a one-line off switch,
+**no migration**, so the gate can be lifted instantly if cold-start friction bites.
+**Deploy caveat:** shipped ON while all live members are T0, so Ask/Offer/Share is
+frozen until roots are seeded (`/admin` → Verified roots — a seeded root is T1
+directly, so the admin can post at once) and vouching propagates others to T1.
+
+### Affiliation trust — slice 1: schema foundation applied (4 Sep 2026)First build slice of the trust plan (`docs/affiliation-trust-plan.md`). Migration
 `20260904140000_affiliation_trust.sql`: `affiliations.verification_tier text default
 'T0'` (CHECK T0/T1), `profiles.can_vouch boolean default false` (the hidden anchor
 capability), and a `vouches` table `(voucher_id text, subject_affiliation_id,

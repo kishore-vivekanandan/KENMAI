@@ -325,6 +325,11 @@ gate + the honest badge); the ranking upside accrues with density.
 
 ## 5. Sequencing
 
+> **Built 4 Sep 2026 — all 8 slices shipped on `feat/affiliation-trust`.** Slices
+> map to commits: schema → admin-seed → vouch action → vouch-on-connect →
+> vouch-from-profile → badge → vouch-weighted ranking → Kalam T1 gate. See the
+> ARCHITECTURE decisions log entries and the roadmap row.
+
 ### Public-launch readiness (Stage 2) — highest leverage first
 
 1. **Admin-seed cluster roots** (§3.4) — a handful of known-good members per priority
@@ -332,6 +337,16 @@ gate + the honest badge); the ranking upside accrues with density.
 2. **Kalam posting requires T1** — the single highest-leverage defensive change;
    closes the consent-free injection vector (§2.4 finding 2). Meaningful only once (1)
    exists, so members have an organic path to T1.
+   - **Built refinement (slice 8):** every post is *technically* a Kalam post (all
+     posts carry a mandatory `#`/`##` tag and `vattam_feed` includes them regardless
+     of intent — intent only affects ranking). Gating *all* posting would block all
+     T0 content, far broader than the plan's threat. So the gate binds to the
+     **intent-typed** post (Ask/Offer/Share) — the distinctive Kalam action that
+     triggers `kalam_match` notifications to affiliated strangers (the real §2.4
+     injection-with-notification vector). Requirement is **≥1 T1 affiliation anywhere**
+     (a Vattam has no org, so "T1 for this circle" has nothing to bind to). Behind
+     `AFFILIATION_TRUST.KALAM_REQUIRES_T1` — a one-line off switch, no migration, if
+     cold-start friction bites. Plain tagged posts stay open to T0.
 3. **Vouch-on-connect** (§4.3A) — piggybacks vouching onto an action people already
    take; grows the web-of-trust from the seeded roots.
 4. **"Self-reported vs confirmed" badge** (§4.4) — cheap; reframes honesty and defuses
