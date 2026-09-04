@@ -17,14 +17,15 @@ describe("network limits", () => {
   });
 });
 
-// Guards the affiliation-trust threshold (docs/affiliation-trust-plan.md). N=2
-// anchored vouches promote T0 -> T1; if this changes, the plan + the vouch
-// server action must change with it.
+// Guards the affiliation-trust threshold (docs/affiliation-trust-plan.md).
+// N=1 for the alpha (single-root network); raise as the network grows. If this
+// changes, the plan + the vouch server action must change with it.
 describe("affiliation trust", () => {
-  it("VOUCHES_FOR_T1 is 2", () => {
-    expect(AFFILIATION_TRUST.VOUCHES_FOR_T1).toBe(2);
+  it("VOUCHES_FOR_T1 is 1 (alpha: single-root network)", () => {
+    expect(AFFILIATION_TRUST.VOUCHES_FOR_T1).toBe(1);
   });
-  it("requires more than a single vouch (a lone bad root can't promote)", () => {
-    expect(AFFILIATION_TRUST.VOUCHES_FOR_T1).toBeGreaterThan(1);
+  it("is a positive integer", () => {
+    expect(Number.isInteger(AFFILIATION_TRUST.VOUCHES_FOR_T1)).toBe(true);
+    expect(AFFILIATION_TRUST.VOUCHES_FOR_T1).toBeGreaterThan(0);
   });
 });

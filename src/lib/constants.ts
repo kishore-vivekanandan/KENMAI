@@ -7,11 +7,16 @@ export const FOLLOWING_LIMIT = 1000;
 
 // Affiliation trust ("grade, don't gate" — see docs/affiliation-trust-plan.md).
 // VOUCHES_FOR_T1 is how many *anchored* (can_vouch) vouches promote an
-// affiliation from T0 (self-claimed) to T1 (community-verified). Tunable: N=2
-// balances ignition in a sparse alpha against a single compromised root not
-// sufficing alone. Enforced in the vouch server action (later slice).
+// affiliation from T0 (self-claimed) to T1 (community-verified).
+//
+// N=1 for the alpha (lowered from 2 on 4 Sep 2026): the network effectively has
+// a single seeded root, so N=2 can never be met — the verification system would
+// never ignite. At alpha scale the admin *is* the root, so one anchored vouch
+// promoting is the right trade-off. REVISIT and raise (>=2) as the network grows
+// and multiple independent roots exist, to restore resistance against a single
+// compromised root. See the plan's §3.2/§3.3 and the decisions-log entry.
 export const AFFILIATION_TRUST = {
-  VOUCHES_FOR_T1: 2,
+  VOUCHES_FOR_T1: 1,
   // Gate the Kalam injection vector: posting an intent-typed Kalam post
   // (Ask/Offer/Share — the one that notifies affiliated strangers via
   // kalam_match) requires the author to have >= 1 T1 (community-verified)
