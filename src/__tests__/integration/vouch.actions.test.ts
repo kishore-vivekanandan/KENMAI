@@ -1,5 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { vouchForAffiliation } from "@/features/affiliations/vouch-actions";
+import { AFFILIATION_TRUST } from "@/lib/constants";
+
+const N = AFFILIATION_TRUST.VOUCHES_FOR_T1;
 
 const { revalidatePath } = vi.hoisted(() => ({ revalidatePath: vi.fn() }));
 vi.mock("next/cache", () => ({ revalidatePath }));
@@ -113,7 +116,7 @@ beforeEach(() => {
   sharedOrgRow = { data: { id: "my-aff" }, error: null };
   voucherRow = { data: { can_vouch: true }, error: null };
   rateLimitCount = 0;
-  promotionCount = 1; // below N=2 by default
+  promotionCount = N - 1; // below threshold by default
   insertResult = { error: null };
 });
 
@@ -156,15 +159,15 @@ describe("vouchForAffiliation", () => {
     expect(vouchInsert).toHaveBeenCalledWith(expect.objectContaining({ counts: false }));
   });
 
-  it("does NOT promote below the N=2 threshold", async () => {
-    promotionCount = 1;
+  it("does NOT promote below the threshold", async () => {
+    promotionCount = N - 1;
     await vouchForAffiliation("aff-1");
     expect(affUpdate).not.toHaveBeenCalled();
     expect(profUpdate).not.toHaveBeenCalled();
   });
 
   it("promotes to T1 and grants the subject can_vouch at the threshold", async () => {
-    promotionCount = 2;
+    promotionCount = N;
     await vouchForAffiliation("aff-1");
     expect(affUpdate).toHaveBeenCalledWith({ verification_tier: "T1" });
     expect(profUpdate).toHaveBeenCalledWith({ can_vouch: true });
@@ -172,7 +175,7 @@ describe("vouchForAffiliation", () => {
 
   it("does not re-promote an already-T1 affiliation", async () => {
     subjectRow = { data: { id: "aff-1", profile_id: "subject-1", organization_id: "org-1", verification_tier: "T1" }, error: null };
-    promotionCount = 5;
+    promotionCount = N + 3;
     await vouchForAffiliation("aff-1");
     expect(affUpdate).not.toHaveBeenCalled();
   });

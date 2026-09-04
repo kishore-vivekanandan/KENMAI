@@ -5,17 +5,20 @@ import type { Notification, NotificationType } from "@/lib/types/notifications";
 import { PresenceDot } from "@/features/profiles/presence-dot";
 import { VerifiedBadge } from "@/features/affiliations/verified-badge";
 
-const NOTIF_LABELS: Record<NotificationType, (name: string) => string> = {
-  follow:               (n) => `${n} started following you`,
-  connection_request:   (n) => `${n} sent you a connection request`,
-  connection_accepted:  (n) => `${n} accepted your connection request`,
-  post_reaction:        (n) => `${n} reacted to your post`,
-  post_comment:         (n) => `${n} commented on your post`,
-  direct_message:       (n) => `${n} sent you a message`,
-  post_mention:         (n) => `${n} mentioned you in a post`,
-  kalam_match:          (n) => `${n} posted something you can help with`,
-  affiliation_joined:   (n) => `${n}, who you share an affiliation with, just joined Kaenmai`,
-  affiliation_vouched:  (n) => `${n} confirmed a shared affiliation with you`,
+// The action text that FOLLOWS the actor's name. The name + verified badge are
+// rendered as JSX before this suffix, so the badge sits next to the name (not at
+// the end of the sentence).
+const NOTIF_SUFFIX: Record<NotificationType, string> = {
+  follow:               " started following you",
+  connection_request:   " sent you a connection request",
+  connection_accepted:  " accepted your connection request",
+  post_reaction:        " reacted to your post",
+  post_comment:         " commented on your post",
+  direct_message:       " sent you a message",
+  post_mention:         " mentioned you in a post",
+  kalam_match:          " posted something you can help with",
+  affiliation_joined:   ", who you share an affiliation with, just joined Kaenmai",
+  affiliation_vouched:  " confirmed a shared affiliation with you",
 };
 
 const NOTIF_HREF: Record<NotificationType, (entityId: string | null) => string> = {
@@ -36,7 +39,7 @@ const NOTIF_HREF: Record<NotificationType, (entityId: string | null) => string> 
 
 export function NotificationItem({ notif }: { notif: Notification }) {
   const name = notif.actor?.display_name ?? "Someone";
-  const label = NOTIF_LABELS[notif.type]?.(name) ?? `${name} interacted with you`;
+  const suffix = NOTIF_SUFFIX[notif.type] ?? " interacted with you";
   // Prefer the server-resolved href (handles comment ids → post). Fall back to
   // the per-type builder for any caller that didn't resolve it.
   const href = notif.href ?? NOTIF_HREF[notif.type]?.(notif.entity_id) ?? "/";
@@ -62,7 +65,9 @@ export function NotificationItem({ notif }: { notif: Notification }) {
       </span>
       <div style={{ flex: 1, minWidth: 0 }}>
         <p style={{ fontSize: "0.82rem", color: "var(--text-primary)", margin: 0, lineHeight: 1.45 }}>
-          {label}<VerifiedBadge verified={notif.actor?.is_verified ?? false} />
+          <span style={{ fontWeight: 600 }}>{name}</span>
+          <VerifiedBadge verified={notif.actor?.is_verified ?? false} />
+          {suffix}
         </p>
         <p style={{ fontSize: "0.72rem", color: "var(--text-muted)", margin: "0.2rem 0 0" }}>
           {timeAgo(notif.created_at)}

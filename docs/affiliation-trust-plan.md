@@ -386,13 +386,13 @@ gate + the honest badge); the ranking upside accrues with density.
   call.
 - **Hard-gate any circles?** Current stance: no — grade, don't gate (T0 can *read*
   Kalam). Revisit only if a circle needs read-privacy a forger shouldn't pierce.
-- **Vouch parameters** — **N = 2** counted (anchored) vouches promote an affiliation
-  T0 → T1 (decided 4 Sep 2026; stored as a tunable constant next to the network-limit
-  constants — balances ignition speed in a sparse alpha against a single compromised
-  root not sufficing alone). The reputation-stake penalty is still a number to tune at
-  build. **Gate timing:** the "Kalam posting requires T1" gate turns on **last**,
-  after seeding + vouching have propagated — shipping it early would brick Kalam for
-  the all-T0 population.
+- **Vouch parameters** — **N = 1** for the alpha (lowered from 2 on 4 Sep 2026): the
+  network has effectively a single seeded root, so N=2 can never be met and the graph
+  never ignites — one anchored vouch promotes T0 → T1. **Revisit and raise (≥2)** once
+  multiple independent roots exist, to restore resistance against a single compromised
+  root. Stored as a tunable constant next to the network limits; the reputation-stake
+  penalty is still a number to tune. **Gate timing:** the "Kalam posting requires T1"
+  gate turns on **last**, after seeding + vouching have propagated.
 - **Vouching social dynamics** — people vouch for friends; the awkwardness of *not*
   vouching. Pressure-test before vouching becomes load-bearing.
 - **Data model** — `verification_tier` on `affiliations`, `can_vouch` on `profiles`; a

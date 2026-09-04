@@ -1136,6 +1136,34 @@ captured in a migration (the repo's migration defined the older `search_posts(p_
 
 **Live-DB changes:** three migrations (`20260901110000`–`130000`); the rest is app code.
 
+### Vouch threshold lowered N=2 → N=1 for the single-root alpha (4 Sep 2026)
+
+**Symptom:** the admin (a seeded root) vouched a member; the `affiliation_vouched`
+notification fired, but the member stayed T0 and remained Kalam-gated. **Not a bug —
+N=2 working as designed:** promotion needs 2 *counted* (anchored) vouches, but the
+alpha has effectively **one** root, so a second anchored voucher can't exist and the
+verification graph can never ignite (the sparse-network trap the plan's §3.2 flagged
+for era-overlap, here hitting the count itself).
+
+**Decision:** lower `AFFILIATION_TRUST.VOUCHES_FOR_T1` to **1** for the alpha — at this
+scale the admin *is* the root, so one anchored vouch promoting is the right trade.
+**Revisit and raise (≥2)** once multiple independent roots exist, to restore
+resistance against a single compromised root. Documented in `constants.ts` and the
+plan's open-questions.
+
+**Backfill:** promotion only runs on a *new* vouch, so anyone vouched *before* the
+lowering stayed T0 despite now qualifying. Migration `20260904200000` promotes T0
+affiliations that already have ≥1 counted vouch and grants those profiles `can_vouch`
+(idempotent, data-only).
+
+### Notification badge sits next to the name, not at sentence end (4 Sep 2026)
+
+The verified badge first rendered after the whole notification *label* ("X sent you a
+message ✓") because the actor name was baked into a single label string. Fixed by
+splitting `NOTIF_LABELS` into `NOTIF_SUFFIX` (the action text only) and rendering
+`<name><VerifiedBadge/> + suffix` as JSX, so the badge sits immediately after the name
+like every other surface.
+
 ### Verified badge — derived from a T1 affiliation, shown everywhere (4 Sep 2026)
 
 A member gets a "verified" mark next to their name once they have ≥1 confirmed
