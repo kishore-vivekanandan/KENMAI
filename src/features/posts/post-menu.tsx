@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition, useEffect, useRef, useMemo } from "react";
+import { useRouter } from "next/navigation";
 import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Underline from "@tiptap/extension-underline";
@@ -56,6 +57,7 @@ export function PostMenu({
   const [error, setError] = useState<string | null>(null);
   const [bodyHtml, setBodyHtml] = useState(currentBody);
   const menuRef = useRef<HTMLDivElement>(null);
+  const router = useRouter();
 
   const joinedVattams = useMemo(
     () => allVattams.filter((v) => myVattamIds.includes(v.id)).map((v) => ({ id: v.id, name: v.name, emoji: v.emoji, slug: v.slug })),
@@ -137,7 +139,13 @@ export function PostMenu({
     setError(null);
     startTransition(async () => {
       const result = await deletePost(postId);
-      if (result.error) setError(result.error);
+      if (result.error) {
+        setError(result.error);
+        return;
+      }
+      // The post is gone; on /feed/[id] staying here would 404. Route back to
+      // the feed either way — a benign refresh on the feed, graceful on detail.
+      router.push("/feed");
     });
   }
 

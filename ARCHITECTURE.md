@@ -1166,7 +1166,7 @@ captured in a migration (the repo's migration defined the older `search_posts(p_
 - **Legal:** Privacy Policy and Terms of Service updated for GDPR compliance, sub-processors, age policy, block/report tools; governing law replaced with neutral applicable law statement
 - **RLS audit:** all 49 policies audited; fixed uuid/text cast mismatches, privilege escalation via requester UPDATE, uncorrelated post_vattams subquery, self-follow prevention
 - **PWA & Web Push:** installable home-screen app (manifest + no-cache service worker); Web Push notifications (Option C — one `notifications` trigger → `pg_net` → `/api/push/dispatch` → `web-push`) with per-device opt-in/off; app-icon badge synced to the true unread total. See the PWA & Web Push section above.
-- **Test suite:** 386 tests across unit / integration / component layers; CI via GitHub Actions
+- **Test suite:** 388 tests across unit / integration / component layers; CI via GitHub Actions
 
 ### Later phases
 
@@ -1419,6 +1419,21 @@ component's entire output, and it sits as a sibling of the `flex:1` author-info 
 horizontal author row — identical structure on both surfaces, so the layout the feed
 already proved carries over unchanged.
 
+**Delete must navigate, or the detail page 404s.** `deletePost` only
+`revalidatePath("/feed")`s; it does not (and can't usefully) revalidate `/feed/[id]`.
+On the feed card, deleting and staying put is fine — the card just vanishes on the next
+render. On `/feed/[id]` the current route's post is now gone, so a re-render hits
+`notFound()` → a bare 404 (this was a latent bug even with the old `DeletePostButton`,
+which also never navigated — unifying on `PostMenu` just made delete easy to reach from
+the detail page and surfaced it). Fix: `PostMenu.handleDelete` does
+`router.push("/feed")` on success. Graceful on both surfaces — a benign feed refresh
+from a card, a return-to-feed from the detail page. Regression test:
+`post-menu.test.tsx` asserts delete → `router.push("/feed")`, and no navigation on
+error. That test stubs `@tiptap/react` (`useEditor`/`EditorContent`) and
+`@/features/reports/actions` — `PostMenu` pulls in `ReportModal → reports/actions →
+@/auth`, and live next-auth/TipTap don't load in jsdom (the same reason composers are
+tested at the integration layer, not render-tested).
+
 ---
 
 ## Testing
@@ -1437,7 +1452,7 @@ npm run test:coverage # lcov + text coverage report
 |-------|-----------|-------|----------------|
 | Unit | `src/__tests__/unit/` | 109 | `sanitize.ts`, `invite.ts`, `time.ts`, `constants.ts`, `push.ts`, `presence.ts`, tag extractors, `renderMentions` |
 | Integration | `src/__tests__/integration/` | 203 | All server actions + all API route handlers (incl. push subscribe/unsubscribe/dispatch, presence heartbeat + toggle) |
-| Component | `src/__tests__/components/` | 74 | React components via `@testing-library/react` |
+| Component | `src/__tests__/components/` | 76 | React components via `@testing-library/react` |
 
 ### Supabase mock pattern
 
