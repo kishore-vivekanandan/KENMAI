@@ -1294,6 +1294,25 @@ button.k-chip { font-family: inherit; }
 }
 .k-vattam-tag-link:hover { text-decoration: underline; }
 
+/* Topic tag nodes in the editor (##Topic) — a sub-tag of a Vattam, so a
+   distinct indigo accent from the purple Vattam tag. */
+.k-rte-wrap .ProseMirror .k-topic-tag {
+  color: #4f46e5;
+  font-weight: 600;
+  background: rgba(79,70,229,0.08);
+  border-radius: 4px;
+  padding: 0.05em 0.25em;
+  cursor: default;
+}
+
+/* Topic tag links in rendered posts (link to the parent Vattam page) */
+.k-topic-tag-link {
+  color: #4f46e5;
+  font-weight: 600;
+  text-decoration: none;
+}
+.k-topic-tag-link:hover { text-decoration: underline; }
+
 /* Mention links in rendered posts/comments */
 .k-mention-link {
   color: var(--teal);

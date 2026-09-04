@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { createPost, deletePost, addComment, deleteComment, react } from "@/features/posts/actions";
+import { createPost, updatePost, deletePost, addComment, deleteComment, react } from "@/features/posts/actions";
 
 // ── Mocks ─────────────────────────────────────────────────────────────────────
 
@@ -120,7 +120,7 @@ describe("createPost", () => {
 
   it("returns error when no vattam tagged", async () => {
     expect(await createPost(undefined, makeFormData({ body: "hello", vattam_ids: "" }))).toEqual({
-      error: "Tag at least one Vattam with #.",
+      error: "Tag at least one Vattam with # or a topic with ##.",
     });
   });
 
@@ -166,7 +166,7 @@ describe("createPost", () => {
   it("returns error without vattam_ids", async () => {
     expect(
       await createPost(undefined, makeFormData({ body: "hello", vattam_ids: "" }))
-    ).toEqual({ error: "Tag at least one Vattam with #." });
+    ).toEqual({ error: "Tag at least one Vattam with # or a topic with ##." });
   });
 
   it("persists a valid Kalam intent on the post", async () => {
@@ -200,6 +200,50 @@ describe("createPost", () => {
     await createPost(undefined, makeFormData({ body: "fyi", vattam_ids: "v1", intent: "share" }));
     expect(mockRpc).not.toHaveBeenCalled();
   });
+
+  it("accepts a ##topic tag alone (its parent Vattam satisfies the requirement)", async () => {
+    const topics = JSON.stringify([{ vattamId: "v-ent", label: "Startups" }]);
+    expect(
+      await createPost(undefined, makeFormData({ body: "building something", vattam_ids: "", topics }))
+    ).toEqual({ error: null });
+  });
+
+  it("tags the post to the topic's parent Vattam and records the topic", async () => {
+    // Record (table, insertedRows) pairs so we can assert both writes.
+    const inserts: { table: string; rows: unknown }[] = [];
+    let currentTable = "";
+    self.from = ((table: string) => { currentTable = table; return self; }) as typeof self.from;
+    self.insert = ((rows: unknown) => { inserts.push({ table: currentTable, rows }); return self; }) as typeof self.insert;
+
+    const topics = JSON.stringify([{ vattamId: "v-ent", label: "Startups" }]);
+    await createPost(undefined, makeFormData({ body: "idea", vattam_ids: "", topics }));
+
+    const postVattams = inserts.find((i) => i.table === "post_vattams");
+    expect(postVattams?.rows).toEqual([{ post_id: "post-1", vattam_id: "v-ent" }]);
+
+    const postTopics = inserts.find((i) => i.table === "post_topics");
+    expect(postTopics?.rows).toEqual([{ post_id: "post-1", vattam_id: "v-ent", topic: "Startups" }]);
+
+    self.from = chainFn as typeof self.from;
+    self.insert = chainFn as typeof self.insert;
+  });
+
+  it("dedupes a topic parent that is also an explicit #Vattam tag", async () => {
+    const inserts: { table: string; rows: unknown }[] = [];
+    let currentTable = "";
+    self.from = ((table: string) => { currentTable = table; return self; }) as typeof self.from;
+    self.insert = ((rows: unknown) => { inserts.push({ table: currentTable, rows }); return self; }) as typeof self.insert;
+
+    const topics = JSON.stringify([{ vattamId: "v1", label: "Running" }]);
+    await createPost(undefined, makeFormData({ body: "run", vattam_ids: "v1", topics }));
+
+    const postVattams = inserts.find((i) => i.table === "post_vattams");
+    // v1 appears once, not twice.
+    expect(postVattams?.rows).toEqual([{ post_id: "post-1", vattam_id: "v1" }]);
+
+    self.from = chainFn as typeof self.from;
+    self.insert = chainFn as typeof self.insert;
+  });
 });
 
 // ── deletePost ────────────────────────────────────────────────────────────────
@@ -222,6 +266,53 @@ describe("deletePost", () => {
   it("surfaces DB error", async () => {
     resolveWith = { error: { message: "not found" } };
     expect(await deletePost("post-1")).toEqual({ error: "not found" });
+  });
+});
+
+// ── updatePost ──────────────────────────────────────────────────────────────
+
+describe("updatePost", () => {
+  it("returns error when unauthenticated", async () => {
+    setUnauthenticated();
+    expect(await updatePost("post-1", "hello", ["v1"])).toEqual({ error: "You must be signed in." });
+  });
+
+  it("returns { error: null } on success", async () => {
+    expect(await updatePost("post-1", "hello", ["v1"])).toEqual({ error: null });
+  });
+
+  it("replaces post_topics: deletes existing then inserts the new topic rows", async () => {
+    const inserts: { table: string; rows: unknown }[] = [];
+    const deletes: string[] = [];
+    let currentTable = "";
+    self.from = ((table: string) => { currentTable = table; return self; }) as typeof self.from;
+    self.insert = ((rows: unknown) => { inserts.push({ table: currentTable, rows }); return self; }) as typeof self.insert;
+    self.delete = (() => { deletes.push(currentTable); return self; }) as typeof self.delete;
+
+    await updatePost("post-1", "idea", ["v-ent"], [{ vattamId: "v-ent", label: "Startups" }]);
+
+    expect(deletes).toContain("post_topics");
+    const postTopics = inserts.find((i) => i.table === "post_topics");
+    expect(postTopics?.rows).toEqual([{ post_id: "post-1", vattam_id: "v-ent", topic: "Startups" }]);
+
+    self.from = chainFn as typeof self.from;
+    self.insert = chainFn as typeof self.insert;
+    self.delete = chainFn as typeof self.delete;
+  });
+
+  it("folds a topic's parent into post_vattams when no explicit #Vattam is given", async () => {
+    const inserts: { table: string; rows: unknown }[] = [];
+    let currentTable = "";
+    self.from = ((table: string) => { currentTable = table; return self; }) as typeof self.from;
+    self.insert = ((rows: unknown) => { inserts.push({ table: currentTable, rows }); return self; }) as typeof self.insert;
+
+    await updatePost("post-1", "idea", [], [{ vattamId: "v-ent", label: "SaaS" }]);
+
+    const postVattams = inserts.find((i) => i.table === "post_vattams");
+    expect(postVattams?.rows).toEqual([{ post_id: "post-1", vattam_id: "v-ent" }]);
+
+    self.from = chainFn as typeof self.from;
+    self.insert = chainFn as typeof self.insert;
   });
 });
 

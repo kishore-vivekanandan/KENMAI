@@ -7,6 +7,7 @@ import { auth } from "@/auth";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { RATE_LIMITS } from "@/lib/constants";
 import { REACTION_KINDS, type ReactionKind } from "@/lib/types/posts";
+import type { TopicTag } from "./extract-tags";
 
 export type ActionResult = { error: string } | { error: null };
 
@@ -107,8 +108,21 @@ export async function createPost(
   }
 
   const rawVattamIds = String(formData.get("vattam_ids") ?? "").trim();
-  const vattamIds = rawVattamIds ? rawVattamIds.split(",").map((s) => s.trim()).filter(Boolean) : [];
-  if (vattamIds.length === 0) return { error: "Tag at least one Vattam with #." };
+  const explicitVattamIds = rawVattamIds ? rawVattamIds.split(",").map((s) => s.trim()).filter(Boolean) : [];
+
+  // `##topic` tags: each carries its parent Vattam id. A topic implies its
+  // parent Vattam, so we fold those parents into the Vattam set — this makes a
+  // `##topic`-only post satisfy the "tag at least one Vattam" rule and lands
+  // the post in that Vattam's Kalam (via post_vattams) with no RPC change.
+  let topicTags: TopicTag[] = [];
+  try {
+    const rawTopics = String(formData.get("topics") ?? "");
+    if (rawTopics) topicTags = JSON.parse(rawTopics) as TopicTag[];
+  } catch {
+    topicTags = [];
+  }
+  const vattamIds = [...new Set([...explicitVattamIds, ...topicTags.map((t) => t.vattamId)])];
+  if (vattamIds.length === 0) return { error: "Tag at least one Vattam with # or a topic with ##." };
 
   // Optional Kalam intent. Ignored (stored null) unless it's one of the valid
   // values — a stray/absent value degrades gracefully to a plain tagged post.
@@ -128,11 +142,22 @@ export async function createPost(
     .single();
   if (error) return { error: error.message };
 
-  // Insert vattam tags
+  // Insert vattam tags (the deduped parent set — # tags + ## topic parents).
   if (vattamIds.length > 0) {
     await supabase.from("post_vattams").insert(
       vattamIds.map((vattam_id) => ({ post_id: post.id, vattam_id }))
     );
+  }
+
+  // Record which topic(s) were tagged, deduped on (vattam_id, topic) to respect
+  // the post_topics PK. Best-effort, like the vattam-tag insert above.
+  if (topicTags.length > 0) {
+    const topicRows = [
+      ...new Map(
+        topicTags.map((t) => [`${t.vattamId}::${t.label}`, { post_id: post.id, vattam_id: t.vattamId, topic: t.label }])
+      ).values(),
+    ];
+    await supabase.from("post_topics").insert(topicRows);
   }
 
   const mentionedIds = extractMentionIds(body);
@@ -149,6 +174,7 @@ export async function updatePost(
   postId: string,
   body: string,
   vattamIds: string[] = [],
+  topics: TopicTag[] = [],
 ): Promise<ActionResult> {
   const uid = await currentUserId();
   if (!uid) return { error: "You must be signed in." };
@@ -165,6 +191,9 @@ export async function updatePost(
     if (sanitized.length > POST_MAX) sanitized = sanitized.slice(0, POST_MAX);
   }
 
+  // Fold topic parents into the Vattam set, same as createPost.
+  const allVattamIds = [...new Set([...vattamIds, ...topics.map((t) => t.vattamId)])];
+
   const supabase = createClient();
   const { error } = await supabase
     .from("posts")
@@ -175,10 +204,21 @@ export async function updatePost(
 
   // Replace vattam tags — delete existing then insert new
   await supabase.from("post_vattams").delete().eq("post_id", postId);
-  if (vattamIds.length > 0) {
+  if (allVattamIds.length > 0) {
     await supabase.from("post_vattams").insert(
-      vattamIds.map((vattam_id) => ({ post_id: postId, vattam_id }))
+      allVattamIds.map((vattam_id) => ({ post_id: postId, vattam_id }))
     );
+  }
+
+  // Replace topic tags the same way.
+  await supabase.from("post_topics").delete().eq("post_id", postId);
+  if (topics.length > 0) {
+    const topicRows = [
+      ...new Map(
+        topics.map((t) => [`${t.vattamId}::${t.label}`, { post_id: postId, vattam_id: t.vattamId, topic: t.label }])
+      ).values(),
+    ];
+    await supabase.from("post_topics").insert(topicRows);
   }
 
   revalidatePath("/feed");

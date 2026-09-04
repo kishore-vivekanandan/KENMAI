@@ -10,24 +10,29 @@ import { deletePost, updatePost } from "./actions";
 import { RichTextToolbar } from "./rich-text-toolbar";
 import { buildMentionSuggestion } from "./mention-suggestion";
 import { buildVattamSuggestion } from "./vattam-tag-suggestion";
+import { buildTopicSuggestion, type TopicItem } from "./topic-tag-suggestion";
+import { extractVattamIds, extractTopicTags, parentVattamIds as parentVattamIdsOf } from "./extract-tags";
 import { ReportModal } from "@/features/reports/report-modal";
 import type { VattamTag } from "@/lib/types/posts";
 import type { Vattam } from "@/lib/types/vattam";
 
 const POST_MAX = 3000;
 
-function extractVattamIds(html: string): string[] {
-  const ids: string[] = [];
-  const spanRe = /<span([^>]*)>/g;
-  let span: RegExpExecArray | null;
-  while ((span = spanRe.exec(html)) !== null) {
-    const attrs = span[1];
-    if (!attrs.includes('data-type="vattam-tag"')) continue;
-    const idMatch = attrs.match(/data-id="([^"]+)"/);
-    if (idMatch) ids.push(idMatch[1]);
-  }
-  return [...new Set(ids)];
-}
+/** Adds the `data-vattam-slug` attribute so a topic tag can link to its parent. */
+const TopicTag = Mention.extend({
+  name: "topic-tag",
+  addAttributes() {
+    return {
+      ...this.parent?.(),
+      vattamSlug: {
+        default: null,
+        parseHTML: (el: HTMLElement) => el.getAttribute("data-vattam-slug"),
+        renderHTML: (attrs: { vattamSlug?: string | null }) =>
+          attrs.vattamSlug ? { "data-vattam-slug": attrs.vattamSlug } : {},
+      },
+    };
+  },
+});
 
 export function PostMenu({
   postId,
@@ -58,6 +63,23 @@ export function PostMenu({
   );
   const vattamSuggestion = useMemo(() => buildVattamSuggestion(joinedVattams), [joinedVattams]);
 
+  const joinedTopics = useMemo<TopicItem[]>(
+    () =>
+      allVattams
+        .filter((v) => myVattamIds.includes(v.id))
+        .flatMap((v) =>
+          (v.topics ?? []).map((topic) => ({
+            topic,
+            vattamId: v.id,
+            vattamName: v.name,
+            vattamSlug: v.slug,
+            emoji: v.emoji,
+          }))
+        ),
+    [allVattams, myVattamIds]
+  );
+  const topicSuggestion = useMemo(() => buildTopicSuggestion(joinedTopics), [joinedTopics]);
+
   const editor = useEditor({
     extensions: [
       StarterKit,
@@ -67,6 +89,11 @@ export function PostMenu({
         HTMLAttributes: { class: "k-mention" },
         renderText: ({ node }) => `@${node.attrs.label}`,
         suggestion: buildMentionSuggestion(),
+      }),
+      TopicTag.configure({
+        HTMLAttributes: { class: "k-topic-tag" },
+        renderText: ({ node }) => `##${node.attrs.label}`,
+        suggestion: topicSuggestion,
       }),
       Mention.extend({ name: "vattam-tag" }).configure({
         HTMLAttributes: { class: "k-vattam-tag" },
@@ -119,19 +146,26 @@ export function PostMenu({
     const text = editor.getText().trim();
     if (!text) { setError("Write something first."); return; }
     if (text.length > POST_MAX) { setError(`Post exceeds ${POST_MAX} characters.`); return; }
-    const vattamIds = extractVattamIds(bodyHtml);
-    if (vattamIds.length === 0) { setError("Tag at least one Vattam with #."); return; }
+    const vattamIds = parentVattamIdsOf(bodyHtml);
+    if (vattamIds.length === 0) { setError("Tag at least one Vattam with # or a topic with ##."); return; }
+    const topicTags = extractTopicTags(bodyHtml);
     setError(null);
     startTransition(async () => {
-      const result = await updatePost(postId, bodyHtml, vattamIds);
+      const result = await updatePost(postId, bodyHtml, vattamIds, topicTags);
       if (result.error) { setError(result.error); return; }
       setMode("menu");
     });
   }
 
   if (mode === "edit") {
-    const vattamIds = extractVattamIds(bodyHtml);
+    const explicitVattamIds = extractVattamIds(bodyHtml);
+    const topicTags = extractTopicTags(bodyHtml);
+    const vattamIds = parentVattamIdsOf(bodyHtml);
     const hasVattam = vattamIds.length > 0;
+    const taggedLabels = [
+      ...explicitVattamIds.map((id) => joinedVattams.find((v) => v.id === id)?.name ?? id),
+      ...topicTags.map((t) => `##${t.label}`),
+    ];
     return (
       <div style={{ display: "flex", flexDirection: "column", gap: "0.6rem", width: "100%" }}>
         <div className="k-rte-wrap">
@@ -140,8 +174,8 @@ export function PostMenu({
         </div>
         <p style={{ fontSize: "0.78rem", margin: 0, color: hasVattam ? "var(--teal)" : "var(--text-muted)" }}>
           {hasVattam
-            ? `✓ Tagged: ${vattamIds.map(id => joinedVattams.find(v => v.id === id)?.name ?? id).join(", ")}`
-            : "Type # to tag a Vattam — required"}
+            ? `✓ Tagged: ${taggedLabels.join(", ")}`
+            : "Type # to tag a Vattam or ## to tag a topic — required"}
         </p>
         {error && <p role="alert" style={{ fontSize: "0.78rem", color: "#dc2626", margin: 0 }}>{error}</p>}
         <div style={{ display: "flex", gap: "0.5rem" }}>

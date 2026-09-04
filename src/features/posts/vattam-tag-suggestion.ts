@@ -1,14 +1,33 @@
 "use client";
 
 import { ReactRenderer } from "@tiptap/react";
-import type { SuggestionProps, SuggestionKeyDownProps } from "@tiptap/suggestion";
+import { findSuggestionMatch, type SuggestionProps, type SuggestionKeyDownProps, type Trigger, type SuggestionMatch } from "@tiptap/suggestion";
 import { VattamList, type VattamListRef } from "./vattam-list";
 
 export type VattamItem = { id: string; name: string; emoji: string | null; slug: string };
 
+/**
+ * The `#` (Vattam) trigger must NOT fire for `##` (which is the topic trigger).
+ * TipTap runs each suggester's matcher independently, so given `##` the default
+ * `#` matcher would still match — showing the Vattam dropdown on top of the
+ * topic one. Reject the match when the matched `#` is the second `#` of a `##`
+ * (the char before it is `#`) or is immediately followed by another `#`.
+ */
+function vattamFindMatch(config: Trigger): SuggestionMatch {
+  const match = findSuggestionMatch(config);
+  if (!match) return null;
+  const { $position } = config;
+  const from = Math.max(0, match.range.from - 1);
+  const charBefore = $position.doc.textBetween(from, match.range.from, undefined, "￼");
+  const secondChar = match.text[1];
+  if (charBefore === "#" || secondChar === "#") return null;
+  return match;
+}
+
 export function buildVattamSuggestion(vattams: VattamItem[]) {
   return {
     char: "#",
+    findSuggestionMatch: vattamFindMatch,
     items: ({ query }: { query: string }): VattamItem[] => {
       const q = query.toLowerCase();
       return vattams

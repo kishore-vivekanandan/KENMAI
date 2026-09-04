@@ -11,25 +11,28 @@ import { createPost, type ActionResult } from "./actions";
 import { RichTextToolbar } from "./rich-text-toolbar";
 import { buildMentionSuggestion } from "./mention-suggestion";
 import { buildVattamSuggestion } from "./vattam-tag-suggestion";
+import { buildTopicSuggestion, type TopicItem } from "./topic-tag-suggestion";
+import { extractVattamIds, extractTopicTags, parentVattamIds as parentVattamIdsOf } from "./extract-tags";
 import type { Vattam } from "@/lib/types/vattam";
 
 const POST_MAX = 3000;
 const initialState: ActionResult | undefined = undefined;
 
-function extractVattamIds(html: string): string[] {
-  // Match spans that have data-type="vattam-tag" anywhere in their opening tag,
-  // then separately extract data-id — attribute order varies by TipTap version.
-  const ids: string[] = [];
-  const spanRe = /<span([^>]*)>/g;
-  let span: RegExpExecArray | null;
-  while ((span = spanRe.exec(html)) !== null) {
-    const attrs = span[1];
-    if (!attrs.includes('data-type="vattam-tag"')) continue;
-    const idMatch = attrs.match(/data-id="([^"]+)"/);
-    if (idMatch) ids.push(idMatch[1]);
-  }
-  return [...new Set(ids)];
-}
+/** Adds the `data-vattam-slug` attribute so a topic tag can link to its parent. */
+const TopicTag = Mention.extend({
+  name: "topic-tag",
+  addAttributes() {
+    return {
+      ...this.parent?.(),
+      vattamSlug: {
+        default: null,
+        parseHTML: (el: HTMLElement) => el.getAttribute("data-vattam-slug"),
+        renderHTML: (attrs: { vattamSlug?: string | null }) =>
+          attrs.vattamSlug ? { "data-vattam-slug": attrs.vattamSlug } : {},
+      },
+    };
+  },
+});
 
 export function PostComposer({
   vattams,
@@ -49,16 +52,41 @@ export function PostComposer({
   );
   const vattamSuggestion = useMemo(() => buildVattamSuggestion(joinedVattams), [joinedVattams]);
 
+  // Topics from joined Vattams only (mirrors the # join-scope rule).
+  const joinedTopics = useMemo<TopicItem[]>(
+    () =>
+      vattams
+        .filter((v) => myVattamIds.includes(v.id))
+        .flatMap((v) =>
+          (v.topics ?? []).map((topic) => ({
+            topic,
+            vattamId: v.id,
+            vattamName: v.name,
+            vattamSlug: v.slug,
+            emoji: v.emoji,
+          }))
+        ),
+    [vattams, myVattamIds]
+  );
+  const topicSuggestion = useMemo(() => buildTopicSuggestion(joinedTopics), [joinedTopics]);
+
   const editor = useEditor({
     extensions: [
       StarterKit,
       Underline,
       Link.configure({ openOnClick: false }),
-      Placeholder.configure({ placeholder: "Share something with your Kaenmai — tag people via @ and a Vattam via #" }),
+      Placeholder.configure({ placeholder: "Share something with your Kaenmai — tag people via @, a Vattam via #, a topic via ##" }),
       Mention.configure({
         HTMLAttributes: { class: "k-mention" },
         renderText: ({ node }) => `@${node.attrs.label}`,
         suggestion: buildMentionSuggestion(),
+      }),
+      // `##` topic instance registered before the `#` Vattam instance — a
+      // secondary guard alongside the Vattam suggester's findSuggestionMatch.
+      TopicTag.configure({
+        HTMLAttributes: { class: "k-topic-tag" },
+        renderText: ({ node }) => `##${node.attrs.label}`,
+        suggestion: topicSuggestion,
       }),
       Mention.extend({ name: "vattam-tag" }).configure({
         HTMLAttributes: { class: "k-vattam-tag" },
@@ -82,14 +110,24 @@ export function PostComposer({
 
   const textLength = editor?.getText().length ?? 0;
   const isOver = textLength > POST_MAX;
-  const vattamIds = extractVattamIds(bodyHtml);
+  // A `##topic` implies its parent Vattam, so both `#` and `##` tags count
+  // toward the "must tag a Vattam" gate. The union is the parent-Vattam set.
+  const topicTags = extractTopicTags(bodyHtml);
+  const vattamIds = parentVattamIdsOf(bodyHtml);
   const hasVattam = vattamIds.length > 0;
   const canSubmit = !isPending && !isOver && textLength > 0 && hasVattam;
+
+  const explicitVattamIds = extractVattamIds(bodyHtml);
+  const taggedLabels = [
+    ...explicitVattamIds.map((id) => joinedVattams.find((v) => v.id === id)?.name ?? id),
+    ...topicTags.map((t) => `##${t.label}`),
+  ];
 
   return (
     <form action={formAction} className="k-card" style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
       <input type="hidden" name="body" value={bodyHtml} />
       <input type="hidden" name="vattam_ids" value={vattamIds.join(",")} />
+      <input type="hidden" name="topics" value={JSON.stringify(topicTags)} />
       <input type="hidden" name="intent" value={intent} />
 
       <div className="k-rte-wrap">
@@ -104,8 +142,8 @@ export function PostComposer({
 
       <p style={{ fontSize: "0.78rem", margin: 0, color: hasVattam ? "var(--teal)" : "var(--text-muted)" }}>
         {hasVattam
-          ? `✓ Tagged: ${vattamIds.map(id => joinedVattams.find(v => v.id === id)?.name ?? id).join(", ")}`
-          : "Type # to tag a Vattam — required before posting"}
+          ? `✓ Tagged: ${taggedLabels.join(", ")}`
+          : "Type # to tag a Vattam or ## to tag a topic — required before posting"}
       </p>
 
       {/* Kalam intent — only relevant once the post is tagged to a Vattam. */}

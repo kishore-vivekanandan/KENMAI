@@ -81,6 +81,13 @@ export default async function VattamPage({
                   {vattam.description}
                 </p>
               )}
+              {vattam.topics.length > 0 && (
+                <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem", margin: "0.7rem 0 0" }}>
+                  {vattam.topics.map((topic) => (
+                    <span key={topic} className="k-chip">{topic}</span>
+                  ))}
+                </div>
+              )}
               <p style={{ fontSize: "0.78rem", color: "var(--text-muted)", margin: "0.4rem 0 0" }}>
                 {memberCount === 0 ? "Be the first to join" : `${memberCount} ${memberCount === 1 ? "member" : "members"}`}
               </p>

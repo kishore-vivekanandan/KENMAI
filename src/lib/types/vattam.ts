@@ -7,6 +7,7 @@ export type Vattam = {
   description: string | null;
   emoji: string | null;
   disclaimer: string | null;
+  topics: string[];
   created_at: string;
 };
 
