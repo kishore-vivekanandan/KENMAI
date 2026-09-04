@@ -19,7 +19,7 @@ const KIND_ICON: Record<string, string> = {
  * this org and hasn't vouched yet, a quiet "Confirm" affordance (4.3B).
  *
  * The badge is positive framing: T0 is a neutral "Self-reported", never a red
- * "unverified" warning; T1 is a warm "Confirmed by N people you were with".
+ * "unverified" warning; T1 is a warm "Confirmed by N people".
  */
 export function AffiliationRow({
   affiliationId,

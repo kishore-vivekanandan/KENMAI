@@ -32,12 +32,12 @@ describe("TrustBadge", () => {
 
   it("shows '✓ Confirmed by N people' for T1 with a count", () => {
     render(<TrustBadge tier="T1" vouchCount={3} />);
-    expect(screen.getByText(/✓ Confirmed by 3 people you were with/)).toBeInTheDocument();
+    expect(screen.getByText(/✓ Confirmed by 3 people/)).toBeInTheDocument();
   });
 
   it("uses the singular 'person' for one vouch", () => {
     render(<TrustBadge tier="T1" vouchCount={1} />);
-    expect(screen.getByText(/1 person you were with/)).toBeInTheDocument();
+    expect(screen.getByText(/1 person/)).toBeInTheDocument();
   });
 
   it("shows a bare '✓ Confirmed' for T1 with no count (own profile)", () => {

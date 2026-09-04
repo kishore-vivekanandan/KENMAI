@@ -295,7 +295,7 @@ existed. Ambient, never nagging.
 State is shown as quiet, **positive** copy — not a warning:
 
 - T0: `SAP · 2016–2020 · Self-reported` — neutral (no red, no "unverified" scare word).
-- T1: `SAP · 2016–2020 · ✓ Confirmed by 3 people you were with`
+- T1: `SAP · 2016–2020 · ✓ Confirmed by 3 people`
 
 A vouch fires a warm notification — *"Ravi confirmed you were both at SAP"* — a nice
 thing to receive (someone remembers you), fitting the "enduring fellowship" tone. The
