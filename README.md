@@ -168,12 +168,13 @@ Copy [`.env.example`](./.env.example) to `.env.local` and fill in the values. Ne
 - [x] **Full mobile responsiveness** — bottom tab bar (incl. messages pages) with user avatar on Profile tab
 - [x] **Loading skeletons** — route-level `loading.tsx` fallbacks show a skeleton (matching the real navbar/bottom-nav chrome) during navigation, so standalone PWA users get feedback where there's no browser bar
 - [x] **Kalam (Vattam feeds)** — each Vattam has a "Kalam" (களம்) surface: intent-typed posts (Ask / Offer / Share), affiliation-gated (you only see posts from people you share a past with) and ranked by reciprocal intent, not recency. People stay the primary surface. Matched Asks/Offers notify the right affiliated people (capped, not spammy).
+- [x] **Affiliation trust (grade, don't gate)** — affiliations carry a confidence tier (self-claimed → community-verified) earned via **member vouching** (confirm a shared org on connect or from a profile), anchored to admin-seeded roots. A **verified badge** shows next to verified members' names everywhere; discovery ranking weights corroboration; posting an Ask/Offer/Share requires a confirmed affiliation. See [`docs/affiliation-trust-plan.md`](./docs/affiliation-trust-plan.md).
 - [x] **Notification preferences** — three curated toggles (Direct interactions / Kalam opportunities / Network effect) in Profile → Privacy & data; enforced at delivery (bell + push).
 - [x] **Network effect signal** — when someone you share an affiliation with joins Kaenmai, you're notified (retention half of cold-start).
 - [x] **First-run onboarding** — skippable `/onboarding/welcome` (add your first affiliation) + a feed getting-started checklist (Add affiliation · Join a Vattam · Complete profile).
 - [x] **Product metrics** — aggregate, privacy-by-design analytics on `/admin` (no cookies, no per-user tracking — just counts of existing data).
 - [x] Kaenmai logo + favicons + SEO metadata
-- [x] **Test suite** — 388 tests (unit / integration / component); CI via GitHub Actions
+- [x] **Test suite** — 437 tests (unit / integration / component); CI via GitHub Actions
 
 ### Planned
 

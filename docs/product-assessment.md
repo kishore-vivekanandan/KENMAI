@@ -65,7 +65,7 @@ hypothesis — exactly right for validation stage.
 ## 6. Biggest product-process weakness — no measurement
 
 There is **no analytics/instrumentation**. No event tracking, no funnel, no way to
-see activation/retention/drop-off. 291 tests (strong engineering rigor) but **zero
+see activation/retention/drop-off. 437 tests (strong engineering rigor) but **zero
 product telemetry**. For a validation-stage alpha this is the real gap — about to run
 the experiment with no instruments to read the result. Reliance on anecdote instead
 of data (what % added an affiliation, returned day 2, posted a Kalam Ask, etc.).

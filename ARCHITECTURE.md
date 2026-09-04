@@ -1332,7 +1332,7 @@ dynamics, data model):** `docs/affiliation-trust-plan.md`.
 - **Legal:** Privacy Policy and Terms of Service updated for GDPR compliance, sub-processors, age policy, block/report tools; governing law replaced with neutral applicable law statement
 - **RLS audit:** all 49 policies audited; fixed uuid/text cast mismatches, privilege escalation via requester UPDATE, uncorrelated post_vattams subquery, self-follow prevention
 - **PWA & Web Push:** installable home-screen app (manifest + no-cache service worker); Web Push notifications (Option C — one `notifications` trigger → `pg_net` → `/api/push/dispatch` → `web-push`) with per-device opt-in/off; app-icon badge synced to the true unread total. See the PWA & Web Push section above.
-- **Test suite:** 388 tests across unit / integration / component layers; CI via GitHub Actions
+- **Test suite:** 437 tests across unit / integration / component layers; CI via GitHub Actions
 
 ### Later phases
 
@@ -1634,9 +1634,9 @@ npm run test:coverage # lcov + text coverage report
 
 | Layer | Directory | Count | What it covers |
 |-------|-----------|-------|----------------|
-| Unit | `src/__tests__/unit/` | 109 | `sanitize.ts`, `invite.ts`, `time.ts`, `constants.ts`, `push.ts`, `presence.ts`, tag extractors, `renderMentions` |
-| Integration | `src/__tests__/integration/` | 203 | All server actions + all API route handlers (incl. push subscribe/unsubscribe/dispatch, presence heartbeat + toggle) |
-| Component | `src/__tests__/components/` | 76 | React components via `@testing-library/react` |
+| Unit | `src/__tests__/unit/` | 111 | `sanitize.ts`, `invite.ts`, `time.ts`, `constants.ts`, `push.ts`, `presence.ts`, tag extractors, `renderMentions`, verified badge |
+| Integration | `src/__tests__/integration/` | 231 | All server actions + all API route handlers (incl. vouch, admin-seed roots, admin members search) |
+| Component | `src/__tests__/components/` | 95 | React components via `@testing-library/react` |
 
 ### Supabase mock pattern
 
