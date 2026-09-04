@@ -1,5 +1,6 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
+import { getVerifiedProfileIds } from "@/features/affiliations/verified";
 import type { Conversation, Message } from "@/lib/types/messages";
 import { resolvePresence } from "@/lib/presence";
 
@@ -55,6 +56,11 @@ export async function getConversations(userId: string): Promise<Conversation[]> 
   }
 
   const now = Date.now();
+  const otherIds = visible.map((c) =>
+    (c.participant_a === userId ? c.profile_b : c.profile_a) as unknown as ProfileShape,
+  ).map((p) => p?.id).filter(Boolean) as string[];
+  const verified = await getVerifiedProfileIds(otherIds);
+
   return visible.map((c) => {
     const isA = c.participant_a === userId;
     const meProfile = (isA ? c.profile_a : c.profile_b) as unknown as ProfileShape;
@@ -65,7 +71,7 @@ export async function getConversations(userId: string): Promise<Conversation[]> 
       participant_b: c.participant_b,
       last_message_at: c.last_message_at,
       created_at: c.created_at,
-      other: otherProfile,
+      other: { ...otherProfile, is_verified: verified.has(otherProfile.id) },
       last_message_body: lastMessages[c.id] ?? null,
       has_unread: unreadConvIds.has(c.id),
       other_presence: resolvePresence(meProfile?.presence_enabled ?? true, otherProfile.presence_enabled, otherProfile.last_active_at, now),
@@ -87,7 +93,8 @@ export async function getConversation(id: string, userId: string): Promise<Conve
   const otherProfile = isA ? (data.profile_b as unknown as ProfileShape) : (data.profile_a as unknown as ProfileShape);
   // A suspended participant's thread is not viewable by the other party.
   if (otherProfile?.account_status !== "active") return null;
-  return { id: data.id, participant_a: data.participant_a, participant_b: data.participant_b, last_message_at: data.last_message_at, created_at: data.created_at, other: otherProfile, last_message_body: null, has_unread: false, other_presence: resolvePresence(meProfile?.presence_enabled ?? true, otherProfile.presence_enabled, otherProfile.last_active_at) };
+  const verified = await getVerifiedProfileIds([otherProfile.id]);
+  return { id: data.id, participant_a: data.participant_a, participant_b: data.participant_b, last_message_at: data.last_message_at, created_at: data.created_at, other: { ...otherProfile, is_verified: verified.has(otherProfile.id) }, last_message_body: null, has_unread: false, other_presence: resolvePresence(meProfile?.presence_enabled ?? true, otherProfile.presence_enabled, otherProfile.last_active_at) };
 }
 
 export async function getMessages(conversationId: string): Promise<Message[]> {

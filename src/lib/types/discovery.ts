@@ -9,4 +9,5 @@ export type SharedPerson = {
   shared_vouches: number; // counted vouches on the shared affiliations (ranking signal)
   last_active_at: string | null;
   presence_enabled: boolean;
+  is_verified: boolean;
 };

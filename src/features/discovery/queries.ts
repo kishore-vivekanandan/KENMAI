@@ -1,5 +1,6 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
+import { getVerifiedProfileIds } from "@/features/affiliations/verified";
 import type { SharedPerson } from "@/lib/types/discovery";
 
 export type SharedOrganization = {
@@ -20,6 +21,7 @@ export type PersonProfile = {
   account_status: string;
   last_active_at: string | null;
   presence_enabled: boolean;
+  is_verified: boolean;
 };
 
 export async function getPeopleWithSharedPast(userId: string): Promise<SharedPerson[]> {
@@ -43,5 +45,7 @@ export async function getProfile(id: string): Promise<PersonProfile | null> {
     .select("id, display_name, headline, location, bio, avatar_url, profile_visibility, account_status, last_active_at, presence_enabled")
     .eq("id", id)
     .maybeSingle();
-  return (data as (PersonProfile & { profile_visibility: string }) | null) ?? null;
+  if (!data) return null;
+  const verified = await getVerifiedProfileIds([id]);
+  return { ...(data as PersonProfile & { profile_visibility: string }), is_verified: verified.has(id) };
 }
