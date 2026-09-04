@@ -157,3 +157,10 @@ on any new public table — so this check matters most before that date.
       `docs/roadmap.md` if scope changed).
 - [ ] Committed in logical units with a clear message.
 - [ ] Pushed to `origin/main` (Vercel deploys from it); push confirmed.
+
+## 6. Self-Improving CLAUDE.md
+
+- This .md file should act as a self-learning, self-improving instructions to Claude.
+- Every new learnings, any improvements should land (appropriately in relevant docs) 
+or in this .md file, so to continously get better and support the owner.
+
