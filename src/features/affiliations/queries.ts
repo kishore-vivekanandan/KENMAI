@@ -13,6 +13,29 @@ export async function getMyAffiliations(userId: string): Promise<AffiliationWith
   return (data ?? []) as unknown as AffiliationWithOrganization[];
 }
 
+/**
+ * Counted-vouch count per affiliation id, for the "Confirmed by N people" badge
+ * (plan section 4.4). Only `counts=true` (anchored) vouches — the same set that
+ * drives promotion — so the badge number matches what earned the tier. Returns
+ * a map; missing ids mean zero. Fail-soft: returns an empty map on error.
+ */
+export async function getVouchCounts(affiliationIds: string[]): Promise<Map<string, number>> {
+  const counts = new Map<string, number>();
+  if (affiliationIds.length === 0) return counts;
+  const supabase = createClient();
+  const { data, error } = await supabase
+    .from("vouches")
+    .select("subject_affiliation_id")
+    .eq("counts", true)
+    .in("subject_affiliation_id", affiliationIds);
+  if (error) return counts;
+  for (const row of data ?? []) {
+    const id = (row as Record<string, unknown>).subject_affiliation_id as string;
+    counts.set(id, (counts.get(id) ?? 0) + 1);
+  }
+  return counts;
+}
+
 export async function searchOrganizations(query: string, kind: OrganizationKind): Promise<Pick<Organization, "id" | "name" | "kind">[]> {
   const trimmed = query.trim();
   if (trimmed.length < 2) return [];

@@ -1475,6 +1475,24 @@ extraction and `renderMentions` scan spans by `data-type` and pull attrs indepen
 extractors live in `src/features/posts/extract-tags.ts` (used by both the composer and
 the edit form, replacing a duplicated `extractVattamIds`).
 
+### A pure presentational component must not transitively import `@/auth`
+
+**What (4 Sep 2026, affiliation-trust slice 5/6):** the trust badge was first
+defined *inside* `affiliation-row.tsx`, which also imports the `vouchForAffiliation`
+server action (→ `@/auth` → `next-auth`). When `affiliation-list.tsx` imported the
+badge from there, a previously-pure render test (`affiliations-section.test.tsx`)
+transitively pulled `next-auth`, which fails to load in jsdom ("Cannot find module
+next/server") — the same reason composers are integration-tested, not render-tested.
+
+**Fix:** extract the pure `TrustBadge` to its own module (`trust-badge.tsx`), no
+server-action import. Components that only *show* trust import the badge; only the
+interactive `AffiliationRow` (which actually vouches) pulls the action chain, and its
+own test mocks `vouch-actions`.
+
+**Rule:** keep pure presentational components in a module free of server-action
+(`@/auth`) imports, so they can be render-tested and freely reused. Co-locating a
+badge with the action that mutates it couples every consumer to `next-auth`.
+
 ### Single-post page reuses `PostMenu` for edit/delete (one editor, not two)
 
 **What:** the post detail page (`/feed/[id]`) used a separate `EditPostButton` (a `✏️`

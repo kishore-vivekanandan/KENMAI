@@ -10,7 +10,8 @@ import { getViewerPresenceEnabled } from "@/lib/presence-queries";
 import { PresenceDot } from "@/features/profiles/presence-dot";
 import { getNetworkCounts, getRelationship } from "@/features/connections/queries";
 import { getUserVattams, getProfileSkills } from "@/features/vattam/queries";
-import { getMyAffiliations } from "@/features/affiliations/queries";
+import { getMyAffiliations, getVouchableAffiliations, getVouchCounts } from "@/features/affiliations/queries";
+import { AffiliationRow } from "@/features/affiliations/affiliation-row";
 import { getBlockState } from "@/features/blocks/actions";
 import { ProfileActions } from "@/features/connections/profile-actions";
 import { OrgChip } from "@/features/discovery/org-chip";
@@ -50,6 +51,15 @@ export default async function PersonPage({
   ]);
 
   const isAnyBlock = blockState !== "none";
+
+  // Affiliation trust: which of their affiliations the viewer could confirm
+  // (shares the org, hasn't vouched), and the confirmed-vouch count per row for
+  // the badge. Fail-soft queries, so a trust hiccup never breaks the profile.
+  const [vouchable, vouchCounts] = await Promise.all([
+    getVouchableAffiliations(userId, id),
+    getVouchCounts(theirAffiliations.map((a) => a.id)),
+  ]);
+  const vouchableByAffiliation = new Map(vouchable.map((v) => [v.affiliation_id, v]));
 
   if (!profile) notFound();
 
@@ -156,33 +166,21 @@ export default async function PersonPage({
           <section className="k-card" style={{ marginTop: "1.25rem" }}>
             <h2 className="k-section-title" style={{ marginBottom: "0.85rem" }}>Affiliations</h2>
             <div style={{ display: "flex", flexDirection: "column", gap: "0.65rem" }}>
-              {theirAffiliations.map((a) => {
-                const org = a.organizations;
-                const kindIcon: Record<string, string> = { company: "🏢", university: "🎓", school: "🏫", community: "🌐", sport: "🏅" };
-                const icon = org ? (kindIcon[org.kind] ?? "•") : "•";
-                const start = a.started_on ? a.started_on.slice(0, 7).replace("-", "/") : null;
-                const end = a.ended_on ? a.ended_on.slice(0, 7).replace("-", "/") : a.ended_on === null && a.started_on ? "Present" : null;
-                return (
-                  <div key={a.id} style={{ display: "flex", alignItems: "flex-start", gap: "0.6rem" }}>
-                    <span style={{ fontSize: "1rem", flexShrink: 0, marginTop: "0.05rem" }}>{icon}</span>
-                    <div>
-                      <span style={{ fontWeight: 600, fontSize: "0.875rem", color: "var(--text-primary)" }}>
-                        {org?.name ?? "Unknown"}
-                      </span>
-                      {a.role && (
-                        <span style={{ fontSize: "0.8rem", color: "var(--text-secondary)", marginLeft: "0.4rem" }}>
-                          · {a.role}
-                        </span>
-                      )}
-                      {(start || end) && (
-                        <p style={{ fontSize: "0.75rem", color: "var(--text-muted)", margin: "0.1rem 0 0" }}>
-                          {[start, end].filter(Boolean).join(" – ")}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
+              {theirAffiliations.map((a) => (
+                <AffiliationRow
+                  key={a.id}
+                  affiliationId={a.id}
+                  orgName={a.organizations?.name ?? "Unknown"}
+                  orgKind={a.organizations?.kind ?? null}
+                  role={a.role}
+                  startedOn={a.started_on}
+                  endedOn={a.ended_on}
+                  tier={a.verification_tier}
+                  vouchCount={vouchCounts.get(a.id) ?? 0}
+                  canVouch={vouchableByAffiliation.has(a.id)}
+                  alreadyVouched={vouchableByAffiliation.get(a.id)?.already_vouched ?? false}
+                />
+              ))}
             </div>
           </section>
         )}
