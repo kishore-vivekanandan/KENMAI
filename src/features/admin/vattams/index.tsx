@@ -2,8 +2,8 @@
 
 import React, { useState, useTransition } from "react";
 import { Vattam, createVattam, updateVattam, deleteVattam } from "../vattamActions";
-import { VattamTable } from "./vattam-table";
-import { VattamDialog } from "./vattam-dialog";
+import { VattamTable } from "./components/vattam-table";
+import { VattamDialog } from "./components/vattam-dialog";
 
 // Since I don't know if there's a toast/notification system, I'll use window.alert for now.
 // Or I'll just rely on the revalidatePath and the user seeing the change.
