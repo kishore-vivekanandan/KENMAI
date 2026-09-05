@@ -539,19 +539,16 @@ corporate cert interception.
 These intervals are fine for a beta; real-time feel can be restored later with server-sent events
 through the app's own domain.
 
-### `isomorphic-dompurify` breaks on Vercel (jsdom missing)
-**Problem:** `isomorphic-dompurify` silently requires `jsdom` as a peer dep. Locally `jsdom`
-is present as a transitive dependency, but Vercel's serverless functions don't bundle it unless
-explicitly declared — causing a 500 on the feed page.
-**Lesson:** Never assume transitive dependencies are available in production. Prefer zero-dep
-implementations for critical path code.
-**Solution:** `src/lib/sanitize.ts` — 30-line pure-JS allowlist sanitizer, no runtime deps.
+### Vertical slicing with components in feature subdirectories
+**Decision:** To maintain the "feature module" pattern, components used exclusively by a feature should live in `src/features/<feature>/components/`. This prevents the global `src/components` from becoming cluttered and makes the feature truly self-contained and easier to move or delete.
 
-### `100dvh` instead of `100vh` for mobile message thread
-**Problem:** `100vh` in mobile browsers includes the browser UI chrome (address bar, tab bar),
-causing the message thread to overflow or hide the composer behind the browser's bottom bar.
-**Solution:** `100dvh` (dynamic viewport height) correctly reflects the visible viewport area
-and updates as the browser chrome shows/hides.
+### Module resolution and path strictness
+**Problem:** During the implementation of the Admin Vattam management, an import error occurred because of an incorrect relative path (`../vattamActions` instead of `./vattamActions`).
+**Lesson:** Next.js and Turbopack are strict about module resolution. When organizing features into nested subdirectories (like `src/features/<feature>/components/`), always carefully verify the relative path of imports for sibling files or files in the feature's root directory.
+
+### Server Actions and Client Component data refresh
+**Decision:** To keep the implementation simple for the Admin UI, `window.location.reload()` was used after successful `create` or `update` operations in a Server Action. While a more elegant solution would be using `useOptimistic` or manual client-side state updates, a page reload ensures the authoritative data from the server is always reflected in the UI, especially when multiple users might be managing the same data.
+
 
 ### `type="month"` for affiliation date inputs
 **Problem:** `type="date"` on iOS Safari renders completely blank when empty — no placeholder,
