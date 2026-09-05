@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useTransition } from "react";
-import { Vattam, createVattam, updateVattam, deleteVattam } from "../vattamActions";
+import { Vattam, createVattam, updateVattam, deleteVattam } from "./vattamActions";
 import { VattamTable } from "./components/vattam-table";
 import { VattamDialog } from "./components/vattam-dialog";
 
