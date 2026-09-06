@@ -20,46 +20,87 @@ export function FeedSwitcher() {
   };
 
   return (
-    <div className="k-feed-switcher-container" style={{
-      display: "inline-flex",
-      padding: "2px",
-      backgroundColor: "var(--surface)",
-      borderRadius: "9999px",
-      border: "1px solid var(--border)",
-      alignItems: "center",
-      userSelect: "none",
-    }}>
+    <div
+      className="k-feed-switcher-container"
+      style={{
+        display: "inline-flex",
+        alignItems: "center",
+        gap: "20px",
+        userSelect: "none",
+      }}
+    >
       <button
         onClick={() => switchView("everyone")}
         style={{
-          padding: "4px 16px",
-          borderRadius: "9999px",
+          display: "inline-flex",
+          alignItems: "center",
+          gap: "6px",
+          padding: "6px 2px",
           fontSize: "0.8rem",
-          fontWeight: "600",
+          fontWeight: currentView === "everyone" ? "600" : "500",
           border: "none",
+          background: "transparent",
+          color:
+            currentView === "everyone"
+              ? "var(--text-primary)"
+              : "var(--text-secondary)",
           cursor: "pointer",
-          transition: "all 0.2s ease",
-          backgroundColor: currentView === "everyone" ? "var(--background)" : "transparent",
-          color: currentView === "everyone" ? "var(--text-primary)" : "var(--text-secondary)",
+          transition: "color 0.2s ease",
         }}
       >
-        Everyone
+        <svg
+          width="15"
+          height="15"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="9" cy="7" r="3" />
+          <circle cx="16" cy="8" r="2.5" />
+          <path d="M3 20c0-4 2.7-6 6-6s6 2 6 6" />
+          <path d="M14 14c3-.5 6 1.3 7 4.5" />
+        </svg>
+        Kaenmai
       </button>
+
       <button
         onClick={() => switchView("me")}
         style={{
-          padding: "4px 16px",
-          borderRadius: "9999px",
+          display: "inline-flex",
+          alignItems: "center",
+          gap: "6px",
+          padding: "6px 2px",
           fontSize: "0.8rem",
-          fontWeight: "600",
+          fontWeight: currentView === "me" ? "600" : "500",
           border: "none",
+          background: "transparent",
+          color:
+            currentView === "me"
+              ? "var(--text-primary)"
+              : "var(--text-secondary)",
           cursor: "pointer",
-          transition: "all 0.2s ease",
-          backgroundColor: currentView === "me" ? "var(--background)" : "transparent",
-          color: currentView === "me" ? "var(--text-primary)" : "var(--text-secondary)",
+          transition: "color 0.2s ease",
         }}
       >
-        Me
+      <svg
+        width="15"
+        height="15"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <circle cx="12" cy="8" r="4" />
+        <path d="M4 20c0-4 3.5-7 8-7s8 3 8 7" />
+      </svg>
+        My Posts
       </button>
     </div>
   );

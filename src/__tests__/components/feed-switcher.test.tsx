@@ -23,8 +23,8 @@ describe("FeedSwitcher", () => {
     });
 
     render(<FeedSwitcher />);
-    expect(screen.getByText("Everyone")).toBeInTheDocument();
-    expect(screen.getByText("Me")).toBeInTheDocument();
+    expect(screen.getByText("Kaenmai")).toBeInTheDocument();
+    expect(screen.getByText("My Posts")).toBeInTheDocument();
   });
 
   it("calls router.push with view=me when Me button is clicked", () => {
@@ -34,7 +34,7 @@ describe("FeedSwitcher", () => {
     });
 
     render(<FeedSwitcher />);
-    const meButton = screen.getByText("Me");
+    const meButton = screen.getByText("My Posts");
     fireEvent.click(meButton);
 
     expect(mockPush).toHaveBeenCalledWith("/feed?view=me");
@@ -47,7 +47,7 @@ describe("FeedSwitcher", () => {
     });
 
     render(<FeedSwitcher />);
-    const everyoneButton = screen.getByText("Everyone");
+    const everyoneButton = screen.getByText("Kaenmai");
     fireEvent.click(everyoneButton);
 
     expect(mockPush).toHaveBeenCalledWith("/feed?");
