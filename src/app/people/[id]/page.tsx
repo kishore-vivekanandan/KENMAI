@@ -13,7 +13,7 @@ import { getUserVattams, getProfileSkills } from "@/features/vattam/queries";
 import { getMyAffiliations, getVouchableAffiliations, getVouchCounts } from "@/features/affiliations/queries";
 import { AffiliationRow } from "@/features/affiliations/affiliation-row";
 import { VerifiedBadge } from "@/features/affiliations/verified-badge";
-import { getBlockState } from "@/features/blocks/actions";
+import { getBlockState } from "@/features/blocks/queries";
 import { ProfileActions } from "@/features/connections/profile-actions";
 import { OrgChip } from "@/features/discovery/org-chip";
 import { CONNECTION_LIMIT, FOLLOWING_LIMIT } from "@/lib/constants";
