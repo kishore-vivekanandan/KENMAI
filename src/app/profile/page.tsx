@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { auth, signOut } from "@/auth";
 import { guardDeletionPending } from "@/lib/guard-deletion";
 import { guardAgeVerification } from "@/lib/guard-age";
-import { getMyBlocks } from "@/features/blocks/actions";
+import { getMyBlocks } from "@/features/blocks/queries";
 import { BlockButton } from "@/features/blocks/block-button";
 import { createClient } from "@/lib/supabase/server";
 import { getMyAffiliations } from "@/features/affiliations/queries";
