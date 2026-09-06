@@ -19,6 +19,8 @@ import { OrgChip } from "@/features/discovery/org-chip";
 import { CONNECTION_LIMIT, FOLLOWING_LIMIT } from "@/lib/constants";
 import { Navbar } from "@/components/navbar";
 import { BottomNav } from "@/components/bottom-nav";
+import { PostCard } from "@/features/posts/post-card";
+import { getPostsByUser } from "@/features/posts/queries";
 import type { AvailabilityKind } from "@/lib/types/vattam";
 
 const AVAILABILITY_LABEL: Record<AvailabilityKind, string> = {
@@ -39,7 +41,7 @@ export default async function PersonPage({
   await guardAgeVerification(session.user.id);
   const userId = session.user.id;
 
-  const [profile, shared, relationship, counts, theirVattams, theirSkills, theirAffiliations, blockState, viewerPresenceEnabled] = await Promise.all([
+  const [profile, shared, relationship, counts, theirVattams, theirSkills, theirAffiliations, blockState, viewerPresenceEnabled, theirPosts] = await Promise.all([
     getProfile(id),
     getSharedOrganizations(id, userId),
     getRelationship(id, userId),
@@ -49,6 +51,7 @@ export default async function PersonPage({
     getMyAffiliations(id),
     getBlockState(userId, id),
     getViewerPresenceEnabled(userId),
+    getPostsByUser(id),
   ]);
 
   const isAnyBlock = blockState !== "none";
@@ -245,6 +248,21 @@ export default async function PersonPage({
             )}
           </section>
         ) : null}
+
+        {!isAnyBlock && isConnected && theirPosts.length > 0 && (
+          <section className="k-card" style={{ marginTop: "1.25rem" }}>
+            <h2 className="k-section-title" style={{ marginBottom: "0.85rem" }}>Posts</h2>
+            <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+              {theirPosts.map((post) => (
+                <PostCard
+                  key={post.id}
+                  post={post}
+                  currentUserId={userId}
+                />
+              ))}
+            </div>
+          </section>
+        )}
       </div>
       <BottomNav />
     </>
