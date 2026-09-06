@@ -10,6 +10,13 @@ export async function getFeed(userId: string): Promise<FeedItem[]> {
   return (data ?? []) as FeedItem[];
 }
 
+export async function getFeedPosts(userId: string, view: "everyone" | "me"): Promise<FeedItem[]> {
+  if (view === "me") {
+    return getPostsByUser(userId, userId);
+  }
+  return getFeed(userId);
+}
+
 export async function getPost(id: string, userId: string): Promise<FeedItem | null> {
   const supabase = createClient();
   const { data: post, error } = await supabase
