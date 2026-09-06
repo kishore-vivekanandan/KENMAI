@@ -42,8 +42,8 @@ export function FeedSwitcher() {
           background: "transparent",
           color:
             currentView === "everyone"
-              ? "var(--text-primary)"
-              : "var(--text-secondary)",
+              ? "#1a9488"
+              : "#9ca3af",
           cursor: "pointer",
           transition: "color 0.2s ease",
         }}
@@ -80,8 +80,8 @@ export function FeedSwitcher() {
           background: "transparent",
           color:
             currentView === "me"
-              ? "var(--text-primary)"
-              : "var(--text-secondary)",
+              ? "#1a9488"
+              : "#9ca3af",
           cursor: "pointer",
           transition: "color 0.2s ease",
         }}
