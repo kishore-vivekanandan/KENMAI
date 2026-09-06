@@ -120,6 +120,11 @@ When a user signs in via OAuth for the first time, the Auth.js `session` callbac
 
 ## Data model
 
+> For the **foreign-key map (ER diagram)** and the **PostgREST embed cheat-sheet**
+> (relationship names per FK — the mechanics this section's prose omits), see
+> [`docs/data-model.md`](./docs/data-model.md). The generated `src/lib/database.types.ts`
+> is the enforced source of truth for columns/FK names; this section is for *meaning*.
+
 Full entity chain:
 `authjs_users → profiles → affiliations → organizations → follows → connection_requests → posts → comments → reactions → conversations → messages → notifications → vattams → vattam_members → profile_skills`
 
@@ -1429,6 +1434,10 @@ law (GDPR, UK GDPR, CCPA, etc.). This checklist must be completed before any pub
 **Problem:** CI (`.github/workflows/test.yml`) runs tests *after* a push to `main`, and Vercel deploys from `main` — so a red CI means a broken deploy is already live. The "run tests locally before pushing" discipline needed a machine-level guard.
 **Solution:** a local `pre-push` git hook (`.git/hooks/pre-push`) runs `npm test` and blocks the push on failure. Plain hook, **no husky** (a one-file guard doesn't justify a dependency — see `.claude/rules/dependencies.md`). It skips gracefully (non-blocking) if `node_modules` is absent, and honors `git push --no-verify` for emergencies.
 **Caveat:** `.git/hooks/` is **not version-controlled** — it does not travel to a fresh clone or a new machine. Recreate it there (the script is small; its content is described in `CLAUDE.md` §1.2). CI remains the backstop regardless.
+**Update (6 Sep 2026):** the hook now also runs `npm run check:types-fresh`
+(`scripts/check-types-fresh.sh`, which *is* version-controlled) after `npm test`, to
+block a push when `database.types.ts` has drifted from the live schema. That step is
+best-effort (skips offline / no `.env.local`); recreate the hook itself per §1.2.
 
 ### Online presence is poll-derived, not stored as history
 
@@ -1644,6 +1653,36 @@ table**, not the FK column or a singular guess. When embedding, copy the name fr
 existing working query for that table, or alias explicitly with `alias:table(...)`.
 And: every new query function gets a test — a passing suite with an untested new
 function proves nothing (see the testing rule).
+
+### Generated DB types wired into the Supabase clients (6 Sep 2026)
+
+**What:** `src/lib/database.types.ts` is generated from the live schema
+(`npm run gen:types` → `supabase gen types typescript --linked`) and the three
+Supabase clients (`server.ts`, `admin.ts`, `client.ts`) are typed with the
+`Database` generic. This is the structural fix for the profile-Posts bug class: a
+wrong embed relationship name or column now fails `tsc` at build time (Vercel runs
+`tsc`), instead of erroring only at runtime against live PostgREST — which the
+mocked test suite can never catch (the thenable-self mock doesn't resolve
+relationships).
+
+**Blast radius was small:** fully typing the clients surfaced only 8 errors across 6
+files, all narrow fixes — and **one was a real latent bug**: the GDPR data export
+(`privacy/actions.ts`) selected `created_at` from `authjs_users`, a column that
+doesn't exist (the Prisma `User` model has no `created_at`), so the select silently
+failed and `member_since` was **always null**. Now sourced from `profiles.created_at`
+(regression test in `privacy.actions.test.ts`). The types caught a bug that had
+shipped unnoticed — the payoff of typing beyond just the embed-name class.
+
+**Freshness:** `npm run check:types-fresh` (`scripts/check-types-fresh.sh`)
+regenerates to a temp file and diffs the committed one; wired into the pre-push hook
+after `npm test`. Best-effort — self-skips when offline / no `.env.local` / no
+supabase CLI; CI can't run it (no DB creds, Supabase mocked). So: **after any
+migration, `npm run gen:types` and commit the result with the migration.**
+
+**Rule:** the generated types are the enforced source of truth for schema
+*mechanics*; ARCHITECTURE + `docs/data-model.md` are for *meaning* and the FK/embed
+map. Type new query surfaces against the client (don't `as`-cast away the safety
+except at genuinely-dynamic edges like the one computed-key update payload).
 
 ---
 

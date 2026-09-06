@@ -45,7 +45,7 @@ export async function getConversations(userId: string): Promise<Conversation[]> 
     }
     // entity_id is the message id — look up which conversation each belongs to
     if (unreadNotifs && unreadNotifs.length > 0) {
-      const msgIds = unreadNotifs.map((n) => n.entity_id).filter(Boolean);
+      const msgIds = unreadNotifs.map((n) => n.entity_id).filter((id): id is string => Boolean(id));
       const { data: unreadMsgs } = await supabase
         .from("messages").select("conversation_id")
         .in("id", msgIds);

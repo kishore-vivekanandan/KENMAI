@@ -5,7 +5,7 @@ import type { OrganizationKind } from "@/lib/types/affiliations";
 
 export async function searchPeople(userId: string, query: string, sort: PeopleSortOption = "shared", orgType: OrganizationKind | null = null, orgName: string | null = null): Promise<SearchPeopleResult[]> {
   const supabase = createClient();
-  const { data, error } = await supabase.rpc("search_people", { p_user_id: userId, p_query: query, p_sort: sort, p_org_type: orgType, p_org_name: orgName });
+  const { data, error } = await supabase.rpc("search_people", { p_user_id: userId, p_query: query, p_sort: sort, p_org_type: orgType ?? undefined, p_org_name: orgName ?? undefined });
   if (error) return [];
   return (data ?? []) as SearchPeopleResult[];
 }

@@ -1,5 +1,8 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
+import type { Database } from "@/lib/database.types";
+
+type TableName = keyof Database["public"]["Tables"];
 
 /**
  * Product metrics for the admin dashboard, computed ENTIRELY from data already
@@ -34,7 +37,7 @@ export type ProductMetrics = {
 const WEEK_AGO = () => new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
 
 /** Total row count of a table (head-only, no rows fetched). */
-async function count(supabase: ReturnType<typeof createClient>, table: string): Promise<number> {
+async function count(supabase: ReturnType<typeof createClient>, table: TableName): Promise<number> {
   const { count } = await supabase.from(table).select("*", { count: "exact", head: true });
   return count ?? 0;
 }

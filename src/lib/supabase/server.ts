@@ -1,4 +1,5 @@
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/lib/database.types";
 
 /**
  * Supabase client for use in Server Components, Route Handlers, and Server Actions.
@@ -7,7 +8,7 @@ import { createClient as createSupabaseClient } from "@supabase/supabase-js";
  * Never expose this client or its key to the browser.
  */
 export function createClient() {
-  return createSupabaseClient(
+  return createSupabaseClient<Database>(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.SUPABASE_SERVICE_ROLE_KEY!
   );
