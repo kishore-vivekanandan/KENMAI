@@ -21,18 +21,18 @@ export function FeedSwitcher() {
 
   return (
     <div className="k-feed-switcher-container" style={{
-      display: "flex",
-      padding: "0.2rem",
+      display: "inline-flex",
+      padding: "2px",
       backgroundColor: "var(--surface)",
       borderRadius: "9999px",
-      width: "fit-content",
       border: "1px solid var(--border)",
       alignItems: "center",
+      userSelect: "none",
     }}>
       <button
         onClick={() => switchView("everyone")}
         style={{
-          padding: "0.3rem 1rem",
+          padding: "4px 16px",
           borderRadius: "9999px",
           fontSize: "0.8rem",
           fontWeight: "600",
@@ -41,7 +41,6 @@ export function FeedSwitcher() {
           transition: "all 0.2s ease",
           backgroundColor: currentView === "everyone" ? "var(--background)" : "transparent",
           color: currentView === "everyone" ? "var(--text-primary)" : "var(--text-secondary)",
-          boxShadow: currentView === "everyone" ? "0 1px 2px rgba(0,0,0,0.1)" : "none",
         }}
       >
         Everyone
@@ -49,7 +48,7 @@ export function FeedSwitcher() {
       <button
         onClick={() => switchView("me")}
         style={{
-          padding: "0.3rem 1rem",
+          padding: "4px 16px",
           borderRadius: "9999px",
           fontSize: "0.8rem",
           fontWeight: "600",
@@ -58,7 +57,6 @@ export function FeedSwitcher() {
           transition: "all 0.2s ease",
           backgroundColor: currentView === "me" ? "var(--background)" : "transparent",
           color: currentView === "me" ? "var(--text-primary)" : "var(--text-secondary)",
-          boxShadow: currentView === "me" ? "0 1px 2px rgba(0,0,0,0.1)" : "none",
         }}
       >
         Me
