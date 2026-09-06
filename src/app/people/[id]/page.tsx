@@ -51,7 +51,7 @@ export default async function PersonPage({
     getMyAffiliations(id),
     getBlockState(userId, id),
     getViewerPresenceEnabled(userId),
-    getPostsByUser(id),
+    getPostsByUser(id, userId),
   ]);
 
   const isAnyBlock = blockState !== "none";

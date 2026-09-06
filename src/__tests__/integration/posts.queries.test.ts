@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { getPost, getPublicPost, getComments } from "@/features/posts/queries";
+import { getPost, getPublicPost, getComments, getPostsByUser } from "@/features/posts/queries";
 
 // Thenable-self mock. getPost/getPublicPost end their post lookup on
 // .maybeSingle(); the follow-up count/reaction chains resolve via `self`.
@@ -81,5 +81,66 @@ describe("getComments — suspended author", () => {
     const ids = comments.map((c) => c.id);
     expect(ids).toContain("c1");
     expect(ids).not.toContain("c2");
+  });
+});
+
+describe("getPostsByUser", () => {
+  // The posts select ends on .order(); count queries and getVerifiedProfileIds
+  // end on .in(). Differentiate by table so the posts array is controllable while
+  // everything else resolves benignly.
+  let postsResult: { data: unknown; error: unknown } = { data: [], error: null };
+
+  function wirePostsByUser() {
+    for (const m of ["select", "eq", "is", "in"]) self[m] = chainFn;
+    self.order = () => Promise.resolve(postsResult);
+    self.from = (table: string) => {
+      if (table === "posts") {
+        return { select: () => ({ eq: () => ({ is: () => ({ order: () => Promise.resolve(postsResult) }) }) }) };
+      }
+      return self; // comments / reactions / affiliations → benign { data: null }
+    };
+    self.then = (r: (v: unknown) => unknown) => Promise.resolve({ data: [], error: null }).then(r);
+  }
+
+  beforeEach(() => wirePostsByUser());
+
+  it("maps the vattams embed via the `vattams` relationship, newest first", async () => {
+    postsResult = {
+      data: [
+        {
+          id: "p1", author_id: "author", body: "hello", intent: null, created_at: "2026-09-06",
+          author: { display_name: "Author", avatar_url: null, account_status: "active" },
+          post_vattams: [{ vattams: { id: "v1", name: "Technology", emoji: "💻", slug: "technology" } }],
+        },
+      ],
+      error: null,
+    };
+    const posts = await getPostsByUser("author", "viewer");
+    expect(posts).toHaveLength(1);
+    expect(posts[0].id).toBe("p1");
+    expect(posts[0].vattam_tags).toEqual([{ id: "v1", name: "Technology", emoji: "💻", slug: "technology" }]);
+  });
+
+  it("returns an empty array when the author has no posts", async () => {
+    postsResult = { data: [], error: null };
+    expect(await getPostsByUser("author", "viewer")).toEqual([]);
+  });
+
+  it("tolerates a post with no vattam tags (empty post_vattams)", async () => {
+    postsResult = {
+      data: [{
+        id: "p2", author_id: "author", body: "untagged", intent: null, created_at: "2026-09-05",
+        author: { display_name: "Author", avatar_url: null, account_status: "active" },
+        post_vattams: [],
+      }],
+      error: null,
+    };
+    const posts = await getPostsByUser("author", "viewer");
+    expect(posts[0].vattam_tags).toEqual([]);
+  });
+
+  it("throws when the posts query errors (surfaces DB failures, not silent empty)", async () => {
+    postsResult = { data: null, error: { message: "boom" } };
+    await expect(getPostsByUser("author", "viewer")).rejects.toBeTruthy();
   });
 });

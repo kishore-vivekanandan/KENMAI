@@ -1615,6 +1615,36 @@ error. That test stubs `@tiptap/react` (`useEditor`/`EditorContent`) and
 @/auth`, and live next-auth/TipTap don't load in jsdom (the same reason composers are
 tested at the integration layer, not render-tested).
 
+### Profile Posts section — PostgREST embed relationship is named after the table, not the FK column (6 Sep 2026)
+
+**What:** added a "Posts" section to `/people/[id]` (below Interests & Skills),
+showing an author's posts newest-first, **only when the viewer is a mutual
+accepted connection** (`isConnected && !isAnyBlock`). Backed by
+`getPostsByUser(authorId, viewerId)` in `posts/queries.ts`.
+
+**The bug (feature shipped but showed nothing):** the first version embedded the
+Vattam tags as `post_vattams ( vattam (id, name, emoji, slug) )`. There is **no
+relationship named `vattam`** — the `post_vattams` FK column is `vattam_id`
+referencing `public.vattams`, so PostgREST names the embed after the **foreign
+table (`vattams`)**, not the singular `vattam` nor the FK column. An unknown
+relationship name makes PostgREST error on the *whole* `.select()`, so
+`if (error) throw error` fired and no posts ever rendered. Tests were green because
+the thenable-self mock never exercises real relationship resolution, and **no test
+covered the new function at all** (the real miss — new behavior shipped untested).
+
+**Fix:** embed as `post_vattams ( vattams (id, name, emoji, slug) )` — matching the
+already-working `src/features/privacy/actions.ts` (`post_vattams(vattams(name, slug))`).
+To alias the key, prefix it: `vattam:vattams(*)` (as `vattam/queries.ts` does). Also
+populated real `comment_count`/`reaction_count`/`my_reaction` (the first version
+hardcoded them to 0, so the reaction bar was dead) by batching count queries over the
+post ids, mirroring `getPost`.
+
+**Rule:** a PostgREST embedded select names the relationship after the **foreign
+table**, not the FK column or a singular guess. When embedding, copy the name from an
+existing working query for that table, or alias explicitly with `alias:table(...)`.
+And: every new query function gets a test — a passing suite with an untested new
+function proves nothing (see the testing rule).
+
 ---
 
 ## Testing
