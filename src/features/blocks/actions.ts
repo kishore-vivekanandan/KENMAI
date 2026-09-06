@@ -1,3 +1,5 @@
+"use server";
+
 import { auth } from "@/auth";
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
