@@ -21,7 +21,6 @@ export async function exportMyData(): Promise<{ error: string } | { data: string
     { data: followers },
     { data: vattamMemberships },
     { data: messagesSent },
-    { data: account },
   ] = await Promise.all([
     supabase
       .from("profiles")
@@ -88,19 +87,16 @@ export async function exportMyData(): Promise<{ error: string } | { data: string
       .select("body, created_at, conversation_id")
       .eq("sender_id", userId)
       .order("created_at", { ascending: false }),
-
-    supabase
-      .from("authjs_users")
-      .select("email, created_at")
-      .eq("id", userId)
-      .single(),
   ]);
 
   const exportData = {
     exported_at: new Date().toISOString(),
     account: {
-      email: account?.email ?? session.user.email,
-      member_since: account?.created_at ?? null,
+      email: session.user.email,
+      // `member_since` comes from the profile row, which has created_at.
+      // (authjs_users has no created_at column — an earlier select of it here
+      // silently failed and always yielded null.)
+      member_since: profile?.created_at ?? null,
     },
     profile: profile ?? {},
     affiliations: (affiliations ?? []).map((a) => ({
