@@ -25,8 +25,9 @@ export function FeedSwitcher() {
       style={{
         display: "inline-flex",
         alignItems: "center",
-        gap: "20px",
+        gap: "10px",
         userSelect: "none",
+        marginRight: "10px"
       }}
     >
       <button
@@ -48,22 +49,6 @@ export function FeedSwitcher() {
           transition: "color 0.2s ease",
         }}
       >
-        <svg
-          width="15"
-          height="15"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <circle cx="9" cy="7" r="3" />
-          <circle cx="16" cy="8" r="2.5" />
-          <path d="M3 20c0-4 2.7-6 6-6s6 2 6 6" />
-          <path d="M14 14c3-.5 6 1.3 7 4.5" />
-        </svg>
         Kaenmai
       </button>
 
@@ -86,20 +71,6 @@ export function FeedSwitcher() {
           transition: "color 0.2s ease",
         }}
       >
-      <svg
-        width="15"
-        height="15"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-      >
-        <circle cx="12" cy="8" r="4" />
-        <path d="M4 20c0-4 3.5-7 8-7s8 3 8 7" />
-      </svg>
         My Posts
       </button>
     </div>
