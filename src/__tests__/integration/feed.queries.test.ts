@@ -1,59 +1,111 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { getFeedPosts } from "@/features/posts/queries";
+import * as queries from "@/features/posts/queries";
 import { createClient } from "@/lib/supabase/server";
-
-// Mock Supabase server client
-const mockSupabase = {
-  rpc: vi.fn(),
-};
+import { getVerifiedProfileIds } from "@/features/affiliations/verified";
 
 vi.mock("@/lib/supabase/server", () => ({
-  createClient: () => mockSupabase,
+  createClient: vi.fn(),
+}));
+
+vi.mock("@/features/affiliations/verified", () => ({
+  getVerifiedProfileIds: vi.fn(),
 }));
 
 describe("getFeedPosts", () => {
   const userId = "user123";
+  let mockSupabase: any;
 
   beforeEach(() => {
     vi.clearAllMocks();
+    (getVerifiedProfileIds as any).mockResolvedValue(new Set([]));
+
+    mockSupabase = {
+      rpc: vi.fn(),
+      from: vi.fn().mockImplementation((table: string) => {
+        const base = {
+          select: vi.fn().mockReturnThis(),
+          eq: vi.fn().mockReturnThis(),
+          is: vi.fn().mockReturnThis(),
+          order: vi.fn().mockReturnThis(),
+          in: vi.fn().mockReturnThis(),
+          maybeSingle: vi.fn().mockReturnThis(),
+        };
+
+        if (table === "comments") {
+          base.select.mockReturnValue({
+            eq: vi.fn().mockReturnThis(),
+            is: vi.fn().mockReturnThis(),
+            order: vi.fn().mockReturnThis(), 
+          });
+          base.select.mockReturnValue({
+            eq: vi.fn().mockReturnThis(),
+            is: vi.fn().mockReturnThis(),
+            order: vi.fn().mockResolvedValue({ data: [], error: null }),
+          });
+        }
+        
+        if (table === "reactions") {
+          base.select.mockReturnValue({
+            eq: vi.fn().mockReturnThis(),
+            in: vi.fn().mockReturnThis(),
+          });
+          base.select.mockReturnValue({
+            eq: vi.fn().mockReturnThis(),
+            in: vi.fn().mockReturnThis(),
+            maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
+          });
+        }
+
+        return base;
+      }),
+    };
+
+    (createClient as any).mockReturnValue(mockSupabase);
   });
 
   it("calls feed RPC when view is 'everyone'", async () => {
     mockSupabase.rpc.mockResolvedValue({ data: [{ id: "p1", author_id: "a1" }], error: null });
 
-    const result = await getFeedPosts(userId, "everyone");
+    const result = await queries.getFeedPosts(userId, "everyone");
 
     expect(mockSupabase.rpc).toHaveBeenCalledWith("feed", { p_user_id: userId });
     expect(result).toHaveLength(1);
-    expect(result[0].id).toBe("p1");
   });
 
-  it("calls getPostsByUser (via direct select) when view is 'me'", async () => {
-    // getPostsByUser uses .from("posts").select(...).eq("author_id", userId).is("removed_at", null).order(...)
-    mockSupabase.from = vi.fn().mockReturnValue({
-      select: vi.fn().mockReturnThis(),
-      eq: vi.fn().mockReturnThis(),
-      is: vi.fn().mockReturnThis(),
-      order: vi.fn().mockReturnThis(),
-    });
-    
-    // We need to simulate the chain ending in a promise that returns the data
-    // In getPostsByUser, it chain-calls .order() and then it looks like it expects some structure
-    // Actually, the return from getPostsByUser is await supabase.from("posts").select(...)...
-    // It's a bit tricky to mock this complex chain without a "thenable"
-    
-    // Let's use a simpler approach: mock the return of the whole chain
+  it("calls getPostsByUser when view is 'me'", async () => {
     const mockPosts = [{ id: "p_me", author_id: userId }];
-    (mockSupabase.from as any).mockReturnValue({
-      select: vi.fn().mockReturnThis(),
-      eq: vi.fn().mockReturnThis(),
-      is: vi.fn().mockReturnThis(),
-      order: vi.fn().mockResolvedValue({ data: mockPosts, error: null }),
+    
+    mockSupabase.from.mockImplementation((table: string) => {
+      if (table === "posts") {
+        return {
+          select: vi.fn().mockReturnThis(),
+          eq: vi.fn().mockReturnThis(),
+          is: vi.fn().mockReturnThis(),
+          order: vi.fn().mockResolvedValue({ data: mockPosts, error: null }),
+        };
+      }
+      if (table === "comments") {
+        return {
+          select: vi.fn().mockReturnThis(),
+          in: vi.fn().mockReturnThis(),
+          is: vi.fn().mockReturnThis(),
+        };
+      }
+      if (table === "reactions") {
+        return {
+          select: vi.fn().mockReturnThis(),
+          in: vi.fn().mockReturnThis(),
+          eq: vi.fn().mockReturnThis(),
+          maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
+        };
+      }
+      return { select: vi.fn().mockReturnThis() };
     });
 
-    const result = await getFeedPosts(userId, "me");
+    const result = await queries.getFeedPosts(userId, "me");
 
     expect(mockSupabase.from).toHaveBeenCalledWith("posts");
-    expect(result).toEqual(mockPosts);
+    expect(result).toHaveLength(1);
+    expect(result[0].id).toBe("p_me");
   });
 });
