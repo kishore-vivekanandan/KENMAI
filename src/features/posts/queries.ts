@@ -3,6 +3,13 @@ import { createClient } from "@/lib/supabase/server";
 import { getVerifiedProfileIds } from "@/features/affiliations/verified";
 import type { Comment, FeedItem, ReactionKind, ReactionSummary, VattamTag } from "@/lib/types/posts";
 
+export async function getFeed(userId: string): Promise<FeedItem[]> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("feed", { p_user_id: userId });
+  if (error) throw error;
+  return (data ?? []) as FeedItem[];
+}
+
 export async function getFeedPosts(userId: string, view: "everyone" | "me"): Promise<FeedItem[]> {
   if (view === "me") {
     return getPostsByUser(userId, userId);
