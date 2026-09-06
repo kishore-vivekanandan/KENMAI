@@ -1,7 +1,7 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { getVerifiedProfileIds } from "@/features/affiliations/verified";
-import type { Comment, FeedItem, ReactionKind, ReactionSummary } from "@/lib/types/posts";
+import type { Comment, FeedItem, ReactionKind, ReactionSummary, VattamTag } from "@/lib/types/posts";
 
 export async function getFeed(userId: string): Promise<FeedItem[]> {
   const supabase = createClient();
@@ -164,4 +164,74 @@ export async function getReactionSummary(postId: string): Promise<ReactionSummar
     summary[kind] = (summary[kind] ?? 0) + 1;
   }
   return summary;
+}
+
+export async function getPostsByUser(authorId: string, viewerId: string): Promise<FeedItem[]> {
+  const supabase = createClient();
+  // The embedded relationship is named after the foreign table (`vattams`), not
+  // `vattam` — PostgREST rejects an unknown relationship name and returns an error
+  // for the whole select. `vattams:vattams(...)` aliases it back to a stable key.
+  const { data, error } = await supabase
+    .from("posts")
+    .select(`
+      id,
+      author_id,
+      body,
+      intent,
+      created_at,
+      author:profiles!posts_author_id_fkey (display_name, avatar_url, account_status),
+      post_vattams ( vattams (id, name, emoji, slug) )
+    `)
+    .eq("author_id", authorId)
+    .is("removed_at", null)
+    .order("created_at", { ascending: false });
+
+  if (error) throw error;
+
+  const rows = data ?? [];
+  const postIds = rows.map((p) => p.id as string);
+
+  // Real comment/reaction counts + the viewer's own reaction, so posts on a
+  // profile behave exactly like feed posts (the reaction bar and comment link).
+  const [comments, reactions, myReactions] = await Promise.all([
+    supabase.from("comments").select("post_id").in("post_id", postIds).is("removed_at", null),
+    supabase.from("reactions").select("post_id").in("post_id", postIds),
+    supabase.from("reactions").select("post_id, kind").in("post_id", postIds).eq("profile_id", viewerId),
+  ]);
+
+  const commentCounts = new Map<string, number>();
+  for (const c of comments.data ?? []) commentCounts.set(c.post_id as string, (commentCounts.get(c.post_id as string) ?? 0) + 1);
+  const reactionCounts = new Map<string, number>();
+  for (const r of reactions.data ?? []) reactionCounts.set(r.post_id as string, (reactionCounts.get(r.post_id as string) ?? 0) + 1);
+  const myReactionByPost = new Map<string, ReactionKind>();
+  for (const r of myReactions.data ?? []) myReactionByPost.set(r.post_id as string, r.kind as ReactionKind);
+
+  const verified = await getVerifiedProfileIds([authorId]);
+
+  return rows.map((post) => {
+    const authorRaw = post.author as unknown;
+    const author = (Array.isArray(authorRaw) ? authorRaw[0] : authorRaw) as { display_name: string | null; avatar_url: string | null; account_status?: string } | null | undefined;
+
+    const postVattams = (post.post_vattams as { vattams: VattamTag | VattamTag[] | null }[]) ?? [];
+    const vattam_tags = postVattams
+      .map((pv) => (Array.isArray(pv.vattams) ? pv.vattams[0] : pv.vattams))
+      .filter((v): v is VattamTag => v != null)
+      .map((v) => ({ id: v.id, name: v.name, emoji: v.emoji, slug: v.slug }));
+
+    const postId = post.id as string;
+    return {
+      id: postId,
+      author_id: post.author_id as string,
+      author_name: author?.display_name ?? null,
+      author_avatar: author?.avatar_url ?? null,
+      body: post.body as string,
+      intent: (post.intent as "ask" | "offer" | "share" | null) ?? null,
+      created_at: post.created_at as string,
+      comment_count: commentCounts.get(postId) ?? 0,
+      reaction_count: reactionCounts.get(postId) ?? 0,
+      my_reaction: myReactionByPost.get(postId) ?? null,
+      vattam_tags,
+      author_is_verified: verified.has(post.author_id as string),
+    };
+  });
 }
