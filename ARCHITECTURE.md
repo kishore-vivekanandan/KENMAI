@@ -1684,6 +1684,18 @@ migration, `npm run gen:types` and commit the result with the migration.**
 map. Type new query surfaces against the client (don't `as`-cast away the safety
 except at genuinely-dynamic edges like the one computed-key update payload).
 
+### FeedSwitcher UX — segmented control pill
+
+**What:** the `FeedSwitcher` on the `/feed` page was redesigned from two independent
+buttons to a single segmented control (a pill-shaped toggle) and repositioned
+below the `PostComposer`, aligned to the right.
+
+**Why:** the previous design of two separate buttons was visually disjointed and
+didn't clearly signal they were part of the same selection group. A segmented
+control (pill) provides a more cohesive "on/off" or "two-face" UX that follows
+modern design patterns. Repositioning it below the composer puts the view-switching
+action closer to the primary feed-consumption area.
+
 ---
 
 ## Testing
