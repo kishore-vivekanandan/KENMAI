@@ -18,7 +18,9 @@ pick up prior learnings and decisions — do not start from a blank slate:
 3. `docs/roadmap.md` — what's shipped, what's next, what's deliberately deferred.
 4. `docs/product-assessment.md` — product/UX state and the open validation risks.
 5. `docs/pwa-push-plan.md` — Web Push / PWA design and activation runbook.
-6. `src/features/README.md` — the feature-module layout convention.
+6. `docs/data-model.md` — FK map (ER diagram) + PostgREST embed cheat-sheet. Read
+   before writing any embedded `.select()`; `src/lib/database.types.ts` enforces it.
+7. `src/features/README.md` — the feature-module layout convention.
 
 Also honor the auto-memory index at
 `~/.claude/projects/-Users-d065740-code-workspace-KENMAI/memory/MEMORY.md`.

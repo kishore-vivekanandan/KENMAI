@@ -120,6 +120,11 @@ When a user signs in via OAuth for the first time, the Auth.js `session` callbac
 
 ## Data model
 
+> For the **foreign-key map (ER diagram)** and the **PostgREST embed cheat-sheet**
+> (relationship names per FK — the mechanics this section's prose omits), see
+> [`docs/data-model.md`](./docs/data-model.md). The generated `src/lib/database.types.ts`
+> is the enforced source of truth for columns/FK names; this section is for *meaning*.
+
 Full entity chain:
 `authjs_users → profiles → affiliations → organizations → follows → connection_requests → posts → comments → reactions → conversations → messages → notifications → vattams → vattam_members → profile_skills`
 
