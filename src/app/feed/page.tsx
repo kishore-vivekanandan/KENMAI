@@ -56,9 +56,11 @@ export default async function FeedPage({
           profileComplete={profileComplete}
         />
 
-        <FeedSwitcher />
-
         <PostComposer vattams={vattams} myVattamIds={myVattamMemberships.map(m => m.vattam_id)} />
+
+        <div style={{ display: "flex", justifyContent: "flex-end", marginTop: "0.5rem" }}>
+          <FeedSwitcher />
+        </div>
 
         {posts.length === 0 ? (
           <div className="k-empty" style={{ marginTop: "1.5rem" }}>
