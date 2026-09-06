@@ -23,8 +23,8 @@ describe("FeedSwitcher", () => {
     });
 
     render(<FeedSwitcher />);
-    expect(screen.getByText("Everyone")).toBeInTheDocument();
-    expect(screen.getByText("Me")).toBeInTheDocument();
+    expect(screen.getByText("Kaenmai")).toBeInTheDocument();
+    expect(screen.getByText("My Posts")).toBeInTheDocument();
   });
 
   it("calls router.push with view=me when Me button is clicked", () => {
