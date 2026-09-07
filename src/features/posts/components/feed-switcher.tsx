@@ -2,14 +2,28 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 
-type View = "everyone" | "me";
+export type FeedView = "everyone" | "me";
 
-export function FeedSwitcher() {
+type FeedSwitcherProps = {
+  /**
+   * Optional navigation handler. When provided, clicks are delegated to this
+   * callback instead of the internal router.push — the parent then owns both
+   * the navigation and its loading state. When omitted, the switcher
+   * navigates on its own (standalone usage).
+   */
+  onSwitch?: (view: FeedView) => void;
+};
+
+export function FeedSwitcher({ onSwitch }: FeedSwitcherProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const currentView = (searchParams.get("view") as View) ?? "everyone";
+  const currentView = (searchParams.get("view") as FeedView) ?? "everyone";
 
-  const switchView = (view: View) => {
+  const switchView = (view: FeedView) => {
+    if (onSwitch) {
+      onSwitch(view);
+      return;
+    }
     const params = new URLSearchParams(searchParams.toString());
     if (view === "everyone") {
       params.delete("view");

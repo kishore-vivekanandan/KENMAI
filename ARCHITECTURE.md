@@ -342,6 +342,13 @@ via React Suspense while the route's server component fetches.
 - Shimmer via `.k-skeleton`; disabled under `prefers-reduced-motion`.
 - Not added to static/fast pages (landing, login, legal). Next may also skip the
   skeleton for prefetched routes (instant navigation) — expected.
+- **In-page (search-params-only) switches do NOT trigger `loading.tsx`** — the feed's
+  Kaenmai / My Posts switcher navigates to `/feed?view=me`, the same segment, so no
+  route-level skeleton shows while the server re-queries. Instead, `FeedPostsArea`
+  (`src/features/posts/components/feed-posts-area.tsx`) dims + `inert`s the posts region
+  on click (old posts stay visible as context — product decision over placeholder cards)
+  until the server render with the new `view` arrives; the `PostComposer` sits outside
+  the wrapper so it never dims. See the decisions-log entry of 7 Sep 2026.
 
 ---
 
@@ -1695,6 +1702,45 @@ didn't clearly signal they were part of the same selection group. A segmented
 control (pill) provides a more cohesive "on/off" or "two-face" UX that follows
 modern design patterns. Repositioning it below the composer puts the view-switching
 action closer to the primary feed-consumption area.
+
+### Feed view switch has no loading feedback — dim the posts region in place (7 Sep 2026)
+
+**Problem:** the Kaenmai / My Posts switcher navigates via `router.push('/feed?view=…')` —
+a **search-params-only change on the same route segment**. Next.js does NOT show the
+route's `loading.tsx` for that: the server component re-runs its queries silently and
+the old posts just sit there until the new ones replace them. No feedback, which reads
+as a dead UI (especially in standalone PWA mode, where there's no browser loading bar).
+
+**Decision — `FeedPostsArea` wrapper, dimmed in place over placeholder skeletons:**
+- A client component wraps **only the switcher row + posts region**; the
+  `PostComposer` (and greeting, nav) stay outside, so they never flicker or dim.
+  The posts render into it as RSC `children` (the server page keeps building the
+  empty-state/cards — `PostCard` stays a server component, no post data is
+  serialized into the client).
+- On switch click the wrapper sets `pendingView` and immediately renders the posts
+  region **dimmed (`opacity: 0.45`) + `inert`** — the old posts stay visible as
+  context (product decision: dimmed/disabled beats empty placeholder skeleton
+  cards; an in-place state change reads faster and preserves position). `inert`
+  (React 19 boolean prop) handles pointer-events, focus, and a11y in one; `aria-busy`
+  announces the wait.
+- **Release signal:** the server page passes `view` (from `searchParams`) as a prop.
+  When a render arrives where `view` differs from the value captured at click time,
+  the new data has landed → dimming releases in the same render the new posts appear.
+  A **fail-soft 8s timeout** releases a stuck state if navigation resolves without the
+  view prop ever changing (fast A→B→A click whose final URL equals the starting URL
+  — the view prop can't distinguish "same data arrived" from "nothing happened").
+- **No-op clicks do nothing:** clicking the already-active tab issues no navigation
+  and no dimming. The guard compares against `pendingView ?? view` (the *effective*
+  view), so a fast A→B→A double-click still issues both navigations (last one wins)
+  instead of swallowing the second click against a stale prop.
+- `FeedSwitcher` gained an optional `onSwitch` callback — the wrapper delegates
+  navigation through it; without the prop it keeps its own `router.push` (standalone
+  usage, existing tests unchanged).
+
+**Test note:** jsdom does not implement the reflected `inert` IDL property
+(`element.inert === undefined`); assert on the `inert` **attribute**
+(`toHaveAttribute("inert")`) — React 19 renders `inert=""` when true and omits it
+when false, which is the real contract.
 
 ---
 
