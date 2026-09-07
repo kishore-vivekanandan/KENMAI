@@ -7,7 +7,8 @@ import { guardOnboarding } from "@/lib/guard-onboarding";
 import { getFeedPosts } from "@/features/posts/queries";
 import { PostComposer } from "@/features/posts/post-composer";
 import { PostCard } from "@/features/posts/post-card";
-import { FeedSwitcher } from "@/features/posts/components/feed-switcher";
+import { FeedPostsArea } from "@/features/posts/components/feed-posts-area";
+import type { FeedView } from "@/features/posts/components/feed-switcher";
 import { Navbar } from "@/components/navbar";
 import { BottomNav } from "@/components/bottom-nav";
 import { Greeting } from "@/components/greeting";
@@ -21,7 +22,7 @@ export default async function FeedPage({
   searchParams: Promise<{ view?: string }>;
 }) {
   const { view } = await searchParams;
-  const currentView = (view as "everyone" | "me") ?? "everyone";
+  const currentView: FeedView = (view as FeedView) ?? "everyone";
 
   const session = await auth();
   if (!session?.user) redirect("/login");
@@ -58,10 +59,7 @@ export default async function FeedPage({
 
         <PostComposer vattams={vattams} myVattamIds={myVattamMemberships.map(m => m.vattam_id)} />
 
-        <div style={{ display: "flex", justifyContent: "flex-end", marginTop: "0.5rem" }}>
-          <FeedSwitcher />
-        </div>
-
+        <FeedPostsArea view={currentView}>
         {posts.length === 0 ? (
           <div className="k-empty" style={{ marginTop: "1.5rem" }}>
             <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--teal)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -83,6 +81,7 @@ export default async function FeedPage({
             ))}
           </div>
         )}
+        </FeedPostsArea>
       </div>
       <BottomNav active="feed" />
     </>
