@@ -1,0 +1,263 @@
+# Learnings & Decisions Log
+
+This document is a durable record of the challenges, technical trade-offs, and key decisions made during the development of Kaenmai.
+
+---
+
+## Infrastructure & Core Architecture
+
+### Supabase direct browser calls blocked by corporate networks
+**Problem:** Some corporate networks (Cisco Umbrella, Zscaler) intercept `*.supabase.co` TLS certificates, causing browser→Supabase calls to fail with cert errors.
+**Decision:** Hard rule — zero browser→Supabase calls. All client-side fetching goes through Next.js API routes on the app's own domain. Supabase Realtime was replaced with polling.
+
+### Replaced Supabase Realtime with polling
+**Problem:** Realtime uses WebSocket connections directly to `*.supabase.co`, blocked by same corporate cert interception.
+**Solution:** Notifications poll every 20s; messages poll every 5s while a conversation is open. These intervals are fine for a beta; real-time feel can be restored later with server-sent events through the app's own domain.
+
+### Vertical slicing with components in feature subdirectories
+**Decision:** To maintain the "feature module" pattern, components used exclusively by a feature should live in `src/features/<feature>/components/`. This prevents the global `src/components` from becoming cluttered and makes the feature truly self-contained and easier to move or delete.
+
+### Module resolution and path strictness
+**Problem:** During the implementation of the Admin Vattam management, an import error occurred because of an incorrect relative path (`../vattamActions` instead of `./vattamActions`).
+**Lesson:** Next.js and Turbopack are strict about module resolution. When organizing features into nested subdirectories (like `src/features/<feature>/components/`), always carefully verify the relative path of imports for sibling files or files in the feature's root directory.
+
+### Server Actions and Client Component data refresh
+**Decision:** To keep the implementation simple for the Admin UI, `window.location.reload()` was used after successful `create` or `update` operations in a Server Action. While a more elegant solution would be using `useOptimistic` or manual client-side state updates, a page reload ensures the authoritative data from the server is always reflected in the UI, especially when multiple users might be managing the same data.
+
+---
+
+## Data & Schema
+
+### `type="month"` for affiliation date inputs
+**Problem:** `type="date"` on iOS Safari renders completely blank when empty — no placeholder, no visual affordance. Users had no idea the field was a date picker.
+**Solution:** `type="month"` renders a proper month/year picker on mobile. PostgreSQL's `date` column accepts `YYYY-MM` and coerces it to the first of the month.
+
+### Follows and connections are independent social primitives
+**Decision:** Disconnecting a connection does NOT remove follows. Both are deliberate, separate user actions. This means a user may still see a disconnected person's posts in their feed (because they still follow them). This is expected behaviour — if a user wants to stop seeing posts, they must explicitly unfollow from the Connections → Following section.
+**Why this matters:** It matches how real social networks work (Twitter/X: unfollow ≠ unfriend). Users who disconnect may still want to follow each other's content.
+
+### `auth.uid()` returns NULL when using the service role key
+**Problem:** RPCs written with `auth.uid()` to identify the current user return `NULL` when called server-side via the service role key. The service role bypasses the JWT context that normally populates `auth.uid()`. This caused `vattam_people()` to return empty results for every caller — `profile_id <> NULL` is always false in Postgres, eliminating all rows.
+**Diagnosis:** Running `select auth.uid()` via `supabase db query --linked` confirmed it returns `null`. The existing `people_with_shared_affiliations` RPC had the same design but was never caught because it was rewritten early in development to accept `p_user_id text`.
+**Rule:** Never use `auth.uid()` inside RPCs called from server-side code. Always accept an explicit `p_user_id text` parameter and pass `session.user.id` from the TypeScript caller. The existing RPC table in this doc reflects this — all RPCs take `p_user_id`.
+**Fix:** Migration `20260823130000_fix_vattam_people_user_id.sql` — dropped the old `vattam_people(uuid)` signature, replaced with `vattam_people(uuid, text)`.
+
+### RLS policy `with check` does not auto-cast `uuid = text`
+**Problem:** Postgres implicitly casts `uuid` to `text` in `WHERE` clauses and joins, but **not** in RLS policy `with check` or `using` expressions. `(select auth.uid()) = profile_id` where `profile_id` is `text` throws `operator does not exist: uuid = text` in a policy but works fine in a query.
+**Fix:** Explicit cast in all RLS policies: `(select auth.uid())::text = profile_id`. The existing pre-Vattam migrations used this pattern implicitly (it worked because older tables' `profile_id` columns were also `uuid` at migration-write time). As of the Vattam migration, `profiles.id` is `text`, so all new FK columns referencing it must be `text` and all RLS policies must use `::text`.
+**Rule:** When writing RLS policies for tables where the FK target is `text`, always cast `auth.uid()::text` explicitly. Do not assume Postgres will coerce across the boundary.
+
+### `create or replace function` fails when return type changes
+**Problem:** Postgres does not allow `CREATE OR REPLACE FUNCTION` when the return type changes (new columns added to a `RETURNS TABLE`). It throws `cannot change return type of existing function`.
+**Fix:** Use `DROP FUNCTION IF EXISTS` followed by `CREATE FUNCTION` in the same migration. This is safe as long as no other DB objects depend on the function signature (views, other functions calling it). All RPCs in this codebase are called only from TypeScript — no DB-level dependents — so dropping and recreating is always safe.
+**Pattern used:** migrations `20260823150000` and `20260823160000` (feed RPC updates).
+
+---
+
+## Auth & Identity
+
+### `src/lib/auth-session.ts` — shared session creation utility
+Email sign-in and email verification callback both need to create an Auth.js session after Supabase validates the credential. Extracted into `createAuthSession(email)`:
+1. Finds or creates `authjs_users` row by email
+2. Auto-follows admin if not already following
+3. Inserts into `authjs_sessions` (30-day expiry)
+4. Sets `__Secure-authjs.session-token` (prod) or `authjs.session-token` (dev) cookie
+Used by: `src/app/auth/actions.ts` (`signInWithEmail`) and `src/app/auth/callback/route.ts`.
+
+### `allowDangerousEmailAccountLinking` can silently merge unrelated accounts
+**Problem:** Auth.js's `allowDangerousEmailAccountLinking: true` merges any incoming OAuth account into an existing `authjs_users` row that shares the same email — or, critically, if a stale `authjs_accounts` row exists with the same `providerAccountId`, Auth.js trusts that link without verifying email. During alpha testing, `kaenmai.admin@gmail.com`'s Google `providerAccountId` was associated with Kishore's `authjs_users` row from early testing. Every subsequent login from that Google account resolved to Kishore's session.
+**Why `allowDangerousEmailAccountLinking` is still needed:** Same person using Google AND LinkedIn should land on one profile, not two isolated ones. The flag enables this.
+**Fix:** Keep `allowDangerousEmailAccountLinking: true` but add a strict check in the `signIn` callback: when an incoming `providerAccountId` is already linked to an existing user, verify that user's email exactly matches the incoming email. Block if they differ. See `src/auth.ts` `signIn` callback.
+**DB fix:** Manually delete the wrongly-linked `authjs_accounts` row via `supabase db query --linked`. Always verify `authjs_accounts` rows after any testing with multiple accounts on the same device.
+
+### Auth.js v5 beta.32 + database strategy: Credentials provider does not persist sessions
+**Problem:** With `strategy: "database"`, the Credentials provider's `authorize()` function runs correctly and returns a user object — but Auth.js never calls `adapter.createSession()`. The session is not written to `authjs_sessions` and no cookie is set. The user gets redirected to `/feed`, `auth()` finds no session token, and redirects back to `/login`.
+**Root cause:** Known limitation of Auth.js v5 beta — Credentials + database sessions is not fully implemented in beta.32.
+**Solution:** Bypass the Credentials provider entirely. In `signInWithEmail` (server action):
+1. Validate the password via `supabase.auth.signInWithPassword()` — Supabase owns the password hashes
+2. Look up (or create) the `authjs_users` row by email using the service role client
+3. Insert a row directly into `authjs_sessions` (30-day expiry)
+4. Set the session cookie manually via `next/headers cookies()`
+5. Redirect to `/feed`
+This replicates exactly what Auth.js does for OAuth internally. See `src/app/auth/actions.ts` `signInWithEmail`.
+
+### Auth.js session cookie has different names in dev vs production
+**Problem:** Auth.js uses `authjs.session-token` in development but `__Secure-authjs.session-token` in production (HTTPS). The `__Secure-` prefix is required by the browser spec for cookies transmitted only over HTTPS. Setting the wrong cookie name means `auth()` finds nothing and returns `null`, even though the session exists in the DB.
+**Symptom:** Email sign-in appeared to work (session created in DB, cookie set) but every page still redirected to `/login`.
+**Rule:** When manually setting the Auth.js session cookie, always use:
+```ts
+const cookieName = process.env.NODE_ENV === "production"
+  ? "__Secure-authjs.session-token"
+  : "authjs.session-token";
+```
+
+### Two separate identity systems: Supabase Auth vs Auth.js
+**Architecture:** This app runs two parallel auth systems:
+- **Auth.js** (`authjs_users`, `authjs_sessions`): used for OAuth (Google, LinkedIn) and now email/password. All protected pages call `auth()` from Auth.js. `session.user.id` is the `authjs_users.id`.
+- **Supabase Auth** (`auth.users`): used only as a password store for email users. After successful password validation, we create an `authjs_sessions` row manually.
+**Implication:** `profiles.id` matches `authjs_users.id`, NOT `auth.users.id`. These are different UUIDs for the same person. Never use the Supabase Auth user ID (`auth.users.id`) as a profile key — only use the Auth.js ID.
+**Why two systems exist:** OAuth was added first via Auth.js. Email/password was added later via Supabase Auth (for the verification email flow). The unification approach above keeps Supabase Auth as the password validator while Auth.js manages all sessions.
+
+---
+
+## UI & User Experience
+
+### Search input on mobile (navbar overlay)
+**Problem:** Fixed-width search input in a 52px navbar leaves very little space on 375px screens.
+**Solution:** Search icon expands to a full-width overlay covering the entire navbar (absolute positioned, `z-index: 20`), with a ✕ close button. `k-search-wrap` is set to `position: static` on mobile so the absolute form anchors to `k-navbar-inner`, not the 34px wrap element.
+
+### `useSearchParams()` requires Suspense boundary for static prerender
+**Problem:** Next.js App Router statically prerenders pages at build time. Any page using `useSearchParams()` can't be prerendered because search params are only available at request time. Without a Suspense boundary, Next.js fails the build with a prerender error.
+**Fix:** Wrap the component using `useSearchParams()` in a `<Suspense>` boundary. The default export is a thin shell; the actual component is `PageInner`:
+```tsx
+export default function Page() {
+  return <Suspense><PageInner /></Suspense>;
+}
+function PageInner() {
+  const searchParams = useSearchParams();
+  // ...
+}
+```
+Applied to `src/app/login/page.tsx`.
+
+### Collecting DOB for age verification is unnecessary and adds GDPR burden
+**Problem:** Storing date of birth creates a sensitive personal data obligation under GDPR — it must be listed in the Privacy Policy, included in data exports, and deleted on account removal. For a platform where age is self-declared anyway (no third-party verification), DOB gives no additional security over a checkbox.
+**Decision:** Replaced the DOB date-picker with a single checkbox: "I confirm I am 18 or older." Only `age_verified_at timestamptz` is stored — the timestamp of the confirmation. No personal data, same legal standing (self-declaration), less friction at onboarding.
+**Rule:** Only collect personal data you have a specific, current use for. If the only purpose is "verify they're 18", a checkbox achieves the same legal outcome without storing sensitive data.
+
+### `proxy.ts` vs `middleware.ts` — Next.js only accepts one
+**Problem:** Added `src/middleware.ts` to redirect `deletion_pending` users, but the repo already had `src/proxy.ts` (a Vercel-specific middleware convention). Next.js treats both as middleware entry points and throws a build error when both exist.
+**Constraint:** Edge Runtime (middleware) cannot use Supabase or Prisma — no database access available. This rules out middleware-based auth guards entirely.
+**Fix:** Deleted `middleware.ts`. Implemented deletion/age/block guards as plain async functions (`guardDeletionPending`, `guardAgeVerification`) called in each protected server component after `auth()`. Same effect, no Edge Runtime constraints.
+
+---
+
+## RLS & Security
+
+### RLS policy: `WITH CHECK` is invalid on DELETE policies
+**Problem:** Several `DELETE` policies were written with `WITH CHECK` instead of `USING`. `WITH CHECK` is only valid on `INSERT` and `UPDATE`. On `DELETE`, PostgreSQL silently ignores it in some versions or errors in others — meaning the policy was either unenforced or broken.
+**Fix:** All DELETE policies rewritten to use `USING` exclusively. Verified during the RLS audit.
+
+### RLS privilege escalation: requester could self-accept connection requests
+**Problem:** The `connection_requests` table had an UPDATE policy for `requester_id`: `USING/CHECK auth.uid()::text = requester_id`. This allowed the requester to update the `status` column to `'accepted'` without the addressee ever responding — manufacturing accepted connections.
+**Fix:** Removed the requester UPDATE policy entirely. Requesters can only `DELETE` (cancel) their own outgoing requests. Only the addressee can UPDATE status (accept/decline).
+**Rule:** On tables with multi-party state machines (pending → accepted), only the party who should change state should have the UPDATE policy. Never give the initiating party UPDATE access unless you explicitly restrict which columns they can change.
+
+### Web Push doesn't break the no-browser→Supabase rule
+**Concern:** would push notifications force browser calls to `supabase.co` (blocked by corporate DNS filters)? **No.** The browser's push subscription talks to the *browser's own* push service (`fcm.googleapis.com` / `web.push.apple.com`) — Google/Apple domains, never `supabase.co`. The only new browser→server call is `POST /api/push/subscribe`, on the app's own domain. All sending is server-side (Vercel/Postgres → push service → Supabase reads).
+
+### Send push from a `notifications` trigger, not from each action (Option C)
+**Problem:** six of the seven notification types are created by DB triggers, only `post_mention` in TypeScript. Sending push from each originating server action would duplicate recipient logic in ~7 places and drift from the triggers.
+**Decision:** one `AFTER INSERT ON notifications` trigger (the single convergence point) calls `/api/push/dispatch` via `pg_net`. Sending stays in Next.js + `web-push`; recipient logic is never duplicated (the dispatcher reads the already-correct row). This also touches **none** of the seven working notification paths — push is purely additive.
+**`pg_net`** is a Supabase-managed extension available on all tiers (same enable mechanism as the already-used `pg_cron`); its HTTP calls are async, so a dispatch failure never slows or rolls back the triggering action.
+
+### Notification `entity_id` is not always a post id — resolve before linking
+**Problem:** `post_comment` notifications store the **comment** id in `entity_id` (not the post id), so `/feed/{entity_id}` 404'd. Reactions and top-level mentions store the post id. This affected the push link, the in-app bell link, and badge-clearing — all built `/feed/{entity_id}` blindly.
+**Fix:** `resolvePostId(entity_id, entity_type)` — when `entity_type = 'comment'`, look up the comment's `post_id`. Used by the dispatch route, `getNotifications` (resolves an `href` per row server-side), and `mark_post_notifications_read` (matches comment rows via the comments→post join).
+**Rule:** never assume `notifications.entity_id` is a post id — resolve by `entity_type`.
+
+### The app-icon badge must track the true unread count, not be set-once
+**Problem:** the push handler *set* the badge but nothing cleared it; and clearing on tap to zero would be wrong if other items are unread.
+**Fix:** the badge always syncs to the authoritative `/api/notifications/count` total (bell + messages) — on app mount, every poll, and after read actions. The SW clears on tap; the app re-syncs on load. Opening a post/conversation marks *those* notifications read so the count (and badge) drops precisely. iOS on-device confirmed; Android launcher badges are OEM-dependent.
+
+### iOS doubles the app name if the push `title` is also the app name
+**Problem:** an installed iOS PWA shows the app name (\"Kaenmai\") in the notification header **and** the payload `title` as the bold first line — so `title: \"Kaenmai\"` printed \"Kaenmai / from Kaenmai / <message>\".
+**Fix:** put the actual action in `title` (e.g. \"X commented on your post\"), leave `body` empty. iOS then shows the app name once (header) and the action once (title).
+
+### Service worker must cache nothing unless you version it
+**Decision:** the PWA service worker has no `fetch` handler and caches nothing. It exists only for installability (iOS requirement) and to host push handlers. An unversioned cache is the classic way a service worker serves stale pages and appears to \"break\" a live site — avoided entirely by caching nothing.
+
+### Advice disclaimer for topic circles — Terms + fine print, not marketing copy
+**Problem:** most Vattams are harmless hobby/professional topics, but **Finance** and **Fitness** can attract member posts that stray toward regulated advice (investment solicitation under MiFID II / FCA / SEC-FINRA; medical/health advice). The risk is in the *content*, not the circle names — and Vattams are app-owner-seeded (users can't create them), so there is no naming-abuse surface.
+**Rejected:** appending the caveat to `vattams.description`. That field renders in *two* places — the discovery card (marketing blurb) and the detail header — so a disclaimer there would pollute browse copy on every tile and read as cold/ominous, while banner-blindness means it wouldn't reliably reach the poster either. Worst of both.
+**Decision (two layers):**
+1. **Binding text in the ToS** (§3 acceptable use): member content — naming Finance and Fitness — is peer discussion, not professional financial/investment/legal/medical advice, and not a recommendation or solicitation. Users already accept the ToS; this is the load-bearing legal version, at zero UX cost.
+2. **In-product surfacing** via a nullable `vattams.disclaimer` column, populated only for Finance and Fitness, rendered by `VattamDisclaimer` as small italic muted fine print on the Vattam **detail page only** (`/discovery/[slug]`) — never on the discovery card, never in the Kalam feed. So browse copy stays marketing and the note appears once a member is actually reading the circle.
+**Deploy-order safety:** `VattamDisclaimer` self-guards on a truthy value, so the app is safe to ship before or after the migration — a missing/undefined column simply renders nothing. Migration `20260901100000_vattam_disclaimer.sql`.
+**Update (4 Sep 2026):** the circles were renamed in the Vattam-list migration, so the disclaimers moved with the content risk — Fitness's medical caveat now sits on **Sports** (which absorbed Fitness) and Finance's investment caveat on **Entrepreneurship** (which absorbed Finance). The regulated-advice topics still exist inside those broader circles; the ToS §3 binding text is unchanged.
+
+### Rate limiting by counting recent rows, not a new table (anti-spam)
+**Problem:** nothing capped the *velocity* of content creation — a user or compromised account could flood posts, comments, messages, connection requests, or the moderation queue. (The 150-connection / 1,000-follow caps limit *totals*, not rate.) Roadmap Bucket 1, item #1.
+**Decision — count the caller's own recent rows in a sliding window, in the server action:**
+- **No `rate_limits` table.** Every target table already has `created_at` and is indexed on its owner column, so `checkRateLimit` (`src/lib/rate-limit.ts`) runs one head-only COUNT (`.select(\"id\", { count: \"exact\", head: true }).eq(owner, uid).gte(\"created_at\", since)`) — the same idiom as the `/admin` metrics. No new writes, no pruning, self-cleaning.
+- **Enforced in the action, before the insert**, returning the existing `ActionResult` shape — mirroring the connection-count precheck already in `sendConnectionRequest`. Not a DB trigger: keeps per-action friendly messages and stays unit-testable with the Supabase mock.
+- **Fails open.** If the COUNT query errors, the action proceeds. A rate meter must not turn an internal DB blip into user-visible \"can't post\" (error-handling rule: recover quietly internally); flooding needs many *successful* checks, so one leaked check is harmless.
+- Limits live in `RATE_LIMITS` (`src/lib/constants.ts`), next to the network-limit constants. Scope (first pass): `createPost`, `addComment`, `sendMessage`, `sendConnectionRequest`, `submitReport`. Sliding window (not fixed bucket) → no reset-edge burst.
+**No migration** — pure app-layer + tests. Ships independently of any pending schema change.
+
+### Admin moderation: soft-delete for removal, hard-delete stays the author's
+**Problem:** `/admin` could change a report's `status` but nothing let a moderator *act* on the content, and no action was recorded (who/when). Needed real capabilities + an audit trail (roadmap Bucket 1; DSA groundwork).
+**Decisions:**
+- **Soft-delete for admin removal** (`removed_at/removed_by/removed_reason` on `posts` and `comments`), distinct from the author's own `deletePost`/`deleteComment` which stay **hard delete** (GDPR erasure — a different concept, left untouched). Soft-delete keeps the row addressable for the audit trail and makes removal reversible (appeal groundwork).
+- **Suspension = a third `account_status` value** (`'suspended'`). The feed/discovery/vattam RPCs already filter `account_status = 'active'`, so suspended authors drop out with no RPC change; `guardDeletionPending` gained a second branch → `/account-suspended`.
+- **Read-path filtering is the regression risk.** Every path surfacing a post/comment must exclude `removed_at`: the `feed`/`vattam_feed`/`search_posts` RPCs (migration `20260901130000`) and the `getPost`/`getPublicPost`/`getComments` queries + their comment counts. Deliberately NOT filtered: `/admin` metrics (aggregate history) and the GDPR data export (the user's own authored content).
+- **Audit log is fail-open** (`logModerationAction`): a logging failure never rolls back the moderation action. Each admin action logs last.
+**Migration drift found & reconciled:** the live `search_posts` was `search_posts(p_user_id text, p_query text) SECURITY DEFINER` — hand-applied and never captured in a migration (the repo's migration defined the older `search_posts(p_query)` `auth.uid()` version). Migration `20260901130000` captures the true live definition, adds the `removed_at` filter, and adds the previously-missing `account_status = 'active'` filter.
+**Live-DB changes:** three migrations (`20260901110000`–`130000`); the rest is app code.
+
+### Vouch threshold lowered N=2 → N=1 for the single-root alpha (4 Sep 2026)
+**Symptom:** the admin (a seeded root) vouched a member; the `affiliation_vouched` notification fired, but the member stayed T0 and remained Kalam-gated. **Not a bug — N=2 working as designed:** promotion needs 2 *counted* (anchored) vouches, but the alpha has effectively **one** root, so a second anchored voucher can't exist and the verification graph can never ignite (the sparse-network trap the plan's §3.2 flagged for era-overlap, here hitting the count itself).
+**Decision:** lower `AFFILIATION_TRUST.VOUCHES_FOR_T1` to **1** for the alpha — at this scale the admin *is* the root, so one anchored vouch promoting is the right trade.
+**Revisit and raise (≥2)** once multiple independent roots exist, to restore resistance against a single compromised root. Documented in `constants.ts` and the plan's open-questions.
+**Backfill:** promotion only runs on a *new* vouch, so anyone vouched *before* the lowering stayed T0 despite now qualifying. Migration `20260904200000` promotes T0 affiliations that already have ≥1 counted vouch and grants those profiles `can_vouch` (idempotent, data-only).
+
+### Notification badge sits next to the name, not at sentence end (4 Sep 2026)
+The verified badge first rendered after the whole notification *label* (\"X sent you a message ✓\") because the actor name was baked into a single label string. Fixed by splitting `NOTIF_LABELS` into `NOTIF_SUFFIX` (the action text only) and rendering `<name><VerifiedBadge/> + suffix` as JSX, so the badge sits immediately after the name like every other surface.
+
+### Verified badge — derived from a T1 affiliation, shown everywhere (4 Sep 2026)
+A member gets a \"verified\" mark next to their name once they have ≥1 confirmed (**T1**) affiliation. **Derived live, never stored** — computed from `affiliations`, not the stale unused `profiles.is_verified` column (which would go stale the moment a member's last T1 is removed; that column is left untouched, a possible later drop).
+**Two mechanisms, matched to each surface's data source** (there is no shared name-render component — every surface renders the name inline):
+- **RPC-fed surfaces** (feed, Kalam, discovery, search, Vattam people): compute inline in SQL — `exists (select 1 from affiliations a where a.profile_id = pr.id and a.verification_tier = 'T1')` — appended as `author_is_verified` / `is_verified`. Migration `20260904190000` DROP+CREATEs the six RPCs (return-type change); bodies were copied **from the live `pg_get_functiondef`**, not the migration history, because several had drifted (e.g. `search_people` is `plpgsql` with the sort/org-filter signature and never got `shared_vouches`) — copying live avoids silently reverting drift.
+- **Plain `.from()` surfaces** (single post, comments, profile, conversations, notifications, connections/following/requests): a batch helper `getVerifiedProfileIds(ids): Set<string>` (`src/features/affiliations/verified.ts`) — one query, **fail-soft** (empty Set on error, so a trust hiccup never breaks a page showing a name) — called once per surface, then `is_verified` stamped per person.
+**The mark is a distinct Kaenmai teal shield-with-check** (`VerifiedBadge`, `src/features/affiliations/verified-badge.tsx`), deliberately NOT a clone of X's / Instagram's checkmark (trademarked). Pure presentation, no `@/auth` import (mirrors `trust-badge.tsx`), returns null when unverified so callers render it unconditionally.
+
+### Kalam is intent-only — plain tagged posts don't belong there (4 Sep 2026)
+**Bug found post-merge:** `vattam_feed` pulled *every* post tagged to a Vattam and used `intent` only for ranking — so a plain `#Vattam` post (intent null) from an unconfirmed (T0) author appeared in the Kalam. That contradicted the surface's own framing (\"asks, offers & shares\") and leaked past the slice-8 gate (which blocks T0 from *intent* posts but not from plain tagged posts).
+**Fix:** `vattam_feed` now filters `where p.intent is not null` (migration `20260904180000`, CREATE OR REPLACE — same return type). Applies to the caller's own posts too, so the Kalam is uniformly intent-only. This makes the two rules reinforce: only T1 authors can create intent posts, and only intent posts appear in the Kalam → only confirmed people are ever in a Kalam. Plain tagged posts remain in the main feed.
+
+### Affiliation trust — slice 8: Kalam T1 gate binds to intent-typed posts (4 Sep 2026)
+Final slice. The plan says \"posting into a circle's Kalam requires T1\", but two model facts complicate the literal reading: (1) a Vattam is an interest circle with **no organization**, so \"T1 for this circle\" has nothing to bind to — the gate instead requires **≥1 T1 affiliation anywhere** (the author is community-verified *somewhere*, matching the real threat: a forged *identity*). (2) **Every** post is technically a Kalam post — all posts carry a mandatory `#`/`##` tag and `vattam_feed` includes them regardless of `intent` (intent only affects ranking) — so gating \"all Kalam posts\" would block all T0 posting, far broader than the §2.4 threat. So the gate binds to the **intent-typed** post (Ask/Offer/Share): the distinctive Kalam action that fires `kalam_match` notifications to affiliated strangers (the actual consent-free injection-with-notification vector). Plain tagged posts stay open to T0.
+Enforced in `createPost` (a head-count of the author's `verification_tier='T1'` affiliations), behind `AFFILIATION_TRUST.KALAM_REQUIRES_T1` — a one-line off switch, **no migration**, so the gate can be lifted instantly if cold-start friction bites.
+**Deploy caveat:** shipped ON while all live members are T0, so Ask/Offer/Share is frozen until roots are seeded (`/admin` → Verified roots — a seeded root is T1 directly, so the admin can post at once) and vouching propagates others to T1.
+
+### Affiliation trust — slice 1: schema foundation applied (4 Sep 2026)
+First build slice of the trust plan (`docs/affiliation-trust-plan.md`). Migration `20260904140000_affiliation_trust.sql`: `affiliations.verification_tier text default 'T0'` (CHECK T0/T1), `profiles.can_vouch boolean default false` (the hidden anchor capability), and a `vouches` table `(voucher_id text, subject_affiliation_id, organization_id, counts boolean, created_at)` unique on `(voucher_id, subject_affiliation_id)`. **Data-model only — every default means zero behaviour change** (all existing affiliations are T0, no profile can_vouch). `voucher_id` is `text` (identity columns are text since Auth.js); `vouches` is world-read + `revoke all from anon, authenticated` (§3), written only via the service role in the later vouch action. `AFFILIATION_TRUST.VOUCHES_FOR_T1 = 2` constant added next to the network limits. Applied + verified (columns present, RLS on, no anon grants).
+**Tooling gotcha:** `supabase db query --linked --file` returns only the **last** statement's result set when a file contains multiple `select`s — the earlier ones run but their output is dropped. Run each verification `select` in its own file/invocation rather than batching them, or a passing check looks like it \"returned nothing\".
+
+### Affiliation trust: grade, don't gate (design, not yet built)
+**Problem (brainstormed 4 Sep 2026):** affiliations are the product's trust primitive but are **self-asserted, unverified free text**. A bad actor types \"SAP\", picks the same org row everyone else does, and is inside that cluster — listed in discovery, reading/posting that Vattam's Kalam, sending connection requests. The gate is \"did you *type* SAP,\" not \"can you prove it\": a **claim, not a credential.** A forged affiliation **counterfeits trust** (it doesn't steal data), so it is never *solved*, only made *uneconomical*.
+**Threat-model findings:** (1) the most *dangerous* attacker (social engineer using \"fellow ex-SAP!\" to manufacture rapport) and the most *common* one (vanity/gray-zone claims — interviewed-at, took-a-MOOC) need **opposite** treatments — a barrier vs a soft signal — so a binary verified/not serves neither. (2) The **accept-gate is the load-bearing existing defense**: DMs and `@`-mentions already require an *accepted* connection, so a forger's active reach is throttled by others' judgment. The one consent-free write path into a circle — **Kalam posting** (+ its `kalam_match` notifications) — is the **top attack vector.**
+**Hard constraints:** defunct/old affiliations can't be verified by any authority (no `@company.com`, no HR) — and those are the *headline* use case, so corporate-email verification can't be a universal gate; verification friction hits cold-start (the #1 product risk); identity (OAuth) ≠ affiliation.
+**Decision — grade, don't gate.** Don't block entry; attach a **confidence tier** per affiliation and let *reach scale with confidence*. Everyone still gets in (cold-start preserved), but dangerous actions cost trust a forger lacks. **Two visible tiers, not three:** T0 \"self-claimed\" (default, read-only in Kalam) → T1 \"community-verified\" (N members who share the org **vouch**; unlocks **Kalam posting** + a \"✓ confirmed\" badge + discovery-ranking boost). The would-be third tier collapsed into a **hidden `can_vouch` capability** (not a badge) — it was conflating *claim-trust* with *vouching-authority*. **Member vouching is the only organic earn-path** — domain email (verifies the wrong population: current employees of still-existing orgs, opposite of the past/defunct headline case) and LinkedIn match (OAuth returns `openid email profile` only — no employment; partner APIs are gated/paid and still self-asserted) were both **rejected**. Clusters are **bootstrapped by admin-seeding** a few known-good roots (T1 + `can_vouch`); from there the web-of-trust grows peer-to-peer, carrying the defunct-institution cohort no institution can verify. **Same-org is enough to vouch — no time-period overlap** (era-overlap is self-defeating in a low-density network; may return later as a ranking weight, never a gate). It compounds into a self-policing cluster and is the **moat** (a web-of-trust over a shared past — hard for LinkedIn to replicate). **Ranking:** the badge is binary for humans, but the ranker reads the raw vouch count (continuous), so two display tiers lose no ranking gradient.
+**Rejected:** document upload / hard signup verification — fails the defunct-institution headline case, is a GDPR liability (storing employment docs), and taxes cold-start worst.
+
+### Single-post page reuses `PostMenu` for edit/delete (one editor, not two)
+**What:** the post detail page (`/feed/[id]`) used a separate `EditPostButton` (a `✏️` icon opening an editor with a row of clickable Vattam chips) + `DeletePostButton`, while the feed card used `PostMenu` (the `···` dropdown whose edit mode is the TipTap editor with inline `#`/`##` autocomplete and the \"Type # to tag a Vattam or ## to tag a topic — required\" hint). Result: two divergent edit UIs, and the detail page's chip-based one predated `##topic` tagging so it couldn't tag topics at all. Fixed by rendering the same `PostMenu` on the detail page (it needs `myVattamIds`, so the page now also calls `getUserVattams`). `EditPostButton` and `DeletePostButton` had no other callers and were deleted (with `DeletePostButton`'s 4-test suite) in the same change.
+**Why it laid out correctly:** `PostMenu`'s edit mode returns a full-width column as the component's entire output, and it sits as a sibling of the `flex:1` author-info div in a horizontal author row — identical structure on both surfaces, so the layout the feed already proved carries over unchanged.
+**Delete must navigate, or the detail page 404s.** `deletePost` only `revalidatePath(\"/feed\")`s; it does not (and can't usefully) revalidate `/feed/[id]`. On the feed card, deleting and staying put is fine — the card just vanishes on the next render. On `/feed/[id]` the current route's post is now gone, so a re-render hits `notFound()` → a bare 404 (this was a latent bug even with the old `DeletePostButton`, which also never navigated — unifying on `PostMenu` just made delete easy to reach from the detail page and surfaced it). Fix: `PostMenu.handleDelete` does `router.push(\"/feed\")` on success. Graceful on both surfaces — a benign feed refresh from a card, a return-to-feed from the detail page. Regression test: `post-menu.test.tsx` asserts delete → `router.push(\"/feed\")`, and no navigation on error. That test stubs `@tiptap/react` (`useEditor`/`EditorContent`) and `@/features/reports/actions` — `PostMenu` pulls in `ReportModal → reports/actions → @/auth`, and live next-auth/TipTap don't load in jsdom (the same reason composers are tested at the integration layer, not render-tested).
+
+### Profile Posts section — PostgREST embed relationship is named after the table, not the FK column (6 Sep 2026)
+**What:** added a \"Posts\" section to `/people/[id]` (below Interests & Skills), showing an author's posts newest-first, **only when the viewer is a mutual accepted connection** (`isConnected && !isAnyBlock`). Backed by `getPostsByUser(authorId, viewerId)` in `posts/queries.ts`.
+**The bug (feature shipped but showed nothing):** the first version embedded the Vattam tags as `post_vattams ( vattam (id, name, emoji, slug) )`. There is **no relationship named `vattam`** — the `post_vattams` FK column is `vattam_id` referencing `public.vattams`, so PostgREST names the embed after the **foreign table (`vattams`)**, not the singular `vattam` nor the FK column. An unknown relationship name makes PostgREST error on the *whole* `.select()`, so `if (error) throw error` fired and no posts ever rendered. Tests were green because the thenable-self mock never exercises real relationship resolution, and **no test covered the new function at all** (the real miss — new behavior shipped untested).
+**Fix:** embed as `post_vattams ( vattams (id, name, emoji, slug) )` — matching the already-working `src/features/privacy/actions.ts` (`post_vattams(vattams(name, slug))`). To alias the key, prefix it: `vattam:vattams(*)` (as `vattam/queries.ts` does). Also populated real `comment_count`/`reaction_count`/`my_reaction` (the first version hardcoded them to 0, so the reaction bar was dead) by batching count queries over the post ids, mirroring `getPost`.
+**Rule:** a PostgREST embedded select names the relationship after the **foreign table**, not the FK column or a singular guess. When embedding, copy the name from an existing working query for that table, or alias explicitly with `alias:table(...)`. And: every new query function gets a test — a passing suite with an untested new function proves nothing (see the testing rule).
+
+### Generated DB types wired into the Supabase clients (6 Sep 2026)
+**What:** `src/lib/database.types.ts` is generated from the live schema (`npm run gen:types` → `supabase gen types typescript --linked`) and the three Supabase clients (`server.ts`, `admin.ts`, `client.ts`) are typed with the `Database` generic. This is the structural fix for the profile-Posts bug class: a wrong embed relationship name or column now fails `tsc` at build time (Vercel runs `tsc`), instead of erroring only at runtime against live PostgREST — which the mocked test suite can never catch (the thenable-self mock doesn't resolve relationships).
+**Blast radius was small:** fully typing the clients surfaced only 8 errors across 6 files, all narrow fixes — and **one was a real latent bug**: the GDPR data export (`privacy/actions.ts`) selected `created_at` from `authjs_users`, a column that doesn't exist (the Prisma `User` model has no `created_at`), so the select silently failed and `member_since` was **always null**. Now sourced from `profiles.created_at` (regression test in `privacy.actions.test.ts`). The types caught a bug that had shipped unnoticed — the payoff of typing beyond just the embed-name class.
+**Freshness:** `npm run check:types-fresh` (`scripts/check-types-fresh.sh`) regenerates to a temp file and diffs the committed one; wired into the pre-push hook after `npm test`. Best-effort — self-skips when offline / no `.env.local` / no supabase CLI; CI can't run it (no DB creds, Supabase mocked). So: **after any migration, `npm run gen:types` and commit the result with the migration.**
+**Rule:** the generated types are the enforced source of truth for schema *mechanics*; ARCHITECTURE + `docs/data-model.md` are for *meaning* and the FK/embed map. Type new query surfaces against the client (don't `as`-cast away the safety except at genuinely-dynamic edges like the one computed-key update payload).
+
+### FeedSwitcher UX — segmented control pill
+**What:** the `FeedSwitcher` on the `/feed` page was redesigned from two independent buttons to a single segmented control (a pill-shaped toggle) and repositioned below the `PostComposer`, aligned to the right.
+**Why:** the previous design of two separate buttons was visually disjointed and didn't clearly signal they were part of the same selection group. A segmented control (pill) provides a more cohesive \"on/off\" or \"two-face\" UX that follows modern design patterns. Repositioning it below the composer puts the view-switching action closer to the primary feed-consumption area.
+
+### Feed view switch has no loading feedback — dim the posts region in place (7 Sep 2026)
+**Problem:** the Kaenmai / My Posts switcher navigates via `router.push('/feed?view=…')` — a **search-params-only change on the same route segment**. Next.js does NOT show the route's `loading.tsx` for that: the server component re-runs its queries silently and the old posts just sit there until the new ones replace them. No feedback, which reads as a dead UI (especially in standalone PWA mode, where there's no browser loading bar).
+**Decision — `FeedPostsArea` wrapper, dimmed in place over placeholder skeletons:**
+- A client component wraps **only the switcher row + posts region**; the `PostComposer` (and greeting, nav) stay outside, so they never flicker or dim. The posts render into it as RSC `children` (the server page keeps building the empty-state/cards — `PostCard` stays a server component, no post data is serialized into the client).
+- On switch click the wrapper sets `pendingView` and immediately renders the posts region **dimmed (`opacity: 0.45`) + `inert`** — the old posts stay visible as context (product decision: dimmed/disabled beats empty placeholder skeleton cards; an in-place state change reads faster and preserves position). `inert` (React 19 boolean prop) handles pointer-events, focus, and a11y in one; `aria-busy` announces the wait.
+- **Release signal:** the server page passes `view` (from `searchParams`) as a prop. When a render arrives where `view` differs from the value captured at click time, the new data has landed → dimming releases in the same render the new posts appear. A **fail-soft 8s timeout** releases a stuck state if navigation resolves without the view prop ever changing (fast A→B→A click whose final URL equals the starting URL — the view prop can't distinguish \"same data arrived\" from \"nothing happened\").
+- **No-op clicks do nothing:** clicking the already-active tab issues no navigation and no dimming. The guard compares against `pendingView ?? view` (the *effective* view), so a fast A→B→A double-click still issues both navigations (last one wins) instead of swallowing the second click against a stale prop.
+- `FeedSwitcher` gained an optional `onSwitch` callback — the wrapper delegates navigation through it; without the prop it keeps its own `router.push` (standalone usage, existing tests unchanged).
+**Test note:** jsdom does not implement the reflected `inert` IDL property (`element.inert === undefined`); assert on the `inert` **attribute** (`toHaveAttribute(\"inert\")`) — React 19 renders `inert=\"\"` when true and omits it when false, which is the real contract.
