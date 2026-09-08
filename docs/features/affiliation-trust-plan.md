@@ -7,7 +7,7 @@ admin-curated alpha (where invite-curation already limits who is in).
 This document is the design record for how Kaenmai defends the one asset the whole
 product rests on: **the credibility of "you and this person share a real past."**
 Read it alongside the "Affiliation trust: grade, don't gate" entry in
-[`docs/decisions.md`](./decisions.md)'s decisions log.
+[`docs/architecture/decisions.md`](./decisions.md)'s decisions log.
 
 ---
 

@@ -20,7 +20,7 @@ event → existing path inserts notifications row
 
 - **Opt-in** is per-device in Profile → Privacy & data (user gesture; feature-detected; supports enabling and turning off).
 - **`web-push@3.6.7`** is pinned. Justified per the dependency rule: VAPID signing + payload encryption is security-sensitive crypto, not something to hand-roll.
-- **Activation runbook:** see [`docs/pwa-push-plan.md`](./pwa-push-plan.md).
+- **Activation runbook:** see [`docs/features/pwa-push-plan.md`](./pwa-push-plan.md).
 
 ## App-icon Badge (Layer 3)
 The badge always reflects the true unread total (bell + messages) from `/api/notifications/count`:
