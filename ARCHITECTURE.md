@@ -53,4 +53,4 @@ Detailed specifications are split into the following documents:
 
 ## Feature Plan
 
-For the current shipping status and planned future phases, see the [`docs/roadmap.md`](./docs/roadmap.md).
+For the current shipping status and planned future phases, see the [`docs/product/roadmap.md`](./docs/product/roadmap.md).

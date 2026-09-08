@@ -65,6 +65,8 @@ validation benefit yet.
 - Mobile app (React Native + Expo) — 🟢 L (the PWA covers mobile for now)
 - Multi-region infra / EU data residency — 🟢 L (Stage 3+ per README)
 
+**Note**: These will be moved to `/docs/features/` in the next refactor.
+
 ---
 
 ## Recommended sequencing
