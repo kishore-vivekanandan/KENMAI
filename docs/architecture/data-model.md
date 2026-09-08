@@ -76,7 +76,7 @@ All user-identity columns (`profiles.id`, `author_id`, `profile_id`, `follower_i
 ## ER Diagram (Foreign Keys)
 
 Every relationship below is derived from the `Relationships` metadata in the
-generated types (authoritative). `profiles.id` = `authjs_users.id` (1:1; see [docs/auth.md](./docs/auth.md)). All identity columns are `text`.
+generated types (authoritative). `profiles.id` = `authjs_users.id` (1:1; see [docs/architecture/auth.md](./docs/architecture/auth.md)). All identity columns are `text`.
 
 ```mermaid
 erDiagram
@@ -151,7 +151,7 @@ time — the typed client rejects it).
 explicitly instead): `reactions.post_id`, `comments.post_id`,
 `messages.conversation_id`, `notifications.entity_id`. `entity_id` in particular is
 polymorphic (message id / post id / comment id by `entity_type`) — resolve it with
-an explicit lookup, never an embed (see [docs/decisions.md](./docs/decisions.md) "Notification `entity_id`…").
+an explicit lookup, never an embed (see [docs/architecture/decisions.md](./docs/architecture/decisions.md) "Notification `entity_id`…").
 
 ---
 
