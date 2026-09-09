@@ -207,7 +207,7 @@ export default async function ProfilePage() {
 
           {/* 2. Active sessions */}
           <p style={{ fontSize: "0.85rem", fontWeight: 600, color: "var(--text-primary)", margin: "0 0 0.5rem" }}>Active sessions</p>
-          <SessionList sessions={sessions || []} currentSessionToken={currentSessionToken} />
+          <SessionList sessions={sessions || []} currentSessionToken={currentSessionToken} userId={userId} />
 
           <hr style={{ border: "none", borderTop: "1px solid var(--card-border)", margin: "1.25rem 0" }} />
 

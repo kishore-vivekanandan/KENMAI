@@ -8,15 +8,13 @@ import { useRouter } from "next/navigation";
  * @param sessions - Array of active sessions
  * @param currentSessionToken - Session token of the current session
  */
-export function SessionList({ sessions, currentSessionToken }: { sessions: any[], currentSessionToken: string }) {
+export function SessionList({ sessions, currentSessionToken, userId }: { sessions: any[], currentSessionToken: string, userId: string }) {
   const [isRevoking, setIsRevoking] = useState(false);
   const router = useRouter();
   
   const handleRevokeAll = async () => {
     setIsRevoking(true);
     try {
-      // Get the first session's user ID (all should belong to the same user)
-      const userId = sessions[0]?.userId || "";
       await revokeAllSessions(userId, currentSessionToken);
       router.push("/logout-all");
     } catch (error) {

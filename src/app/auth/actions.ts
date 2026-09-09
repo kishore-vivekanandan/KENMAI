@@ -1,13 +1,9 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { signOut as authSignOut } from "@/auth";
 import { isInvited } from "@/lib/invite";
 import { createAuthSession } from "@/lib/auth-session";
 import { createClient } from "@supabase/supabase-js";
-
-export { authSignOut as signOut };
-export { revokeAllSessions } from "@/features/sessions/actions";
 
 export async function signUpWithEmail(
   _prev: { error: string } | { success: string } | undefined,
