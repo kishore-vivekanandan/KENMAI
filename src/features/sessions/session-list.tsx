@@ -78,8 +78,8 @@ export function SessionList({ sessions, currentSessionToken, userId }: { session
         onClick={handleRevokeAll}
         disabled={isRevoking || sessions.length <= 1}
         style={{ 
-          background: "var(--danger)", 
-          color: "white",
+          background: "#c2410c", 
+          color: "#fff",
           border: "none",
           padding: "0.6rem 1rem",
           borderRadius: "6px",
@@ -87,7 +87,7 @@ export function SessionList({ sessions, currentSessionToken, userId }: { session
           fontSize: "0.85rem",
           fontWeight: 600,
           opacity: isRevoking || sessions.length <= 1 ? 0.5 : 1,
-          transition: "opacity 0.2s"
+          transition: "opacity 0.2s, background 0.15s"
         }}
       >
         {isRevoking ? "Logging out..." : "Log out of all other devices"}
