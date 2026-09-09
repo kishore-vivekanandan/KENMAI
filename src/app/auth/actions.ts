@@ -7,6 +7,7 @@ import { createAuthSession } from "@/lib/auth-session";
 import { createClient } from "@supabase/supabase-js";
 
 export { authSignOut as signOut };
+export { revokeAllSessions } from "@/features/sessions/actions";
 
 export async function signUpWithEmail(
   _prev: { error: string } | { success: string } | undefined,
