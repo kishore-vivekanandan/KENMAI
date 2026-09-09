@@ -15,6 +15,8 @@ import { ProfileVisibilityToggle } from "@/features/profiles/profile-visibility-
 import { PresenceToggle } from "@/features/profiles/presence-toggle";
 import { DataExportButton } from "@/features/privacy/data-export-button";
 import { DeleteAccountButton } from "@/features/privacy/delete-account-button";
+import { getUserSessions } from "@/features/sessions/actions";
+import { SessionList } from "@/features/sessions/session-list";
 import { EnableNotificationsButton } from "@/features/notifications/enable-notifications-button";
 import { NotificationPrefsToggles } from "@/features/notifications/notification-prefs-toggles";
 import { AvatarUpload } from "@/features/profiles/avatar-upload";
@@ -36,14 +38,17 @@ export default async function ProfilePage() {
   const userId = session.user.id;
 
   const supabase = createClient();
-  const [{ data: profile }, affiliations, { data: profileSkills }, myVattams, myBlocks] =
+  const [{ data: profile }, affiliations, { data: profileSkills }, myVattams, myBlocks, sessions] =
     await Promise.all([
       supabase.from("profiles").select("display_name, avatar_url, headline, location, bio, profile_visibility, presence_enabled, notify_interactions, notify_kalam, notify_network").eq("id", userId).single(),
       getMyAffiliations(userId),
       supabase.from("profile_skills").select("skills, interests").eq("profile_id", userId).maybeSingle(),
       getUserVattams(userId),
       getMyBlocks(userId),
+      getUserSessions(userId),
     ]);
+  
+  const currentSessionToken = session.user.sessionToken || "";
 
   return (
     <>
@@ -200,7 +205,13 @@ export default async function ProfilePage() {
 
           <hr style={{ border: "none", borderTop: "1px solid var(--card-border)", margin: "1.25rem 0" }} />
 
-          {/* 2. Activity status (online presence) */}
+          {/* 2. Active sessions */}
+          <p style={{ fontSize: "0.85rem", fontWeight: 600, color: "var(--text-primary)", margin: "0 0 0.5rem" }}>Active sessions</p>
+          <SessionList sessions={sessions || []} currentSessionToken={currentSessionToken} userId={userId} />
+
+          <hr style={{ border: "none", borderTop: "1px solid var(--card-border)", margin: "1.25rem 0" }} />
+
+          {/* 3. Activity status (online presence) */}
           <p style={{ fontSize: "0.85rem", fontWeight: 600, color: "var(--text-primary)", margin: "0 0 0.5rem" }}>Activity status</p>
           <PresenceToggle initialEnabled={profile?.presence_enabled ?? true} />
 

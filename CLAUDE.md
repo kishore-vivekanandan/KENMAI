@@ -180,3 +180,47 @@ on any new public table — so this check matters most before that date.
 - Every new learnings, any improvements should land (appropriately in relevant docs) 
 or in this .md file, so to continously get better and support the owner.
 
+## Completion and stopping rules
+
+Once the user's requested task is complete, STOP.
+
+Do not create summary documents, verification documents, status documents,
+or other artifacts unless the user explicitly requested them.
+
+Do not create additional files merely to document or prove that the work
+was completed.
+
+Validation should be limited to the minimum checks needed to establish
+that the acceptance criteria are satisfied.
+
+After:
+1. implementing the requested change,
+2. running the relevant validation/tests, and
+3. confirming there are no concrete failures,
+
+consider the task complete.
+
+Do not perform another verification pass unless the previous verification
+identified a concrete problem.
+
+Do not expand the scope of the task on your own.
+
+Never turn "verify the work" into creating documentation about the
+verification.
+
+## HARD STOP RULE
+
+Before every tool call, ask:
+
+"Does this action directly contribute to completing the user's requested task?"
+
+If NO:
+- Do not perform the action.
+- Finish the task.
+
+After successful validation:
+- Do not inspect the same thing again.
+- Do not create documentation.
+- Do not create verification artifacts.
+- Do not perform another test unless the previous test failed.
+- Respond that the task is complete.
