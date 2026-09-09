@@ -13,7 +13,7 @@ export async function getUserSessions(userId: string) {
     .from("authjs_sessions")
     .select("*")
     .eq("userId", userId)
-    .order("createdAt", { ascending: false });
+    .order("expires", { ascending: false });
   if (error) throw error;
   return data;
 }
