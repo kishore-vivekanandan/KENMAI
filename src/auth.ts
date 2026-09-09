@@ -104,7 +104,6 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     async session({ session, user, token }) {
       if (session.user && user) {
         session.user.id = user.id;
-        session.user.sessionToken = (token as { sessionToken?: string }).sessionToken;
 
         if (user.id) {
           try {

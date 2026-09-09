@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth, signOut } from "@/auth";
@@ -37,6 +38,11 @@ export default async function ProfilePage() {
   await guardAgeVerification(session.user.id);
   const userId = session.user.id;
 
+  const cookieStore = await cookies();
+  const isProd = process.env.NODE_ENV === "production";
+  const cookieName = isProd ? "__Secure-authjs.session-token" : "authjs.session-token";
+  const currentSessionToken = cookieStore.get(cookieName)?.value || "";
+
   const supabase = createClient();
   const [{ data: profile }, affiliations, { data: profileSkills }, myVattams, myBlocks, sessions] =
     await Promise.all([
@@ -48,7 +54,7 @@ export default async function ProfilePage() {
       getUserSessions(userId),
     ]);
   
-  const currentSessionToken = session.user.sessionToken || "";
+  // Removed legacy session.user.sessionToken access
 
   return (
     <>
