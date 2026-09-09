@@ -18,11 +18,12 @@ Email/password signup, signin, and password reset still use **Supabase Auth** di
 
 All server-side DB queries use the **Supabase service role key** (bypasses RLS). Access control is enforced at the application layer — every protected page calls `await auth()` and redirects to `/login` if no session. RLS policies remain in place as a safety net but are not the primary enforcement layer.
 
-## Profile Auto-creation
+## Session Management
 
-When a user signs in via OAuth for the first time, the Auth.js `session` callback automatically creates a row in `public.profiles` (id = Auth.js user UUID). This ensures every authenticated user has a profile row before any page renders.
-
-## Key Files
+The app allows users to view all active sessions and revoke all sessions except the current one.
+- **Discovery**: The `authjs_sessions` table is queried to list all active sessions for a user.
+- **Revocation**: A server action deletes all sessions for the user where the `sessionToken` does not match the current requester's token.
+- **UX**: Integrated into the Profile page under "Privacy & data".
 
 | File | Role |
 |------|------|
