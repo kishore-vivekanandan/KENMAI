@@ -19,23 +19,6 @@ export function SessionList({ sessions, currentSessionToken, userId }: { session
       router.push("/logout-all");
     } catch (error) {
       console.error("Failed to revoke sessions:", error);
-      // Could show error to user in real implementation
-    } finally {
-      setIsRevoking(false);
-    }
-  };
-  
-export function SessionList({ sessions, currentSessionToken, userId }: { sessions: any[], currentSessionToken: string, userId: string }) {
-  const [isRevoking, setIsRevoking] = useState(false);
-  const router = useRouter();
-  
-  const handleRevokeAll = async () => {
-    setIsRevoking(true);
-    try {
-      await revokeAllSessions(userId, currentSessionToken);
-      router.push("/logout-all");
-    } catch (error) {
-      console.error("Failed to revoke sessions:", error);
     } finally {
       setIsRevoking(false);
     }
