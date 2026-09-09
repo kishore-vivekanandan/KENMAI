@@ -1,3 +1,4 @@
+"use server";
 import { auth } from "@/auth";
 import { createClient } from "@/lib/supabase/server";
 
@@ -7,7 +8,6 @@ import { createClient } from "@/lib/supabase/server";
  * @returns Array of session objects
  */
 export async function getUserSessions(userId: string) {
-  "use server";
   const supabase = createClient();
   const { data, error } = await supabase
     .from("authjs_sessions")
@@ -25,7 +25,6 @@ export async function getUserSessions(userId: string) {
  * @returns Success status
  */
 export async function revokeAllSessions(userId: string, sessionToken: string) {
-  "use server";
   const supabase = createClient();
   
   // First, verify the requesting session belongs to this user
