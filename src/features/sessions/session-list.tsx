@@ -10,13 +10,16 @@ import { useRouter } from "next/navigation";
  */
 export function SessionList({ sessions, currentSessionToken, userId }: { sessions: any[], currentSessionToken: string, userId: string }) {
   const [isRevoking, setIsRevoking] = useState(false);
+  const [success, setSuccess] = useState(false);
   const router = useRouter();
   
   const handleRevokeAll = async () => {
     setIsRevoking(true);
     try {
       await revokeAllSessions(userId, currentSessionToken);
-      router.push("/logout-all");
+      setSuccess(true);
+      router.refresh();
+      setTimeout(() => setSuccess(false), 3000);
     } catch (error) {
       console.error("Failed to revoke sessions:", error);
     } finally {
@@ -74,24 +77,29 @@ export function SessionList({ sessions, currentSessionToken, userId }: { session
         )}
       </div>
 
-      <button
-        onClick={handleRevokeAll}
-        disabled={isRevoking || sessions.length <= 1}
-        style={{ 
-          background: "#c2410c", 
-          color: "#fff",
-          border: "none",
-          padding: "0.6rem 1rem",
-          borderRadius: "6px",
-          cursor: isRevoking || sessions.length <= 1 ? "not-allowed" : "pointer",
-          fontSize: "0.85rem",
-          fontWeight: 600,
-          opacity: isRevoking || sessions.length <= 1 ? 0.5 : 1,
-          transition: "opacity 0.2s, background 0.15s"
-        }}
-      >
-        {isRevoking ? "Logging out..." : "Log out of all other devices"}
-      </button>
+      <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
+        <button
+          onClick={handleRevokeAll}
+          disabled={isRevoking || sessions.length <= 1}
+          className="k-btn-outline"
+          style={{ 
+            borderColor: sessions.length > 1 ? "#fca5a5" : "rgba(0,0,0,0.12)",
+            color: sessions.length > 1 ? "#b91c1c" : "var(--text-primary)",
+            justifyContent: "center",
+            width: "100%",
+            height: "auto",
+            padding: "0.6rem 1rem",
+            borderRadius: "8px"
+          }}
+        >
+          {isRevoking ? "Logging out..." : "Log out of all other devices"}
+        </button>
+        {success && (
+          <p style={{ fontSize: "0.75rem", color: "var(--teal)", textAlign: "center", fontWeight: 500, margin: 0 }}>
+            ✓ All other sessions revoked successfully
+          </p>
+        )}
+      </div>
     </div>
   );
 }
