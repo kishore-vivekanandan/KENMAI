@@ -13,7 +13,7 @@ Full entity chain:
 
 - **authjs_users** — Auth.js user identity (id = UUID, email, name, image). 1:1 with `profiles`.
 - **authjs_accounts** — linked OAuth providers per user (Google, LinkedIn). Multiple accounts per user supported for account linking.
-- **authjs_sessions** — active browser sessions with expiry.
+- **authjs_sessions** — active browser sessions with expiry. Used to identify and revoke specific device sessions.
 - **authjs_verification_tokens** — tokens for email verification / password reset.
 
 ### Core Entities

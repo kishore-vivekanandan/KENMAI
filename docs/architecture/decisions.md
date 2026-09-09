@@ -56,6 +56,15 @@ This document is a durable record of the challenges, technical trade-offs, and k
 
 ## Auth & Identity
 
+### Session Revocation: "Log out of all other devices"
+**Problem:** Users need a way to secure their account if a device is lost or stolen by revoking all other active sessions.
+**Decision:** Implement a "Log out of all other devices" action in the Profile page.
+**Technical Implementation:**
+1. **Database**: Use a `.delete().neq("sessionToken", currentToken)` query on `authjs_sessions` to target all sessions *except* the current one.
+2. **Session Identification**: When using `strategy: "database"`, the Auth.js `session` callback does not provide the `token` object (it's `undefined`). To identify the current session, the token must be read directly from the browser cookies (`authjs.session-token` or `__Secure-authjs.session-token`).
+3. **UX Flow**: The action stays on the Profile page and provides immediate feedback via a success message and a page refresh, rather than redirecting to a separate logout page.
+**Lesson:** Don't trust the session object for the session token when using the database strategy; the cookie is the only authoritative source for the current session's identifier.
+
 ### `src/lib/auth-session.ts` — shared session creation utility
 Email sign-in and email verification callback both need to create an Auth.js session after Supabase validates the credential. Extracted into `createAuthSession(email)`:
 1. Finds or creates `authjs_users` row by email
