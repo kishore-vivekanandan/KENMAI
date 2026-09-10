@@ -1,4 +1,4 @@
-/*import { Navbar } from "@/components/navbar";
+import { Navbar } from "@/components/navbar";
 import { BottomNav } from "@/components/bottom-nav";
 
 export default function PrivacyLoading() {
@@ -17,7 +17,8 @@ export default function PrivacyLoading() {
       <BottomNav active="profile" />
     </>
   );
-}*/
+}
+/*
 import { PageSkeleton } from "@/components/page-skeleton-lite";
 import { Navbar } from "@/components/navbar";
 import { BottomNav } from "@/components/bottom-nav";
@@ -30,4 +31,4 @@ export default function Loading() {
       <BottomNav active="profile" />
     </>
   );
-}
+}*/
