@@ -181,7 +181,7 @@ export default async function ProfilePage() {
         )}
 
         <Link
-          href="/privacy"
+          href="/account/privacy"
           style={{ display: "block", textDecoration: "none", color: "inherit" }}
         >
           <section className="k-card" style={{ marginTop: "1.25rem", cursor: "pointer" }}>
