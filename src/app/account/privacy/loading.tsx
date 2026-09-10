@@ -19,7 +19,15 @@ export default function PrivacyLoading() {
   );
 }*/
 import { PageSkeleton } from "@/components/page-skeleton";
+import { Navbar } from "@/components/navbar";
+import { BottomNav } from "@/components/bottom-nav";
 
 export default function Loading() {
-  return <PageSkeleton />;
+  return (
+    <>
+      <Navbar active="profile" />
+      <PageSkeleton />
+      <BottomNav active="profile" />
+    </>
+  );
 }
