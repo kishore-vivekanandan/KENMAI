@@ -10,21 +10,14 @@ duplicating them, so there is one source of truth.
 
 When context is fresh or a new session begins, **read the project docs first** to
 pick up prior learnings and decisions — do not start from a blank slate:
-
+ 
 1. `README.md` — what the product is, the stack, env vars, repo status.
-2. `ARCHITECTURE.md` — the data model, auth architecture, RPCs, and especially the
-   **"Learnings & decisions log"** (~40 entries near the end). Most gotchas you
-   will hit are already solved and explained there.
-3. `docs/roadmap.md` — what's shipped, what's next, what's deliberately deferred.
-4. `docs/product-assessment.md` — product/UX state and the open validation risks.
-5. `docs/pwa-push-plan.md` — Web Push / PWA design and activation runbook.
-6. `docs/data-model.md` — FK map (ER diagram) + PostgREST embed cheat-sheet. Read
-   before writing any embedded `.select()`; `src/lib/database.types.ts` enforces it.
-7. `src/features/README.md` — the feature-module layout convention.
-
+ 
+understand the current project in detail reading through all documents in the /docs/architecture folder, There are also many other documents outside /docs/architecture, you dont have to read them now, but you can pick it up on need basis later.
+ 
 Also honor the auto-memory index at
 `~/.claude/projects/-Users-d065740-code-workspace-KENMAI/memory/MEMORY.md`.
-
+ 
 If a doc and the code disagree, trust the code and fix the doc.
 
 ---
