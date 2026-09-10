@@ -14,6 +14,8 @@ import { DataExportButton } from "@/features/privacy/data-export-button";
 import { DeleteAccountButton } from "@/features/privacy/delete-account-button";
 import { Navbar } from "@/components/navbar";
 import { BottomNav } from "@/components/bottom-nav";
+import { BackButton } from "@/components/back-button";
+
 
 export default async function PrivacyPage() {
   const session = await auth();
@@ -45,24 +47,7 @@ export default async function PrivacyPage() {
       <Navbar active="profile" />
       <div className="k-page">
         <div style={{ display: "flex", alignItems: "center", gap: "1rem", marginBottom: "1rem" }}>
-          <button
-            onClick={() => window.history.back()}
-            style={{
-              height: "38px",
-              width: "38px",
-              borderRadius: "50%",
-              background: "var(--card-bg)",
-              border: "1px solid var(--card-border)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              cursor: "pointer",
-            }}
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M19 12H5M12 5l-7 7 7 7"/>
-            </svg>
-          </button>
+          <BackButton />
           <h1 style={{ fontWeight: 700, fontSize: "1.25rem", color: "var(--text-primary)", margin: 0 }}>Privacy &amp; data</h1>
         </div>
 
