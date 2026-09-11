@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { submitRecoveryRequest } from '@/app/auth/actions';
-import { updateRecoveryStatus, mergeAccounts, searchProfileByEmailOrName, resolveAndMerge } from '@/app/admin/recovery/actions';
+import { updateRecoveryStatus, mergeAccounts, searchProfileByEmailOrName, resolveAndMerge, findAccountByEmail } from '@/app/admin/recovery/actions';
 import * as supabaseServer from '@/lib/supabase/server';
 import { auth } from '@/auth';
 
@@ -190,6 +190,34 @@ describe('Account Recovery Integration', () => {
       mockMaybeSingle.mockResolvedValueOnce({ data: null, error: null });
       const result = await searchProfileByEmailOrName('ghost@example.com');
       expect(result).toEqual({ error: 'No account found for that email or name.' });
+    });
+  });
+
+  describe('findAccountByEmail', () => {
+    it('should return Unauthorized if not admin', async () => {
+      setUnauthenticated();
+      const result = await findAccountByEmail('someone@example.com');
+      expect(result).toEqual({ error: 'Unauthorized' });
+    });
+
+    it('should return a null result (not an error) when no account uses the email', async () => {
+      mockMaybeSingle.mockResolvedValueOnce({ data: null, error: null });
+      const result = await findAccountByEmail('nobody@example.com');
+      expect(result).toEqual({ result: null });
+    });
+
+    it('should return a null result for an empty email without querying', async () => {
+      const result = await findAccountByEmail('  ');
+      expect(result).toEqual({ result: null });
+    });
+
+    it('should resolve the matching account with its display name', async () => {
+      mockMaybeSingle
+        .mockResolvedValueOnce({ data: { id: 'user-3', email: 'contact@example.com', name: 'Contact N' }, error: null })
+        .mockResolvedValueOnce({ data: { display_name: 'Contact Name' }, error: null });
+
+      const result = await findAccountByEmail('contact@example.com');
+      expect(result).toEqual({ result: { id: 'user-3', email: 'contact@example.com', display_name: 'Contact Name' } });
     });
   });
 
