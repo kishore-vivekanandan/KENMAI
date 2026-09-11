@@ -1,8 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { createClient as createServerClient } from "@/lib/supabase/server";
-import { updateRecoveryStatus, mergeAccounts } from "./actions";
+import { updateRecoveryStatus, resolveAndMerge, searchProfileByEmailOrName, type ProfileSearchResult } from "./actions";
 
 type RecoveryRequest = {
   id: string;
@@ -52,25 +51,20 @@ function RecoveryActions({ id, request }: { id: string, request: RecoveryRequest
   const [isPending, setIsPending] = useState(false);
   const [note, setNote] = useState("");
   const [newAccountSearch, setNewAccountSearch] = useState("");
-  const [targetUserId, setTargetUserId] = useState<string | null>(null);
+  const [target, setTarget] = useState<ProfileSearchResult | null>(null);
   const [searchError, setSearchError] = useState("");
+  const [isSearching, setIsSearching] = useState(false);
 
   async function handleSearch() {
     setSearchError("");
-    const supabase = createServerClient();
-    const { data, error } = await supabase
-      .from("profiles")
-      .select("id, full_name, email")
-      .or(`email.ilike.%${newAccountSearch}%,full_name.ilike.%${newAccountSearch}%`)
-      .limit(1)
-      .single();
-    
-    if (error || !data) {
-      setSearchError("User not found.");
-      setTargetUserId(null);
-    } else {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      setTargetUserId((data as any).id);
+    setTarget(null);
+    setIsSearching(true);
+    try {
+      const res = await searchProfileByEmailOrName(newAccountSearch);
+      if ("error" in res) setSearchError(res.error);
+      else setTarget(res.result);
+    } finally {
+      setIsSearching(false);
     }
   }
 
@@ -86,22 +80,11 @@ function RecoveryActions({ id, request }: { id: string, request: RecoveryRequest
   }
 
   async function handleMerge() {
-    if (!targetUserId) return;
+    if (!target) return;
     setIsPending(true);
     try {
-      const supabase = createServerClient();
-      const { data: oldUser, error: oldUserError } = await supabase
-        .from("profiles")
-        .select("id")
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        .eq("id", request.requested_email as any)
-        .single();
-      
-      if (oldUserError || !oldUser) {
-        throw new Error("Could not find the original account by requested email.");
-      }
-      
-      await mergeAccounts(oldUser.id, targetUserId, id);
+      const res = await resolveAndMerge(id, request.requested_email, target.id);
+      if ("error" in res) alert("Merge failed: " + res.error);
     } catch (e) {
       console.error(e);
       alert("Merge failed: " + (e as Error).message);
@@ -140,33 +123,44 @@ function RecoveryActions({ id, request }: { id: string, request: RecoveryRequest
 
       <div style={{ padding: "0.75rem", background: "rgba(0,0,0,0.1)", borderRadius: "8px", border: "1px dashed var(--text-muted)", display: "flex", flexDirection: "column", gap: "0.5rem" }}>
         <span style={{ fontSize: "0.75rem", fontWeight: 600, color: "var(--text-muted)" }}>Automated Merge (Optional)</span>
-        <div style={{ display: "flex", gap: "0.5rem" }}>
-          <input 
-            value={newAccountSearch} 
-            onChange={(e) => setNewAccountSearch(e.target.value)} 
-            placeholder="Search user by email or name..." 
-            className="k-input" 
-            style={{ flex: 1, fontSize: "0.8rem", height: "32px" }}
+        <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+          <input
+            value={newAccountSearch}
+            onChange={(e) => setNewAccountSearch(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); handleSearch(); } }}
+            placeholder="Search account to merge into, by email or name…"
+            className="k-input"
+            style={{ flex: 1, fontSize: "0.8rem", height: "34px" }}
           />
-          <button 
-            onClick={handleSearch} 
-            className="k-btn-ghost" 
-            style={{ fontSize: "0.75rem", padding: "0.5rem 1rem", height: "32px" }}
+          <button
+            type="button"
+            onClick={handleSearch}
+            disabled={isSearching || !newAccountSearch.trim()}
+            className="k-btn-primary"
+            style={{ fontSize: "0.75rem", padding: "0 1rem", height: "34px", whiteSpace: "nowrap" }}
           >
-            Search
+            {isSearching ? "Searching…" : "Search"}
           </button>
         </div>
         {searchError && <span style={{ fontSize: "0.7rem", color: "#fca5a5" }}>{searchError}</span>}
-        {targetUserId && (
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "0.8rem" }}>
-            <span style={{ color: "var(--text-success)" }}>Target User Identified ✅</span>
-            <button 
-              onClick={handleMerge} 
+        {target && (
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.75rem", fontSize: "0.8rem" }}>
+            <span style={{ display: "flex", flexDirection: "column", gap: "0.1rem", minWidth: 0 }}>
+              <span style={{ color: "var(--text-success)", fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                {target.display_name || "Unnamed account"}
+              </span>
+              <span style={{ color: "var(--text-muted)", fontSize: "0.72rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                {target.email ?? target.id}
+              </span>
+            </span>
+            <button
+              type="button"
+              onClick={handleMerge}
               disabled={isPending}
-              className="k-btn-primary" 
-              style={{ fontSize: "0.75rem", padding: "0.25rem 0.75rem", height: "28px" }}
+              className="k-btn-primary"
+              style={{ fontSize: "0.75rem", padding: "0 0.9rem", height: "30px", whiteSpace: "nowrap" }}
             >
-              Merge Accounts
+              {isPending ? "Merging…" : "Merge Accounts"}
             </button>
           </div>
         )}

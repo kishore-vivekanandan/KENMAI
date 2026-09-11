@@ -1,60 +1,64 @@
 -- Account Recovery Merge Verification Script
--- This script tests the merge_user_accounts function in a controlled environment.
--- WARNING: DO NOT RUN THIS ON PRODUCTION. RUN ON A DEV/STAGING DB ONLY.
+-- Exercises public.merge_user_accounts() against a controlled fixture, checks
+-- that the old account's data is reassigned and the old profile is gone, then
+-- rolls everything back so nothing is persisted.
+--
+-- WARNING: dev / staging only. It writes to auth.users, profiles, posts, etc.
+-- The wrapping transaction is rolled back at the end, but do NOT run against a
+-- database you cannot afford to have a mistake on.
+--
+-- Run: psql "$DATABASE_URL" -f supabase/tests/verify_merge.sql
 
-DO $$
-DECLARE
-    v_old_user_id uuid;
-    v_new_user_id uuid;
-    v_post_count int;
-    v_connection_count int;
-    v_vouch_count int;
-BEGIN
-    -- 1. Setup: Create two dummy users
-    INSERT INTO public.profiles (id, email, full_name) 
-    VALUES (gen_random_uuid(), 'old_user@test.com', 'Old User') 
-    RETURNING id INTO v_old_user_id;
-    
-    INSERT INTO public.profiles (id, email, full_name) 
-    VALUES (gen_random_uuid(), 'new_user@test.com', 'New User') 
-    RETURNING id INTO v_new_user_id;
+begin;
 
-    -- 2. Setup: Give old user some data
-    INSERT INTO public.posts (author_id, content) VALUES (v_old_user_id, 'Old Post 1'), (v_old_user_id, 'Old Post 2');
-    INSERT INTO public.comments (user_id, post_id, content) 
-    SELECT v_old_user_id, id, 'Old Comment' FROM public.posts WHERE author_id = v_old_user_id LIMIT 1;
-    
-    -- Create connections (Old <-> Other)
-    INSERT INTO public.connections (user_id, connected_user_id) VALUES (v_old_user_id, v_new_user_id); -- Connection between the two to be merged
-    
-    -- Create vouches
-    INSERT INTO public.vouches (user_id, vouched_user_id) VALUES (v_old_user_id, v_new_user_id);
-    INSERT INTO public.vouches (user_id, vouched_user_id) VALUES (v_new_user_id, v_old_user_id);
+do $$
+declare
+  v_old_user_id uuid := gen_random_uuid();
+  v_new_user_id uuid := gen_random_uuid();
+  v_org_id      uuid := gen_random_uuid();
+  v_post_count  int;
+begin
+  -- 1. Two users. profiles.id references auth.users(id), so seed both.
+  insert into auth.users (id, email) values
+    (v_old_user_id, 'old_user@test.invalid'),
+    (v_new_user_id, 'new_user@test.invalid');
+  insert into public.profiles (id, display_name) values
+    (v_old_user_id, 'Old User'),
+    (v_new_user_id, 'New User');
 
-    -- Record initial state of the NEW user
-    SELECT count(*) INTO v_post_count FROM public.posts WHERE author_id = v_new_user_id;
-    RAISE NOTICE 'Initial posts for new user: %', v_post_count;
+  -- 2. Give the OLD user some data.
+  insert into public.organizations (id, name, kind, slug)
+    values (v_org_id, 'Test Org', 'company', 'test-org-' || v_org_id);
+  insert into public.affiliations (profile_id, organization_id)
+    values (v_old_user_id, v_org_id);
+  insert into public.posts (author_id, body)
+    values (v_old_user_id, 'Old Post 1'), (v_old_user_id, 'Old Post 2');
+  insert into public.comments (author_id, post_id, body)
+    select v_old_user_id, id, 'Old Comment' from public.posts where author_id = v_old_user_id limit 1;
+  -- A follow the two share a direction on (old follows new).
+  insert into public.follows (follower_id, followee_id) values (v_old_user_id, v_new_user_id);
 
-    -- 3. Execution: Merge
-    PERFORM public.merge_user_accounts(v_old_user_id, v_new_user_id);
+  -- 3. Merge.
+  perform public.merge_user_accounts(v_old_user_id::text, v_new_user_id::text);
 
-    -- 4. Verification
-    -- Verify posts moved
-    SELECT count(*) INTO v_post_count FROM public.posts WHERE author_id = v_new_user_id;
-    IF v_post_count != 2 THEN
-        RAISE EXCEPTION 'Post merge failed: Expected 2 posts, got %', v_post_count;
-    END IF;
+  -- 4. Verify posts moved to the new user.
+  select count(*) into v_post_count from public.posts where author_id = v_new_user_id;
+  if v_post_count <> 2 then
+    raise exception 'Post merge failed: expected 2 posts on new user, got %', v_post_count;
+  end if;
 
-    -- Verify old profile deleted
-    IF EXISTS (SELECT 1 FROM public.profiles WHERE id = v_old_user_id) THEN
-        RAISE EXCEPTION 'Profile merge failed: Old profile still exists';
-    END IF;
+  -- Verify the old profile is gone.
+  if exists (select 1 from public.profiles where id = v_old_user_id) then
+    raise exception 'Merge failed: old profile still exists';
+  end if;
 
-    -- Verify old OAuth account link deleted
-    -- Note: authjs_accounts might be managed by Prisma, but we explicitly delete it in the function
-    IF EXISTS (SELECT 1 FROM public.authjs_accounts WHERE user_id = v_old_user_id) THEN
-        RAISE EXCEPTION 'OAuth merge failed: Old account link still exists';
-    END IF;
+  -- Verify the self-referential follow (old->new) was dropped, not repointed to
+  -- a new->new self-follow (which the no-self constraint would reject anyway).
+  if exists (select 1 from public.follows where follower_id = v_new_user_id and followee_id = v_new_user_id) then
+    raise exception 'Merge failed: created a self-follow';
+  end if;
 
-    RAISE NOTICE 'Merge verification successful!';
-END $$;
+  raise notice 'Merge verification successful!';
+end $$;
+
+rollback;
