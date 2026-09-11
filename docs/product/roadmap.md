@@ -24,7 +24,7 @@ app. Verified: none of these exist today.
 | Pri | Item | Why it matters | Effort | Notes |
 |-----|------|----------------|--------|-------|
 | ✅ | **Rate limiting / anti-spam** | DONE (1 Sep 2026). Per-user velocity limits on the five content-creating actions, enforced in the server actions by counting the caller's recent rows in a sliding window — no new table (every relevant table has `created_at`, indexed on its owner column), fail-open. | M | Shipped: `checkRateLimit` (`src/lib/rate-limit.ts`), `RATE_LIMITS` (`src/lib/constants.ts`), wired into `createPost`, `addComment`, `sendMessage`, `sendConnectionRequest`, `submitReport`. |
-| 🔴 | **Account recovery** | If a user loses their Google/LinkedIn or email, there's no way back in. This *will* happen with real users. | S–M | At minimum: documented admin-assisted recovery (you re-link via DB). Better: an email-based recovery for email/password users (Supabase Auth already sends the reset flow — mostly wiring + docs). |
+| ✅ | **Account recovery** | DONE (Sept 2026). Manual recovery flow for users who lost OAuth access. Shipped: user-facing request form on `/login`, admin review dashboard on `/admin/recovery`, and an automated `mergeAccounts` action (via `merge_user_accounts` RPC) to transfer data from a lost account to a new one in a single transaction. | S–M | Wired into `src/app/auth/actions.ts` (submit) and `src/app/admin/recovery/actions.ts` (review/merge). |
 | ✅ | **Moderation audit log** | DONE (1 Sep 2026). Every moderator action logged in `moderation_actions` (actor + timestamp), shown as a per-report history trail on `/admin`. Also shipped admin content moderation: remove post/comment (soft-delete) and suspend/unsuspend users. | S | `moderation_actions` table + `logModerationAction` fail-open helper; `moderation-actions.ts`; inline `<details>` history + action buttons on `/admin`. |
 | 🟡 | **Appeal mechanism** | Groundwork laid (removal is soft-delete, suspension reversible, `/account-suspended` links a contact appeal), but no structured appeals queue yet. | S–M | A simple "appeal" form → new `appeals` table → surfaced on `/admin`. |
 | ✅ | **Session management** | DONE (Oct 2026). Active session list and "log out of all other devices" functionality. Preserves the current session while revoking all others. Integrated into Profile → Privacy & data. | S | `getUserSessions`, `revokeAllSessions` (`src/features/sessions/actions.ts`), `SessionList` component. |
@@ -77,7 +77,7 @@ validation benefit yet.
 2. ~~**Vattam-scoped feeds**~~ — ✅ shipped as "Kalam" (31 Aug 2026), incl. match notifications.
 3. ~~**Notification preferences + network-effect signal**~~ — ✅ shipped (31 Aug 2026):
    3 curated toggles + "someone from your past joined" (retention half of cold-start).
-4. **Account recovery** (🔴 S–M) — will be needed the first time someone loses access.
+4. ~~**Account recovery**~~ — ✅ shipped (Sept 2026): Admin-assisted recovery flow with automated account merge.
 5. ~~**Moderation audit log**~~ — ✅ shipped (1 Sep 2026), with admin content moderation
    (remove post/comment, suspend user). **Appeals** (🟡 S–M) still open — groundwork laid.
 6. **Session management** (🟡 S) — quick, expected security nicety.
