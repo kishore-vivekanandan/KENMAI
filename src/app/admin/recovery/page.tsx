@@ -126,7 +126,7 @@ function RecoveryActions({ id, request }: { id: string, request: RecoveryRequest
       setSearchError("User not found.");
       setTargetUserId(null);
     } else {
-      setTargetUserId((data as any).id);
+      setTargetUserId(data.id as string);
     }
   }
 
