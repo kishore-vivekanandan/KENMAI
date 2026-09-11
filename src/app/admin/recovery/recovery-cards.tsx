@@ -92,7 +92,8 @@ function RecoveryActions({ id, request }: { id: string, request: RecoveryRequest
       const { data: oldUser, error: oldUserError } = await supabase
         .from("profiles")
         .select("id")
-        .eq("id", (request.requested_email as any)) // Use as any to bypass the specific column type check
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        .eq("id", request.requested_email as any)
         .single();
       
       if (oldUserError || !oldUser) {
