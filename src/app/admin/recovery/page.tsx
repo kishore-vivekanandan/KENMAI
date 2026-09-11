@@ -55,8 +55,8 @@ export default async function RecoveryPage() {
               </div>
             ))}
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }
