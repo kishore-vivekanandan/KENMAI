@@ -26,8 +26,8 @@ export async function getConversations(userId: string): Promise<Conversation[]> 
   });
 
   const convIds = visible.map((c) => c.id);
-  let lastMessages: Record<string, string> = {};
-  let unreadConvIds = new Set<string>();
+  const lastMessages: Record<string, string> = {};
+  const unreadConvIds = new Set<string>();
   if (convIds.length > 0) {
     const [{ data: msgs }, { data: unreadNotifs }] = await Promise.all([
       supabase

@@ -143,6 +143,11 @@ Applied to `src/app/login/page.tsx`.
 
 ## RLS & Security
 
+### Admin guard for recovery server actions
+**Problem:** The `updateRecoveryStatus` and `mergeAccounts` server actions lacked an internal admin check. While the `/admin` layout prevents unauthorized users from seeing the dashboard, a direct POST request to the action ID could allow anyone to approve or merge arbitrary accounts.
+**Decision:** Implement a strict admin guard in all recovery actions. Use an `isAdmin(userId)` helper that compares the `session.user.id` from `auth()` against `process.env.KAENMAI_ADMIN_PROFILE_ID`. If the check fails, return `{ error: "Unauthorized" }`.
+**Rule:** Never rely on layout-level guards for security. Every server action that performs privileged operations must independently verify the caller's identity and role.
+
 ### RLS policy: `WITH CHECK` is invalid on DELETE policies
 **Problem:** Several `DELETE` policies were written with `WITH CHECK` instead of `USING`. `WITH CHECK` is only valid on `INSERT` and `UPDATE`. On `DELETE`, PostgreSQL silently ignores it in some versions or errors in others — meaning the policy was either unenforced or broken.
 **Fix:** All DELETE policies rewritten to use `USING` exclusively. Verified during the RLS audit.
@@ -172,6 +177,11 @@ Applied to `src/app/login/page.tsx`.
 ### iOS doubles the app name if the push `title` is also the app name
 **Problem:** an installed iOS PWA shows the app name (\"Kaenmai\") in the notification header **and** the payload `title` as the bold first line — so `title: \"Kaenmai\"` printed \"Kaenmai / from Kaenmai / <message>\".
 **Fix:** put the actual action in `title` (e.g. \"X commented on your post\"), leave `body` empty. iOS then shows the app name once (header) and the action once (title).
+
+### Integration testing pattern for Supabase Fluent API
+**Problem:** Simple mocks for the Supabase client break when methods are chained (e.g., `.from().select().eq().gte()`). Each method in the chain must return an object that contains the next method, leading to verbose and fragile mock setups.
+**Solution:** Implement a "thenable-self" mock. The mock object (`self`) has methods that always return `self`, and it implements a `.then()` method that resolves to a configurable value (`resolveWith`).
+**Learning:** This pattern allows for testing complex chains of any depth. For terminal methods that must return different values (like `.single()` or `.rpc()`), use separate `vi.fn()` mocks that are called by the `self` object. This is the canonical way to test server actions and API routes in this project.
 
 ### Service worker must cache nothing unless you version it
 **Decision:** the PWA service worker has no `fetch` handler and caches nothing. It exists only for installability (iOS requirement) and to host push handlers. An unversioned cache is the classic way a service worker serves stale pages and appears to \"break\" a live site — avoided entirely by caching nothing.

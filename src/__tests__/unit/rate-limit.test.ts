@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { describe, it, expect, vi } from "vitest";
 import { checkRateLimit, humanWindow } from "@/lib/rate-limit";
 import type { RateLimitConfig } from "@/lib/constants";

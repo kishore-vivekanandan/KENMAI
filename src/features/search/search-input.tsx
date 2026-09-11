@@ -31,7 +31,13 @@ export function SearchInput() {
     if (abortRef.current) abortRef.current.abort();
 
     const q = query.trim();
-    if (q.length < 2) { setOpen(false); setResults(EMPTY); return; }
+    if (q.length < 2) { 
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setOpen(false); 
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setResults(EMPTY); 
+      return; 
+    }
 
     timerRef.current = setTimeout(async () => {
       const controller = new AbortController();

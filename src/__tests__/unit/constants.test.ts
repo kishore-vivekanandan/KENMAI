@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { describe, it, expect } from "vitest";
 import { CONNECTION_LIMIT, FOLLOWING_LIMIT, AFFILIATION_TRUST } from "@/lib/constants";
 

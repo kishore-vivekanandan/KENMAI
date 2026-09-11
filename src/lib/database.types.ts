@@ -890,6 +890,39 @@ export type Database = {
           },
         ]
       }
+      recovery_requests: {
+        Row: {
+          admin_notes: string | null
+          contact_email: string
+          created_at: string | null
+          full_name: string
+          id: string
+          proof_text: string
+          requested_email: string
+          status: string
+        }
+        Insert: {
+          admin_notes?: string | null
+          contact_email: string
+          created_at?: string | null
+          full_name: string
+          id?: string
+          proof_text: string
+          requested_email: string
+          status?: string
+        }
+        Update: {
+          admin_notes?: string | null
+          contact_email?: string
+          created_at?: string | null
+          full_name?: string
+          id?: string
+          proof_text?: string
+          requested_email?: string
+          status?: string
+        }
+        Relationships: []
+      }
       reports: {
         Row: {
           created_at: string
@@ -1115,6 +1148,10 @@ export type Database = {
       mark_post_notifications_read: {
         Args: { p_post_id: string; p_user_id: string }
         Returns: undefined
+      }
+      merge_user_accounts: {
+        Args: { p_new_user_id: string; p_old_user_id: string }
+        Returns: boolean
       }
       network_counts: {
         Args: { p_user_id: string }

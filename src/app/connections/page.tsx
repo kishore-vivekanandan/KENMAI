@@ -37,7 +37,7 @@ export default async function ConnectionsPage() {
     getFollowing(userId),
     getViewerPresenceEnabled(userId),
   ]);
-  const now = Date.now();
+  const now = Date.now(); // eslint-disable-line react-hooks/purity
 
   // For each pending request, the requester's affiliations the viewer shares
   // and could confirm — powers the optional vouch-on-connect checkboxes.

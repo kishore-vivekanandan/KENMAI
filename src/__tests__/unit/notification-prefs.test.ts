@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { describe, it, expect } from "vitest";
 import { CATEGORY_OF, PREF_COLUMN, isTypeAllowed, mutedTypes } from "@/lib/notification-prefs";
 import type { NotificationType } from "@/lib/types/notifications";

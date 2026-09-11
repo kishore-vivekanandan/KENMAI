@@ -103,7 +103,9 @@ export function PostComposer({
   useEffect(() => {
     if (state?.error === null && editor) {
       editor.commands.clearContent();
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setBodyHtml("");
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setIntent("");
     }
   }, [state, editor]);

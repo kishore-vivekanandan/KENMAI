@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import Link from "next/link";
 
 export default function Error({
   error,
@@ -34,9 +35,9 @@ export default function Error({
         <button onClick={reset} className="k-btn-primary" style={{ height: "38px", fontSize: "0.85rem" }}>
           Try again
         </button>
-        <a href="/feed" className="k-btn-outline" style={{ height: "38px", fontSize: "0.85rem", display: "inline-flex", alignItems: "center" }}>
+        <Link href="/feed" className="k-btn-outline" style={{ height: "38px", fontSize: "0.85rem", display: "inline-flex", alignItems: "center" }}>
           Go to feed
-        </a>
+        </Link>
       </div>
     </div>
   );

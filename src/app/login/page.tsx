@@ -117,6 +117,9 @@ function LoginPageInner() {
             <LinkedInMark />
             {redirectingProvider === "linkedin" ? "Redirecting…" : "Continue with LinkedIn"}
           </button>
+          <div style={{ textAlign: "center", marginTop: "0.25rem" }}>
+            <Link href="/auth/recovery-request" style={{ fontSize: "0.75rem", color: "rgba(255,255,255,0.45)", textDecoration: "none" }}>Lost access?</Link>
+          </div>
         </div>
 
         {oauthError && (

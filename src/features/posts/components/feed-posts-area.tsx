@@ -43,7 +43,10 @@ export function FeedPostsArea({
   // New data arrived — the server render changed the view prop since the
   // click. Release the dimmed state.
   useEffect(() => {
-    if (pendingView !== null && view !== viewAtSwitch) setPendingView(null);
+    if (pendingView !== null && view !== viewAtSwitch) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setPendingView(null);
+    }
   }, [view, pendingView, viewAtSwitch]);
 
   // Fail-soft ceiling (see PENDING_TIMEOUT_MS).

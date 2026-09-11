@@ -111,6 +111,7 @@ export function PostMenu({
   useEffect(() => {
     if (mode === "edit" && editor) {
       editor.commands.setContent(currentBody);
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setBodyHtml(currentBody);
     }
   }, [mode, editor, currentBody]);

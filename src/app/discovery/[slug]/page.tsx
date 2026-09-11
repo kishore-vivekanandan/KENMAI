@@ -45,7 +45,7 @@ export default async function VattamPage({
 
   const joined = !!membership;
   const kalamPosts = await getVattamFeed(vattam.id, userId);
-  const now = Date.now();
+  const now = Date.now(); // eslint-disable-line react-hooks/purity
 
   return (
     <>
