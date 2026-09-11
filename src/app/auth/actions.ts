@@ -4,6 +4,9 @@ import { redirect } from "next/navigation";
 import { isInvited } from "@/lib/invite";
 import { createAuthSession } from "@/lib/auth-session";
 import { createClient } from "@supabase/supabase-js";
+import { createClient as createServerClient } from "@/lib/supabase/server";
+import { checkRateLimit } from "@/lib/rate-limit";
+import { RATE_LIMITS } from "@/lib/constants";
 
 export async function signUpWithEmail(
   _prev: { error: string } | { success: string } | undefined,
@@ -26,6 +29,44 @@ export async function signUpWithEmail(
   });
   if (error) return { error: error.message };
   return { success: email };
+}
+
+export async function submitRecoveryRequest(
+  _prev: { error: string } | { success: string } | undefined,
+  formData: FormData
+): Promise<{ error: string } | { success: string }> {
+  const requestedEmail = (formData.get("requestedEmail") as string)?.trim().toLowerCase();
+  const contactEmail = (formData.get("contactEmail") as string)?.trim().toLowerCase();
+  const fullName = formData.get("fullName") as string;
+  const proofText = formData.get("proofText") as string;
+
+  if (!requestedEmail || !contactEmail || !fullName || !proofText) {
+    return { error: "All fields are required." };
+  }
+
+  const supabase = createServerClient();
+
+  // Rate limit check based on the requested email to prevent spamming the same account
+  const rateLimit = await checkRateLimit(
+    supabase,
+    RATE_LIMITS.submitRecovery,
+    requestedEmail
+  );
+  if (rateLimit) return rateLimit;
+
+  const { error } = await supabase
+    .from("recovery_requests")
+    .insert({
+      requested_email: requestedEmail,
+      contact_email: contactEmail,
+      full_name: fullName,
+      proof_text: proofText,
+      status: "pending",
+    })
+    .select();
+
+  if (error) return { error: error.message };
+  return { success: "Your recovery request has been submitted. An administrator will review it and contact you at your provided email." };
 }
 
 export async function signInWithEmail(
