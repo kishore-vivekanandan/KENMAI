@@ -9,7 +9,7 @@ import { VerifiedBadge } from "@/features/affiliations/verified-badge";
 export function PeopleResults({
   people,
   viewerPresenceEnabled = true,
-  now = Date.now(),
+  now = Date.now(), // eslint-disable-line react-hooks/purity
 }: {
   people: SearchPeopleResult[];
   viewerPresenceEnabled?: boolean;

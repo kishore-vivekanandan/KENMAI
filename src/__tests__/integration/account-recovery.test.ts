@@ -23,7 +23,6 @@ const mockRpc = vi.fn();
 const mockGteResolution = vi.fn();
 
 const self: Record<string, unknown> = {};
-const chainFn = () => self;
 
 function wireChain() {
   for (const m of [
@@ -49,6 +48,7 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 
 // In case it is referred as createServerClient
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 (supabaseServer.createClient as any) = () => self;
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -58,6 +58,7 @@ function setUnauthenticated() {
 }
 
 function setAdmin() {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   vi.mocked(auth).mockResolvedValue({ user: { id: "admin-1" } } as any);
   vi.stubEnv("KAENMAI_ADMIN_PROFILE_ID", "admin-1");
 }

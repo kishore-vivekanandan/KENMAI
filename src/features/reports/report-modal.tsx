@@ -62,7 +62,7 @@ export function ReportModal({
                 Report submitted
               </p>
               <p style={{ fontSize: "0.875rem", color: "var(--text-secondary)", margin: 0, lineHeight: 1.6 }}>
-                Thank you — we'll review this {targetLabel} and take action if it violates our guidelines.
+                Thank you — we&apos;ll review this {targetLabel} and take action if it violates our guidelines.
               </p>
             </div>
             <button type="button" onClick={onClose} className="k-btn-primary" style={{ height: "40px" }}>

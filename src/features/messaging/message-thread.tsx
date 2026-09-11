@@ -22,6 +22,7 @@ export function MessageThread({
   );
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setMessages(initialMessages);
     lastCreatedAt.current = initialMessages[initialMessages.length - 1]?.created_at ?? null;
   }, [initialMessages]);

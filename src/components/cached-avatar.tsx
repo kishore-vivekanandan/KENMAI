@@ -20,6 +20,7 @@ export function CachedAvatar({ size = 24 }: { size?: number }) {
 
   useEffect(() => {
     try {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setUrl(localStorage.getItem(KEY));
     } catch {
       /* ignore */

@@ -41,7 +41,7 @@ export default async function SearchPage({
 
   const results = await searchAll(q, sort, orgType, orgName, session.user.id);
   const viewerPresenceEnabled = await getViewerPresenceEnabled(session.user.id);
-  const now = Date.now();
+  const now = Date.now(); // eslint-disable-line react-hooks/purity
 
   const vattamsLimit = section === "vattams" ? FULL : PREVIEW;
   const peopleLimit  = section === "people"  ? FULL : PREVIEW;

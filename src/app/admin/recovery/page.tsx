@@ -1,7 +1,16 @@
 import { createClient as createServerClient } from "@/lib/supabase/server";
 import { updateRecoveryStatus, mergeAccounts } from "./actions";
-import { revalidatePath } from "next/cache";
-import { useState, useEffect } from "react";
+import { useState } from "react";
+
+type RecoveryRequest = {
+  id: string;
+  full_name: string;
+  requested_email: string;
+  contact_email: string;
+  proof_text: string;
+  status: string;
+  created_at: string;
+};
 
 export default async function RecoveryPage() {
   const supabase = createServerClient();
@@ -61,7 +70,7 @@ export default async function RecoveryPage() {
   );
 }
 
-function RecoveryRequestCard({ request }: { request: any }) {
+function RecoveryRequestCard({ request }: { request: RecoveryRequest }) {
   return (
     <div className="k-card" style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
@@ -95,7 +104,7 @@ function RecoveryRequestCard({ request }: { request: any }) {
   );
 }
 
-function RecoveryActions({ id, request }: { id: string, request: any }) {
+function RecoveryActions({ id, request }: { id: string, request: RecoveryRequest }) {
   const [isPending, setIsPending] = useState(false);
   const [note, setNote] = useState("");
   const [newAccountSearch, setNewAccountSearch] = useState("");

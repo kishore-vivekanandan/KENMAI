@@ -65,6 +65,7 @@ export default async function AdminReportsPage() {
       .limit(100),
     supabase.from("reports").select("id", { count: "exact", head: true }).eq("status", "pending"),
     supabase.from("reports").select("id", { count: "exact", head: true })
+      // eslint-disable-next-line react-hooks/purity
       .gte("created_at", new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString()),
   ]);
 

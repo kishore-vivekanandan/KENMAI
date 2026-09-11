@@ -21,6 +21,7 @@ export function VattamForm({ initialData, onSubmit, onCancel }: VattamFormProps)
   // Auto-generate slug
   useEffect(() => {
     if (!initialData) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setSlug(name.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, ""));
     }
   }, [name, initialData]);
