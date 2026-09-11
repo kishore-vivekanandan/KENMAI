@@ -3,13 +3,10 @@
 import { useState } from "react";
 import { useFormState } from "react-dom";
 import { submitRecoveryRequest } from "@/app/auth/actions";
-import { PageSkeleton } from "@/components/page-skeleton";
-import { usePathname } from "next/navigation";
 
 export default function RecoveryRequestPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [state, formAction] = useFormState(submitRecoveryRequest, undefined);
-  const pathname = usePathname();
 
   // This is a simplified a-busy check for the PageSkeleton
   // In a real scenario, the skeleton would be in loading.tsx
@@ -72,20 +69,20 @@ export default function RecoveryRequestPage() {
 
           {("error" in (state || {})) && (
             <div className="k-error-msg" style={{ padding: "0.5rem", borderRadius: "4px", backgroundColor: "rgba(255,0,0,0.1)", color: "red", fontSize: "0.875rem" }}>
-              {(state as any).error}
+              {(state as { error: string }).error}
             </div>
           )}
 
           {("success" in (state || {})) && (
             <div className="k-success-msg" style={{ padding: "0.5rem", borderRadius: "4px", backgroundColor: "rgba(0,255,0,0.1)", color: "green", fontSize: "0.875rem" }}>
-              {(state as any).success}
+              {(state as { success: string }).success}
             </div>
           )}
 
           <button 
             type="submit" 
             className="k-btn k-btn-primary" 
-            disabled={isSubmitting || (("success" in (state || {})) && !!(state as any).success)}
+            disabled={isSubmitting || (("success" in (state || {})) && !!(state as { success: string }).success)}
             onClick={() => setIsSubmitting(true)}
             onKeyDown={(e) => e.key === 'Enter' && setIsSubmitting(true)}
           >
