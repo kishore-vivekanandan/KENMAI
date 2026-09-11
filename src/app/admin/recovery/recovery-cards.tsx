@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { updateRecoveryStatus, resolveAndMerge, searchProfileByEmailOrName, type ProfileSearchResult } from "./actions";
+import { useEffect, useState } from "react";
+import { updateRecoveryStatus, resolveAndMerge, searchProfileByEmailOrName, findAccountByEmail, type ProfileSearchResult } from "./actions";
 
 type RecoveryRequest = {
   id: string;
@@ -52,12 +52,31 @@ function RecoveryActions({ id, request }: { id: string, request: RecoveryRequest
   const [note, setNote] = useState("");
   const [newAccountSearch, setNewAccountSearch] = useState("");
   const [target, setTarget] = useState<ProfileSearchResult | null>(null);
+  const [matchedFromContact, setMatchedFromContact] = useState(false);
   const [searchError, setSearchError] = useState("");
   const [isSearching, setIsSearching] = useState(false);
+  const [confirmingMerge, setConfirmingMerge] = useState(false);
+
+  // Auto-resolve the request's contact_email into a merge target: if the user
+  // already has a Kaenmai account under the email they gave, present it so the
+  // admin doesn't have to search. Silent when no such account exists (the
+  // contact email is often just a reachable mailbox, not a signed-up account).
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const res = await findAccountByEmail(request.contact_email);
+      if (cancelled || "error" in res || !res.result) return;
+      setTarget(res.result);
+      setMatchedFromContact(true);
+    })();
+    return () => { cancelled = true; };
+  }, [request.contact_email]);
 
   async function handleSearch() {
     setSearchError("");
     setTarget(null);
+    setMatchedFromContact(false);
+    setConfirmingMerge(false);
     setIsSearching(true);
     try {
       const res = await searchProfileByEmailOrName(newAccountSearch);
@@ -81,6 +100,7 @@ function RecoveryActions({ id, request }: { id: string, request: RecoveryRequest
 
   async function handleMerge() {
     if (!target) return;
+    setConfirmingMerge(false);
     setIsPending(true);
     try {
       const res = await resolveAndMerge(id, request.requested_email, target.id);
@@ -152,16 +172,53 @@ function RecoveryActions({ id, request }: { id: string, request: RecoveryRequest
               <span style={{ color: "var(--text-muted)", fontSize: "0.72rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                 {target.email ?? target.id}
               </span>
+              {matchedFromContact && (
+                <span style={{ color: "var(--text-muted)", fontSize: "0.68rem" }}>
+                  Auto-matched from contact email — search above to pick a different account.
+                </span>
+              )}
             </span>
-            <button
-              type="button"
-              onClick={handleMerge}
-              disabled={isPending}
-              className="k-btn-primary"
-              style={{ fontSize: "0.75rem", padding: "0 0.9rem", height: "30px", whiteSpace: "nowrap" }}
-            >
-              {isPending ? "Merging…" : "Merge Accounts"}
-            </button>
+            {!confirmingMerge && (
+              <button
+                type="button"
+                onClick={() => setConfirmingMerge(true)}
+                disabled={isPending}
+                className="k-btn-primary"
+                style={{ fontSize: "0.75rem", padding: "0 0.9rem", height: "30px", whiteSpace: "nowrap" }}
+              >
+                Merge Accounts
+              </button>
+            )}
+          </div>
+        )}
+        {target && confirmingMerge && (
+          <div style={{ display: "flex", flexDirection: "column", gap: "0.6rem", padding: "0.75rem", borderRadius: "8px", background: "rgba(220,38,38,0.08)", border: "1px solid rgba(220,38,38,0.35)" }}>
+            <span style={{ fontSize: "0.78rem", lineHeight: 1.5, color: "var(--text-primary)" }}>
+              Move <strong>all data</strong> from <strong>{request.requested_email}</strong> into{" "}
+              <strong>{target.display_name || target.email || "the selected account"}</strong>
+              {target.email ? <> (<span style={{ color: "var(--text-muted)" }}>{target.email}</span>)</> : null}, then permanently
+              delete the old account. <strong>This cannot be undone.</strong>
+            </span>
+            <div style={{ display: "flex", gap: "0.5rem", justifyContent: "flex-end" }}>
+              <button
+                type="button"
+                onClick={() => setConfirmingMerge(false)}
+                disabled={isPending}
+                className="k-btn-ghost"
+                style={{ fontSize: "0.75rem", padding: "0 0.9rem", height: "30px" }}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleMerge}
+                disabled={isPending}
+                className="k-btn-primary"
+                style={{ fontSize: "0.75rem", padding: "0 0.9rem", height: "30px", whiteSpace: "nowrap", background: "#dc2626" }}
+              >
+                {isPending ? "Merging…" : "Confirm merge"}
+              </button>
+            </div>
           </div>
         )}
       </div>
