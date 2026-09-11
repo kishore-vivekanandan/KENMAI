@@ -50,8 +50,7 @@ export function buildVattamSuggestion(vattams: VattamItem[]) {
       }
 
       return {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        onStart(props: SuggestionProps<VattamItem, unknown>) {
+        onStart(props: SuggestionProps<VattamItem, any>) {
           wrapper = document.createElement("div");
           wrapper.style.cssText = "position:absolute;z-index:9999;";
           document.body.appendChild(wrapper);
@@ -59,8 +58,7 @@ export function buildVattamSuggestion(vattams: VattamItem[]) {
           wrapper.appendChild(component.element);
           position(props.clientRect);
         },
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        onUpdate(props: SuggestionProps<VattamItem, unknown>) {
+        onUpdate(props: SuggestionProps<VattamItem, any>) {
           component.updateProps(props);
           position(props.clientRect);
         },
