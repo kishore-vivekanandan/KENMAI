@@ -1,88 +1,88 @@
 "use client";
 
+import Image from "next/image";
+import Link from "next/link";
 import { useActionState } from "react";
 import { submitRecoveryRequest } from "@/app/auth/actions";
+
+const darkInput = { background: "rgba(255,255,255,0.08)", borderColor: "rgba(255,255,255,0.12)", color: "#fff" } as const;
+const labelStyle = { fontSize: "0.72rem", fontWeight: 600, letterSpacing: "0.04em", textTransform: "uppercase", color: "rgba(255,255,255,0.42)", marginBottom: "0.35rem", display: "block" } as const;
 
 export default function RecoveryRequestPage() {
   const [state, formAction, isPending] = useActionState(submitRecoveryRequest, undefined);
   const isSubmitted = !!(state && "success" in state);
 
   return (
-    <div className="k-page" style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "2rem", gap: "2rem" }}>
-      <div style={{ maxWidth: "400px", width: "100%", textAlign: "center" }}>
-        <h1 className="k-h1" style={{ marginBottom: "0.5rem" }}>Account Recovery</h1>
-        <p className="k-text-muted" style={{ marginBottom: "2rem" }}>
-          Lost access to your Google or LinkedIn account? Please provide the details below and our administrators will verify your identity.
-        </p>
-
-        <form 
-          action={formAction} 
-          style={{ display: "flex", flexDirection: "column", gap: "1rem", textAlign: "left" }}
-        >
-          <div className="k-form-group">
-            <label className="k-label">Full Name</label>
-            <input 
-              name="fullName" 
-              type="text" 
-              className="k-input" 
-              required 
-              placeholder="John Doe"
-            />
+    <div className="k-login">
+      <div className="k-login-card">
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "0.75rem" }}>
+          <Image src="/logo-white.png" alt="Kaenmai" width={48} height={48} />
+          <div style={{ textAlign: "center" }}>
+            <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: "1.2rem", fontWeight: 700, color: "#fff", margin: 0 }}>
+              Account Recovery
+            </p>
+            <p style={{ fontSize: "0.82rem", color: "rgba(255,255,255,0.42)", margin: "0.25rem 0 0", lineHeight: 1.5 }}>
+              Lost access to your Google or LinkedIn account? Provide the details below and our administrators will verify your identity.
+            </p>
           </div>
+        </div>
 
-          <div className="k-form-group">
-            <label className="k-label">Email associated with account</label>
-            <input 
-              name="requestedEmail" 
-              type="email" 
-              className="k-input" 
-              required 
-              placeholder="email@example.com"
-            />
+        {isSubmitted ? (
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "0.75rem", textAlign: "center" }}>
+            <p style={{ fontSize: "0.9rem", color: "rgba(255,255,255,0.80)", margin: 0, lineHeight: 1.6 }}>
+              {(state as { success: string }).success}
+            </p>
           </div>
-
-          <div className="k-form-group">
-            <label className="k-label">Current contact email</label>
-            <input 
-              name="contactEmail" 
-              type="email" 
-              className="k-input" 
-              required 
-              placeholder="reachable@example.com"
-            />
-          </div>
-
-          <div className="k-form-group">
-            <label className="k-label">Proof of Identity</label>
-            <textarea 
-              name="proofText" 
-              className="k-input" 
-              required 
-              style={{ minHeight: "120px", resize: "vertical" }}
-              placeholder="Describe something only you would know, such as a specific la conversation or an affiliation you had..."
-            />
-          </div>
-
-          {state && "error" in state && (
-            <div className="k-error-msg" style={{ padding: "0.5rem", borderRadius: "4px", backgroundColor: "rgba(255,0,0,0.1)", color: "red", fontSize: "0.875rem" }}>
-              {state.error}
+        ) : (
+          <form action={formAction} style={{ display: "flex", flexDirection: "column", gap: "0.9rem", width: "100%" }}>
+            <div>
+              <label className="k-label" style={labelStyle}>Full name</label>
+              <input name="fullName" type="text" required placeholder="John Doe" className="k-input" style={darkInput} />
             </div>
-          )}
 
-          {state && "success" in state && (
-            <div className="k-success-msg" style={{ padding: "0.5rem", borderRadius: "4px", backgroundColor: "rgba(0,255,0,0.1)", color: "green", fontSize: "0.875rem" }}>
-              {state.success}
+            <div>
+              <label className="k-label" style={labelStyle}>Email associated with account</label>
+              <input name="requestedEmail" type="email" required placeholder="email@example.com" className="k-input" style={darkInput} />
             </div>
-          )}
 
-          <button
-            type="submit"
-            className="k-btn k-btn-primary"
-            disabled={isPending || isSubmitted}
-          >
-            {isPending ? "Submitting..." : "Submit Recovery Request"}
-          </button>
-        </form>
+            <div>
+              <label className="k-label" style={labelStyle}>Current contact email</label>
+              <input name="contactEmail" type="email" required placeholder="reachable@example.com" className="k-input" style={darkInput} />
+            </div>
+
+            <div>
+              <label className="k-label" style={labelStyle}>Proof of identity</label>
+              <textarea
+                name="proofText"
+                required
+                className="k-input"
+                style={{ ...darkInput, minHeight: "110px", resize: "vertical" }}
+                placeholder="Describe something only you would know, such as a specific conversation or an affiliation you had…"
+              />
+            </div>
+
+            {state && "error" in state && (
+              <p role="alert" style={{ fontSize: "0.82rem", color: "#fca5a5", margin: 0, lineHeight: 1.5 }}>{state.error}</p>
+            )}
+
+            <button
+              type="submit"
+              disabled={isPending}
+              style={{
+                height: "44px", borderRadius: "999px", background: "var(--teal)",
+                color: "#fff", fontWeight: 600, fontSize: "0.9rem", border: "none",
+                cursor: "pointer", fontFamily: "inherit", opacity: isPending ? 0.6 : 1,
+                width: "100%",
+              }}
+            >
+              {isPending ? "Submitting…" : "Submit recovery request"}
+            </button>
+          </form>
+        )}
+
+        <Link href="/login" style={{ fontSize: "0.8rem", color: "rgba(255,255,255,0.45)", textDecoration: "none", textAlign: "center" }}>
+          ← Back to sign in
+        </Link>
       </div>
     </div>
   );

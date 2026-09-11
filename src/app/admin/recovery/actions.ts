@@ -31,6 +31,76 @@ export async function updateRecoveryStatus(
   return { success: true };
 }
 
+export type ProfileSearchResult = { id: string; email: string | null; display_name: string | null };
+
+/**
+ * Search for the account to merge INTO, by email or name. Email lives only in
+ * authjs_users (profiles has no email column), so the match runs there; the
+ * display name is pulled from the matching profile (authjs_users.id = profiles.id).
+ * Admin-only. Returns the single best match or an error.
+ */
+export async function searchProfileByEmailOrName(
+  query: string
+): Promise<{ result: ProfileSearchResult } | { error: string }> {
+  const session = await auth();
+  if (!session?.user || !isAdmin(session.user.id)) {
+    return { error: "Unauthorized" };
+  }
+
+  const trimmed = query.trim();
+  if (!trimmed) return { error: "Enter an email or name to search." };
+
+  const supabase = createServerClient();
+  const { data: user, error } = await supabase
+    .from("authjs_users")
+    .select("id, email, name")
+    .or(`email.ilike.%${trimmed}%,name.ilike.%${trimmed}%`)
+    .limit(1)
+    .maybeSingle();
+
+  if (error) return { error: error.message };
+  if (!user) return { error: "No account found for that email or name." };
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("display_name")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  return {
+    result: { id: user.id, email: user.email, display_name: profile?.display_name ?? user.name },
+  };
+}
+
+/**
+ * Resolve the OLD account from the recovery request's requested_email, then merge
+ * it into the admin-selected target account. The old id is never chosen by the
+ * admin — it is derived from the verified request so the wrong account can't be
+ * retired by a typo. Admin-only.
+ */
+export async function resolveAndMerge(
+  requestId: string,
+  requestedEmail: string,
+  targetUserId: string
+): Promise<{ success: boolean } | { error: string }> {
+  const session = await auth();
+  if (!session?.user || !isAdmin(session.user.id)) {
+    return { error: "Unauthorized" };
+  }
+
+  const supabase = createServerClient();
+  const { data: oldUser, error } = await supabase
+    .from("authjs_users")
+    .select("id")
+    .eq("email", requestedEmail.trim().toLowerCase())
+    .maybeSingle();
+
+  if (error) return { error: error.message };
+  if (!oldUser) return { error: `No existing account found for ${requestedEmail}.` };
+
+  return mergeAccounts(oldUser.id, targetUserId, requestId);
+}
+
 export async function mergeAccounts(
   oldUserId: string,
   newUserId: string,

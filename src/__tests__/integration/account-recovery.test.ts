@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { submitRecoveryRequest } from '@/app/auth/actions';
-import { updateRecoveryStatus, mergeAccounts } from '@/app/admin/recovery/actions';
+import { updateRecoveryStatus, mergeAccounts, searchProfileByEmailOrName, resolveAndMerge } from '@/app/admin/recovery/actions';
 import * as supabaseServer from '@/lib/supabase/server';
 import { auth } from '@/auth';
 
@@ -161,6 +161,62 @@ describe('Account Recovery Integration', () => {
       mockRpc.mockResolvedValueOnce({ data: null, error: null });
       const result = await mergeAccounts('old-id', 'new-id', 'req-123');
       expect(result.error).toBe('Merge failed: No result returned from database.');
+    });
+  });
+
+  describe('searchProfileByEmailOrName', () => {
+    it('should return Unauthorized if not admin', async () => {
+      setUnauthenticated();
+      const result = await searchProfileByEmailOrName('someone@example.com');
+      expect(result).toEqual({ error: 'Unauthorized' });
+    });
+
+    it('should require a non-empty query', async () => {
+      const result = await searchProfileByEmailOrName('   ');
+      expect(result).toEqual({ error: 'Enter an email or name to search.' });
+    });
+
+    it('should return the matched account with its profile display name', async () => {
+      mockMaybeSingle
+        .mockResolvedValueOnce({ data: { id: 'user-9', email: 'jane@example.com', name: 'Jane N' }, error: null })
+        .mockResolvedValueOnce({ data: { display_name: 'Jane Doe' }, error: null });
+
+      const result = await searchProfileByEmailOrName('jane');
+      expect(result).toEqual({ result: { id: 'user-9', email: 'jane@example.com', display_name: 'Jane Doe' } });
+      expect(self.from).toHaveBeenCalledWith('authjs_users');
+    });
+
+    it('should report when no account matches', async () => {
+      mockMaybeSingle.mockResolvedValueOnce({ data: null, error: null });
+      const result = await searchProfileByEmailOrName('ghost@example.com');
+      expect(result).toEqual({ error: 'No account found for that email or name.' });
+    });
+  });
+
+  describe('resolveAndMerge', () => {
+    it('should return Unauthorized if not admin', async () => {
+      setUnauthenticated();
+      const result = await resolveAndMerge('req-1', 'lost@example.com', 'new-id');
+      expect(result).toEqual({ error: 'Unauthorized' });
+    });
+
+    it('should block the merge when no account matches the requested email', async () => {
+      mockMaybeSingle.mockResolvedValueOnce({ data: null, error: null });
+      const result = await resolveAndMerge('req-1', 'lost@example.com', 'new-id');
+      expect(result).toEqual({ error: 'No existing account found for lost@example.com.' });
+    });
+
+    it('should resolve the old id and delegate to the merge RPC', async () => {
+      mockMaybeSingle.mockResolvedValueOnce({ data: { id: 'old-id' }, error: null });
+      mockRpc.mockResolvedValueOnce({ data: true, error: null });
+      resolveWith = { error: null };
+
+      const result = await resolveAndMerge('req-1', 'lost@example.com', 'new-id');
+      expect(result).toEqual({ success: true });
+      expect(mockRpc).toHaveBeenCalledWith('merge_user_accounts', {
+        p_old_user_id: 'old-id',
+        p_new_user_id: 'new-id',
+      });
     });
   });
 });

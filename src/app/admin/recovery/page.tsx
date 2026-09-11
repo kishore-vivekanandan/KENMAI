@@ -1,5 +1,4 @@
 import { createClient as createServerClient } from "@/lib/supabase/server";
-import { updateRecoveryStatus, mergeAccounts } from "./actions";
 import { RecoveryRequestCard } from "./recovery-cards";
 
 type RecoveryRequest = {
