@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useTransition } from "react";
-import { Vattam, createVattam, updateVattam, deleteVattam } from "./vattamActions";
+import { Vattam, CreateVattamInput, UpdateVattamInput, createVattam, updateVattam, deleteVattam } from "./vattamActions";
 import { VattamTable } from "./components/vattam-table";
 import { VattamDialog } from "./components/vattam-dialog";
 
@@ -46,10 +46,10 @@ export function VattamManagement({ initialVattams }: VattamManagementProps) {
     startTransition(async () => {
       try {
         if (editingVattam) {
-          await updateVattam(editingVattam.id, data);
+          await updateVattam(editingVattam.id, data as UpdateVattamInput);
           window.location.reload();
         } else {
-          await createVattam(data);
+          await createVattam(data as CreateVattamInput);
           window.location.reload();
         }
       } catch (err) {

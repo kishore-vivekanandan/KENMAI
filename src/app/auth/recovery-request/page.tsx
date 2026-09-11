@@ -70,22 +70,22 @@ export default function RecoveryRequestPage() {
             />
           </div>
 
-          {state?.error && (
+          {("error" in (state || {})) && (
             <div className="k-error-msg" style={{ padding: "0.5rem", borderRadius: "4px", backgroundColor: "rgba(255,0,0,0.1)", color: "red", fontSize: "0.875rem" }}>
-              {state.error}
+              {(state as any).error}
             </div>
           )}
 
-          {state?.success && (
+          {("success" in (state || {})) && (
             <div className="k-success-msg" style={{ padding: "0.5rem", borderRadius: "4px", backgroundColor: "rgba(0,255,0,0.1)", color: "green", fontSize: "0.875rem" }}>
-              {state.success}
+              {(state as any).success}
             </div>
           )}
 
           <button 
             type="submit" 
             className="k-btn k-btn-primary" 
-            disabled={isSubmitting || !!state?.success}
+            disabled={isSubmitting || (("success" in (state || {})) && !!(state as any).success)}
             onClick={() => setIsSubmitting(true)}
             onKeyDown={(e) => e.key === 'Enter' && setIsSubmitting(true)}
           >

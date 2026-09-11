@@ -69,6 +69,7 @@ function RecoveryActions({ id, request }: { id: string, request: RecoveryRequest
       setSearchError("User not found.");
       setTargetUserId(null);
     } else {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       setTargetUserId((data as any).id);
     }
   }

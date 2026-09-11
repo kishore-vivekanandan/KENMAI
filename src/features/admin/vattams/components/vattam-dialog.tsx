@@ -2,7 +2,7 @@
 
 import React from "react";
 import { VattamForm } from "./vattam-form";
-import { Vattam } from "../vattamActions";
+import { Vattam, CreateVattamInput, UpdateVattamInput } from "../vattamActions";
 
 interface VattamDialogProps {
   isOpen: boolean;
