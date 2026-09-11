@@ -1,6 +1,5 @@
 import { createClient as createServerClient } from "@/lib/supabase/server";
 import { updateRecoveryStatus, mergeAccounts } from "./actions";
-import { useState } from "react";
 
 type RecoveryRequest = {
   id: string;
@@ -9,7 +8,7 @@ type RecoveryRequest = {
   contact_email: string;
   proof_text: string;
   status: string;
-  created_at: string;
+  created_at: string | null;
 };
 
 export default async function RecoveryPage() {
@@ -42,7 +41,7 @@ export default async function RecoveryPage() {
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
             {pendingRequests.map((req) => (
-              <RecoveryRequestCard key={req.id} request={req} />
+              <RecoveryRequestCard key={req.id} request={req as RecoveryRequest} />
             ))}
           </div>
         )}
@@ -56,7 +55,7 @@ export default async function RecoveryPage() {
               <div key={req.id} className="k-card" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "0.75rem 1rem", fontSize: "0.85rem" }}>
                 <div style={{ display: "flex", flexDirection: "column", gap: "0.25rem" }}>
                   <span style={{ fontWeight: 600 }}>{req.full_name} ({req.requested_email})</span>
-                  <span style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>Resolved as {req.status} on {new Date(req.created_at).toLocaleDateString()}</span>
+                  <span style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>Resolved as {req.status} on {new Date(req.created_at ?? "").toLocaleDateString()}</span>
                 </div>
                 <span className={`k-badge ${req.status === 'approved' ? 'k-badge-success' : 'k-badge-error'}`} style={{ fontSize: "0.7rem", padding: "0.15rem 0.5rem", borderRadius: "4px", textTransform: "capitalize" }}>
                   {req.status}
@@ -71,6 +70,7 @@ export default async function RecoveryPage() {
 }
 
 function RecoveryRequestCard({ request }: { request: RecoveryRequest }) {
+  "use client";
   return (
     <div className="k-card" style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
@@ -90,7 +90,7 @@ function RecoveryRequestCard({ request }: { request: RecoveryRequest }) {
         </div>
         <div>
           <span style={{ color: "var(--text-muted)", display: "block", fontSize: "0.75rem" }}>Requested At</span>
-          <span>{new Date(request.created_at).toLocaleString()}</span>
+          <span>{request.created_at ? new Date(request.created_at).toLocaleString() : "N/A"}</span>
         </div>
       </div>
 
@@ -105,6 +105,7 @@ function RecoveryRequestCard({ request }: { request: RecoveryRequest }) {
 }
 
 function RecoveryActions({ id, request }: { id: string, request: RecoveryRequest }) {
+  "use client";
   const [isPending, setIsPending] = useState(false);
   const [note, setNote] = useState("");
   const [newAccountSearch, setNewAccountSearch] = useState("");
@@ -125,7 +126,7 @@ function RecoveryActions({ id, request }: { id: string, request: RecoveryRequest
       setSearchError("User not found.");
       setTargetUserId(null);
     } else {
-      setTargetUserId(data.id);
+      setTargetUserId((data as any).id);
     }
   }
 
