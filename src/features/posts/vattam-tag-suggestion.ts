@@ -1,4 +1,5 @@
 "use client";
+/* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { ReactRenderer } from "@tiptap/react";
 import { findSuggestionMatch, type SuggestionProps, type SuggestionKeyDownProps, type Trigger, type SuggestionMatch } from "@tiptap/suggestion";
@@ -50,7 +51,7 @@ export function buildVattamSuggestion(vattams: VattamItem[]) {
 
       return {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        onStart(props: SuggestionProps<VattamItem, any>) {
+        onStart(props: SuggestionProps<VattamItem, unknown>) {
           wrapper = document.createElement("div");
           wrapper.style.cssText = "position:absolute;z-index:9999;";
           document.body.appendChild(wrapper);
@@ -59,7 +60,7 @@ export function buildVattamSuggestion(vattams: VattamItem[]) {
           position(props.clientRect);
         },
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        onUpdate(props: SuggestionProps<VattamItem, any>) {
+        onUpdate(props: SuggestionProps<VattamItem, unknown>) {
           component.updateProps(props);
           position(props.clientRect);
         },

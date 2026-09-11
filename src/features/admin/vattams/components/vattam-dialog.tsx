@@ -7,7 +7,7 @@ import { Vattam } from "../vattamActions";
 interface VattamDialogProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (data: any) => void;
+  onSave: (data: CreateVattamInput | UpdateVattamInput) => void;
   initialData?: Vattam;
   title: string;
 }

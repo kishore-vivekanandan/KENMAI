@@ -1,4 +1,5 @@
 "use client";
+/* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { ReactRenderer } from "@tiptap/react";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -31,7 +32,7 @@ export function buildMentionSuggestion() {
 
       return {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        onStart(props: SuggestionProps<MentionItem, any>) {
+        onStart(props: SuggestionProps<MentionItem, unknown>) {
           wrapper = document.createElement("div");
           wrapper.style.cssText = "position:absolute;z-index:9999;";
           document.body.appendChild(wrapper);
@@ -44,7 +45,7 @@ export function buildMentionSuggestion() {
         },
 
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        onUpdate(props: SuggestionProps<MentionItem, any>) {
+        onUpdate(props: SuggestionProps<MentionItem, unknown>) {
           component.updateProps(props);
           position(props.clientRect);
         },

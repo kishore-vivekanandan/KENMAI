@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import * as queries from "@/features/posts/queries";
 import { createClient } from "@/lib/supabase/server";

@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -54,7 +55,7 @@ describe("AffiliationRow confirm affordance", () => {
 
   it("shows Confirm when the viewer shares the org and hasn't vouched", () => {
     render(<AffiliationRow {...base} tier="T0" vouchCount={0} canVouch alreadyVouched={false} />);
-    expect(screen.getByRole("button", { name: /You were there too\? Confirm/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /You were there too? Confirm/ })).toBeInTheDocument();
   });
 
   it("shows '✓ Confirmed' (not the button) when already vouched", () => {

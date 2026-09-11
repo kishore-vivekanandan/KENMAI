@@ -28,7 +28,7 @@ export function VattamForm({ initialData, onSubmit, onCancel }: VattamFormProps)
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const data: any = { name, slug, description, emoji, topics, disclaimer };
+    const data: CreateVattamInput | UpdateVattamInput = { name, slug, description, emoji, topics, disclaimer };
     onSubmit(data);
   };
 

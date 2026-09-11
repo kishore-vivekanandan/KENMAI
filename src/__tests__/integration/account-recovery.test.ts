@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { submitRecoveryRequest } from '@/app/auth/actions';
 import { updateRecoveryStatus, mergeAccounts } from '@/app/admin/recovery/actions';
@@ -15,6 +16,7 @@ vi.mock("@/auth", () => ({
 
 // ── Thenable-self Supabase mock ───────────────────────────────────────────────
 
+/* eslint-disable @typescript-eslint/no-explicit-any */
 let resolveWith: unknown = { error: null };
 const mockSingle = vi.fn();
 const mockMaybeSingle = vi.fn();
@@ -22,7 +24,7 @@ const mockUpsert = vi.fn();
 const mockRpc = vi.fn();
 const mockGteResolution = vi.fn();
 
-const self: Record<string, unknown> = {};
+const self: any = {};
 
 function wireChain() {
   for (const m of [
@@ -48,7 +50,6 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 
 // In case it is referred as createServerClient
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 (supabaseServer.createClient as any) = () => self;
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -58,7 +59,6 @@ function setUnauthenticated() {
 }
 
 function setAdmin() {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   vi.mocked(auth).mockResolvedValue({ user: { id: "admin-1" } } as any);
   vi.stubEnv("KAENMAI_ADMIN_PROFILE_ID", "admin-1");
 }

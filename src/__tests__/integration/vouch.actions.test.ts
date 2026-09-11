@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { vouchForAffiliation } from "@/features/affiliations/vouch-actions";
 import { AFFILIATION_TRUST } from "@/lib/constants";

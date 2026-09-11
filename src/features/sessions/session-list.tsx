@@ -3,12 +3,18 @@ import { useState } from "react";
 import { revokeAllSessions } from "./actions";
 import { useRouter } from "next/navigation";
 
+type Session = {
+  id: string;
+  sessionToken: string;
+  expires: string;
+};
+
 /**
  * Component to display active sessions and allow revoking all sessions
  * @param sessions - Array of active sessions
  * @param currentSessionToken - Session token of the current session
  */
-export function SessionList({ sessions, currentSessionToken, userId }: { sessions: any[], currentSessionToken: string, userId: string }) {
+export function SessionList({ sessions, currentSessionToken, userId }: { sessions: Session[], currentSessionToken: string, userId: string }) {
   const [isRevoking, setIsRevoking] = useState(false);
   const [success, setSuccess] = useState(false);
   const router = useRouter();

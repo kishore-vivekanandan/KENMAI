@@ -35,28 +35,26 @@ export function VattamManagement({ initialVattams }: VattamManagementProps) {
       try {
         await deleteVattam(id);
         setVattams((prev) => prev.filter((v) => v.id !== id));
-      } catch (err: any) {
-        alert(err.message);
+      } catch (err) {
+        const message = err instanceof Error ? err.message : "An unexpected error occurred";
+        alert(message);
       }
     });
   };
 
-  const handleSave = (data: any) => {
+  const handleSave = (data: CreateVattamInput | UpdateVattamInput) => {
     startTransition(async () => {
       try {
         if (editingVattam) {
           await updateVattam(editingVattam.id, data);
-          // Instead of full refresh, we can optimistically update or just rely on revalidatePath
-          // but since this is client state, we need to refresh it.
-          // A simple way is to re-fetch, but since we are in a transition, let's just refresh the page or reload data.
-          // For now, a simple refresh is easiest for this demo.
           window.location.reload();
         } else {
           await createVattam(data);
           window.location.reload();
         }
-      } catch (err: any) {
-        alert(err.message);
+      } catch (err) {
+        const message = err instanceof Error ? err.message : "An unexpected error occurred";
+        alert(message);
       }
     });
   };

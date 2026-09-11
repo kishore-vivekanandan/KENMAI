@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { getPost, getPublicPost, getComments, getPostsByUser } from "@/features/posts/queries";
 
