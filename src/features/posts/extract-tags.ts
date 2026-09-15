@@ -11,6 +11,27 @@
 
 export type TopicTag = { vattamId: string; label: string };
 
+/**
+ * Profile ids from `@mention` nodes. A mention span carries data-id like the
+ * vattam-tag/topic-tag spans do, so we must EXCLUDE those two — otherwise a
+ * co-tagged Vattam id becomes a mention recipient, fails the notifications→
+ * profiles FK, and (in a batch insert) drops the real mention with it. Current
+ * TipTap marks mentions data-type="mention"; older posts have no data-type, so
+ * we accept any data-id span that isn't a vattam-tag or topic-tag.
+ */
+export function extractMentionIds(html: string): string[] {
+  const ids: string[] = [];
+  const spanRe = /<span([^>]*)>/g;
+  let span: RegExpExecArray | null;
+  while ((span = spanRe.exec(html)) !== null) {
+    const attrs = span[1];
+    if (attrs.includes('data-type="vattam-tag"') || attrs.includes('data-type="topic-tag"')) continue;
+    const idMatch = attrs.match(/data-id="([^"]+)"/);
+    if (idMatch) ids.push(idMatch[1]);
+  }
+  return [...new Set(ids)];
+}
+
 /** Parent-Vattam ids from explicit `#Vattam` tags. */
 export function extractVattamIds(html: string): string[] {
   const ids: string[] = [];

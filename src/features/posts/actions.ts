@@ -8,6 +8,7 @@ import { checkRateLimit } from "@/lib/rate-limit";
 import { RATE_LIMITS, AFFILIATION_TRUST } from "@/lib/constants";
 import { REACTION_KINDS, type ReactionKind } from "@/lib/types/posts";
 import type { TopicTag } from "./extract-tags";
+import { extractMentionIds } from "./extract-tags";
 
 export type ActionResult = { error: string } | { error: null };
 
@@ -19,26 +20,29 @@ async function currentUserId(): Promise<string | null> {
   return session?.user?.id ?? null;
 }
 
-function extractMentionIds(html: string): string[] {
-  const ids: string[] = [];
-  const re = /data-id="([^"]+)"/g;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(html)) !== null) ids.push(m[1]);
-  return [...new Set(ids)];
-}
-
 async function notifyMentions(supabase: ReturnType<typeof createClient>, actorId: string, entityId: string, mentionedIds: string[]) {
   const targets = mentionedIds.filter((id) => id !== actorId);
   if (targets.length === 0) return;
-  await supabase.from("notifications").insert(
-    targets.map((recipientId) => ({
-      recipient_id: recipientId,
-      actor_id: actorId,
-      type: "post_mention",
-      entity_id: entityId,
-      entity_type: "post",
-    }))
+  // Insert per recipient rather than as one batch: a single invalid recipient
+  // (e.g. an id that isn't a profile) would otherwise fail the whole batch on
+  // the notifications→profiles FK and drop every valid mention with it. Failures
+  // are logged, never swallowed, and never block the post.
+  const results = await Promise.all(
+    targets.map((recipientId) =>
+      supabase.from("notifications").insert({
+        recipient_id: recipientId,
+        actor_id: actorId,
+        type: "post_mention",
+        entity_id: entityId,
+        entity_type: "post",
+      }),
+    ),
   );
+  results.forEach((res, i) => {
+    if (res.error) {
+      console.error(`notifyMentions: failed to notify ${targets[i]}: ${res.error.message}`);
+    }
+  });
 }
 
 const KALAM_MATCH_LIMIT = 5;
