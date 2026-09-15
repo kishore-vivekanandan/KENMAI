@@ -52,22 +52,22 @@ function RecoveryActions({ id, request }: { id: string, request: RecoveryRequest
   const [note, setNote] = useState("");
   const [newAccountSearch, setNewAccountSearch] = useState("");
   const [target, setTarget] = useState<ProfileSearchResult | null>(null);
-  const [matchedFromContact, setMatchedFromContact] = useState(false);
+  const [suggestion, setSuggestion] = useState<ProfileSearchResult | null>(null);
   const [searchError, setSearchError] = useState("");
   const [isSearching, setIsSearching] = useState(false);
   const [confirmingMerge, setConfirmingMerge] = useState(false);
 
-  // Auto-resolve the request's contact_email into a merge target: if the user
-  // already has a Kaenmai account under the email they gave, present it so the
-  // admin doesn't have to search. Silent when no such account exists (the
-  // contact email is often just a reachable mailbox, not a signed-up account).
+  // Look up whether the request's contact_email belongs to an existing account,
+  // and offer it as a NON-selected suggestion. We deliberately never auto-select
+  // it as the merge target: the merge deletes the source account, so pre-arming a
+  // destructive default from a user-supplied email would let a request pick its
+  // own victim. The admin must click "Use this account" to arm it.
   useEffect(() => {
     let cancelled = false;
     (async () => {
       const res = await findAccountByEmail(request.contact_email);
       if (cancelled || "error" in res || !res.result) return;
-      setTarget(res.result);
-      setMatchedFromContact(true);
+      setSuggestion(res.result);
     })();
     return () => { cancelled = true; };
   }, [request.contact_email]);
@@ -75,7 +75,6 @@ function RecoveryActions({ id, request }: { id: string, request: RecoveryRequest
   async function handleSearch() {
     setSearchError("");
     setTarget(null);
-    setMatchedFromContact(false);
     setConfirmingMerge(false);
     setIsSearching(true);
     try {
@@ -163,6 +162,28 @@ function RecoveryActions({ id, request }: { id: string, request: RecoveryRequest
           </button>
         </div>
         {searchError && <span style={{ fontSize: "0.7rem", color: "#fca5a5" }}>{searchError}</span>}
+        {suggestion && !target && (
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.75rem", fontSize: "0.8rem", padding: "0.5rem 0.6rem", borderRadius: "6px", background: "rgba(255,255,255,0.04)" }}>
+            <span style={{ display: "flex", flexDirection: "column", gap: "0.1rem", minWidth: 0 }}>
+              <span style={{ color: "var(--text-muted)", fontSize: "0.68rem" }}>
+                Suggested from contact email — verify the proof above before using.
+              </span>
+              <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                {suggestion.display_name || "Unnamed account"}{" "}
+                <span style={{ color: "var(--text-muted)", fontSize: "0.72rem" }}>({suggestion.email ?? suggestion.id})</span>
+              </span>
+            </span>
+            <button
+              type="button"
+              onClick={() => setTarget(suggestion)}
+              disabled={isPending}
+              className="k-btn-ghost"
+              style={{ fontSize: "0.72rem", padding: "0 0.7rem", height: "28px", whiteSpace: "nowrap" }}
+            >
+              Use this account
+            </button>
+          </div>
+        )}
         {target && (
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.75rem", fontSize: "0.8rem" }}>
             <span style={{ display: "flex", flexDirection: "column", gap: "0.1rem", minWidth: 0 }}>
@@ -172,11 +193,6 @@ function RecoveryActions({ id, request }: { id: string, request: RecoveryRequest
               <span style={{ color: "var(--text-muted)", fontSize: "0.72rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                 {target.email ?? target.id}
               </span>
-              {matchedFromContact && (
-                <span style={{ color: "var(--text-muted)", fontSize: "0.68rem" }}>
-                  Auto-matched from contact email — search above to pick a different account.
-                </span>
-              )}
             </span>
             {!confirmingMerge && (
               <button

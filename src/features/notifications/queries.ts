@@ -64,6 +64,16 @@ export async function getNotifications(userId: string): Promise<Notification[]> 
       if (n.type === "affiliation_joined") {
         return { ...n, actor, actor_presence: actorPresence, href: n.actor_id ? `/people/${n.actor_id}` : "/discovery" };
       }
+      // Moderation notifications deep-link to the appeal form pre-filled with the
+      // affected target, so "Tap to appeal" actually reaches it. account_suspended
+      // stores entity_type 'user'; the appeal form's type is 'account'.
+      if (n.type === "content_removed" || n.type === "account_suspended") {
+        const appealType = n.type === "account_suspended" ? "account" : n.entity_type;
+        const href = n.entity_id && appealType
+          ? `/auth/appeal-request?type=${appealType}&id=${n.entity_id}`
+          : "/auth/appeal-request";
+        return { ...n, actor, actor_presence: actorPresence, href };
+      }
       const staticHref = STATIC_HREF[n.type];
       if (staticHref) return { ...n, actor, actor_presence: actorPresence, href: staticHref };
       const postId = await resolvePostId(n.entity_id, n.entity_type);

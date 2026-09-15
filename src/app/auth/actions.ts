@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { auth } from "@/auth";
 import { isInvited } from "@/lib/invite";
 import { createAuthSession } from "@/lib/auth-session";
 import { createClient } from "@supabase/supabase-js";
@@ -77,11 +78,18 @@ export async function submitAppealRequest(
   const targetType = formData.get("targetType") as string;
   const targetId = formData.get("targetId") as string;
   const reason = formData.get("reason") as string;
-  const profileId = formData.get("profileId") as string | null;
 
   if (!requesterEmail || !targetType || !targetId || !reason) {
     return { error: "All fields are required." };
   }
+
+  // Attribute the appeal to the logged-in user from the SESSION, never a
+  // form-supplied id — otherwise a user could file an appeal under someone
+  // else's profile_id. A suspended user who can't log in has no session; their
+  // appeal is attributed by email only (profile_id stays null), which the admin
+  // reconciles during review.
+  const session = await auth();
+  const profileId = session?.user?.id ?? null;
 
   const supabase = createServerClient();
 
@@ -100,10 +108,9 @@ export async function submitAppealRequest(
       target_type: targetType,
       target_id: targetId,
       reason: reason,
-      profile_id: profileId || null,
+      profile_id: profileId,
       status: "pending",
-    })
-    .select();
+    });
 
   if (error) return { error: error.message };
   return { success: "Your appeal has been submitted. An administrator will review it and notify you of the decision." };

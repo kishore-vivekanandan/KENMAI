@@ -10,21 +10,20 @@ const darkInput = { background: "rgba(255,255,255,0.08)", borderColor: "rgba(255
 const labelStyle = { fontSize: "0.72rem", fontWeight: 600, letterSpacing: "0.04em", textTransform: "uppercase", color: "rgba(255,255,255,0.42)", marginBottom: "0.35rem", display: "block" } as const;
 
 /**
- * The appeal form. Pre-fill values come from the server page: `email` and
- * `profileId` from the session, `type`/`targetId` from the deep-link the removed-
- * content banner builds. `cameFromContent` is true when the user arrived from a
- * post/comment (type + id present) — then "Back" returns to that page instead of
- * routing a logged-in user to the sign-in screen.
+ * The appeal form. Pre-fill values come from the server page: `email` from the
+ * session, `type`/`targetId` from the deep-link the removed-content banner builds.
+ * `cameFromContent` is true when the user arrived from a post/comment (type + id
+ * present) — then "Back" returns to that page instead of routing a logged-in user
+ * to the sign-in screen. The appellant's profile_id is taken from the session
+ * server-side (never the form), so it isn't a prop here.
  */
 export function AppealForm({
   email,
-  profileId,
   type,
   targetId,
   cameFromContent,
 }: {
   email: string;
-  profileId: string;
   type?: "account" | "post" | "comment";
   targetId?: string;
   cameFromContent: boolean;
@@ -97,8 +96,6 @@ export function AppealForm({
                 placeholder="Explain why this decision should be reversed..."
               />
             </div>
-
-            <input type="hidden" name="profileId" value={profileId} />
 
             {state && "error" in state && (
               <p role="alert" style={{ fontSize: "0.82rem", color: "#fca5a5", margin: 0, lineHeight: 1.5 }}>{state.error}</p>

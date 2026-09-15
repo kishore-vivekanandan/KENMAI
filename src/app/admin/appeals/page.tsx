@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { Fragment } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { resolveAppeal } from "./actions";
+import { AppealActions } from "./appeal-actions";
 import { timeAgo } from "@/lib/time";
 
 const STATUS_LABEL: Record<string, { label: string; color: string }> = {
@@ -78,16 +78,7 @@ export default async function AdminAppealsPage() {
                     </td>
                     <td style={{ padding: "0.65rem 0.85rem" }}>
                       <div style={{ display: "flex", gap: "0.35rem", flexWrap: "wrap" }}>
-                        {a.status === "pending" && (
-                          <>
-                            <form action={async () => { "use server"; await resolveAppeal(a.id, "approved"); }}>
-                              <button type="submit" className="k-btn-ghost" style={{ fontSize: "0.72rem", height: "26px", padding: "0 0.6rem", color: "var(--teal)" }}>Approve</button>
-                            </form>
-                            <form action={async () => { "use server"; await resolveAppeal(a.id, "rejected"); }}>
-                              <button type="submit" className="k-btn-ghost" style={{ fontSize: "0.72rem", height: "26px", padding: "0 0.6rem", color: "var(--text-muted)" }}>Reject</button>
-                            </form>
-                          </>
-                        )}
+                        {a.status === "pending" && <AppealActions appealId={a.id} />}
                       </div>
                     </td>
                   </tr>
