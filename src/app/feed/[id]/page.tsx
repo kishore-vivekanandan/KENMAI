@@ -8,7 +8,7 @@ import { markPostNotificationsReadQuery } from "@/features/notifications/queries
 import { linkify } from "@/features/posts/linkify";
 import { ReactionBar } from "@/features/posts/reaction-bar";
 import { PostMenu } from "@/features/posts/post-menu";
-import { RemovedPostBanner } from "@/features/posts/removed-post-banner";
+import { RemovedContentBanner } from "@/features/posts/removed-content-banner";
 import { VerifiedBadge } from "@/features/affiliations/verified-badge";
 import { getAllVattams, getUserVattams } from "@/features/vattam/queries";
 import { ShareButton } from "@/features/posts/share-button";
@@ -27,7 +27,7 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
 
   const [post, comments, reactions, allVattams, myVattamMemberships] = await Promise.all([
     getPost(id, session.user.id),
-    getComments(id),
+    getComments(id, session.user.id),
     getReactionSummary(id),
     getAllVattams(),
     getUserVattams(session.user.id),
@@ -93,7 +93,7 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
           </div>
 
           {/* Body */}
-          {isRemoved && <RemovedPostBanner postId={post.id} reason={post.removed_reason} />}
+          {isRemoved && <RemovedContentBanner targetType="post" targetId={post.id} reason={post.removed_reason} />}
           <div style={isRemoved ? { opacity: 0.55, marginTop: "0.85rem" } : undefined}>
             {HTML_RE.test(post.body) ? (
               <div className="k-post-body" dangerouslySetInnerHTML={{ __html: sanitizePostHtml(post.body) }} />
@@ -131,6 +131,7 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
             {comments.map((c) => {
               const cName = c.author?.display_name ?? "Someone";
               const mine = c.author_id === session.user.id;
+              const cRemoved = !!c.removed_at;
               return (
                 <li key={c.id} style={{ display: "flex", gap: "0.65rem" }}>
                   <Link href={`/people/${c.author_id}`} style={{ flexShrink: 0 }}>
@@ -144,14 +145,21 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
                     <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.2rem" }}>
                       <Link href={`/people/${c.author_id}`} style={{ fontSize: "0.85rem", fontWeight: 600, color: "var(--text-primary)", textDecoration: "none" }}>{cName}</Link><VerifiedBadge verified={c.author?.is_verified ?? false} />
                       <span style={{ fontSize: "0.72rem", color: "var(--text-muted)" }}>{timeAgo(c.created_at)}</span>
-                      {mine && <DeleteCommentButton commentId={c.id} postId={post.id} />}
+                      {mine && !cRemoved && <DeleteCommentButton commentId={c.id} postId={post.id} />}
                       {!mine && <ReportButton targetType="comment" targetId={c.id} label="" />}
                     </div>
-                    {HTML_RE.test(c.body) ? (
-                      <div className="k-post-body" style={{ fontSize: "0.875rem" }} dangerouslySetInnerHTML={{ __html: renderMentions(sanitizePostHtml(c.body)) }} />
-                    ) : (
-                      <p style={{ whiteSpace: "pre-wrap", fontSize: "0.875rem", color: "var(--text-primary)", margin: 0 }}>{linkify(c.body)}</p>
+                    {cRemoved && (
+                      <div style={{ marginBottom: "0.5rem" }}>
+                        <RemovedContentBanner targetType="comment" targetId={c.id} reason={c.removed_reason} />
+                      </div>
                     )}
+                    <div style={cRemoved ? { opacity: 0.55 } : undefined}>
+                      {HTML_RE.test(c.body) ? (
+                        <div className="k-post-body" style={{ fontSize: "0.875rem" }} dangerouslySetInnerHTML={{ __html: renderMentions(sanitizePostHtml(c.body)) }} />
+                      ) : (
+                        <p style={{ whiteSpace: "pre-wrap", fontSize: "0.875rem", color: "var(--text-primary)", margin: 0 }}>{linkify(c.body)}</p>
+                      )}
+                    </div>
                   </div>
                 </li>
               );

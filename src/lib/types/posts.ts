@@ -45,6 +45,9 @@ export type Comment = {
     avatar_url: string | null;
     is_verified: boolean;
   } | null;
+  // Present only on the author's own view; other viewers never receive removed comments.
+  removed_at?: string | null;
+  removed_reason?: string | null;
 };
 
 /** Count of reactions of each kind on a post. */

@@ -4,7 +4,7 @@ import { sanitizePostHtml, HTML_RE, renderMentions } from "@/lib/sanitize";
 import { linkify } from "./linkify";
 import { ReactionBar } from "./reaction-bar";
 import { PostMenu } from "./post-menu";
-import { RemovedPostBanner } from "./removed-post-banner";
+import { RemovedContentBanner } from "./removed-content-banner";
 import { VerifiedBadge } from "@/features/affiliations/verified-badge";
 import { timeAgo } from "@/lib/time";
 import type { FeedItem } from "@/lib/types/posts";
@@ -86,7 +86,7 @@ export function PostCard({
         />
       </div>
 
-      {isRemoved && <RemovedPostBanner postId={post.id} reason={post.removed_reason} />}
+      {isRemoved && <RemovedContentBanner targetType="post" targetId={post.id} reason={post.removed_reason} />}
       <div style={isRemoved ? { opacity: 0.55 } : undefined}>
         <PostBody body={post.body} />
       </div>
