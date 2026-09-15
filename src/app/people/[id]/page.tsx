@@ -20,6 +20,7 @@ import { SkillChip } from "@/features/discovery/skill-chip";
 import { CONNECTION_LIMIT, FOLLOWING_LIMIT } from "@/lib/constants";
 import { Navbar } from "@/components/navbar";
 import { BottomNav } from "@/components/bottom-nav";
+import { BackButton } from "@/components/back-button";
 import { PostCard } from "@/features/posts/post-card";
 import { getPostsByUser } from "@/features/posts/queries";
 import type { AvailabilityKind } from "@/lib/types/vattam";
@@ -89,9 +90,7 @@ export default async function PersonPage({
     <>
       <Navbar />
       <div className="k-page">
-        <Link href="/discovery" className="k-back" style={{ marginBottom: "1.5rem", display: "inline-flex" }}>
-          ← Back
-        </Link>
+        <BackButton variant="link" fallback="/discovery/people" />
 
         <div className="k-card" style={{ marginBottom: "1.25rem" }}>
           <div style={{ display: "flex", alignItems: "center", gap: "1rem", marginBottom: "1rem" }}>
