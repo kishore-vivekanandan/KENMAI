@@ -94,4 +94,20 @@ describe("GET /api/notifications", () => {
     const body = await (await GET()).json();
     expect(body[0].actor_presence).toBeNull();
   });
+
+  it("routes a content_removed notification to the appeal form (not the feed)", async () => {
+    mockLimit.mockResolvedValueOnce({
+      data: [{ id: "n-2", type: "content_removed", entity_type: "post", entity_id: "post-7", actor: null }],
+    });
+    const body = await (await GET()).json();
+    expect(body[0].href).toBe("/auth/appeal-request?type=post&id=post-7");
+  });
+
+  it("routes an account_suspended notification to the appeal form as type=account", async () => {
+    mockLimit.mockResolvedValueOnce({
+      data: [{ id: "n-3", type: "account_suspended", entity_type: "user", entity_id: "user-9", actor: null }],
+    });
+    const body = await (await GET()).json();
+    expect(body[0].href).toBe("/auth/appeal-request?type=account&id=user-9");
+  });
 });
