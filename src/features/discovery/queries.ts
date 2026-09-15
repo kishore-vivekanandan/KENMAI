@@ -28,7 +28,12 @@ export async function getPeopleWithSharedPast(userId: string): Promise<SharedPer
   const supabase = createClient();
   const { data, error } = await supabase.rpc("people_with_shared_affiliations", { p_user_id: userId });
   if (error) throw error;
-  return (data ?? []) as SharedPerson[];
+
+  // is_verified is not part of the RPC return shape — it's derived live from
+  // affiliations (never the stale profiles.is_verified column) and enriched here.
+  const rows = data ?? [];
+  const verified = await getVerifiedProfileIds(rows.map((r) => r.profile_id));
+  return rows.map((r) => ({ ...r, is_verified: verified.has(r.profile_id) }));
 }
 
 export async function getSharedOrganizations(targetId: string, userId: string): Promise<SharedOrganization[]> {

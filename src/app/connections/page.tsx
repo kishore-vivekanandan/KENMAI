@@ -86,7 +86,7 @@ export default async function ConnectionsPage() {
           {connections.length === 0 ? (
             <p style={{ fontSize: "0.875rem", color: "var(--text-muted)" }}>
               No connections yet. Find people you share an affiliation with on your{" "}
-              <Link href="/discovery" style={{ color: "var(--teal)", textDecoration: "none", fontWeight: 500 }}>Discover</Link> page.
+              <Link href="/discovery/people" style={{ color: "var(--teal)", textDecoration: "none", fontWeight: 500 }}>Discover</Link> page.
             </p>
           ) : (
             <ul style={{ display: "flex", flexDirection: "column", gap: "0.6rem", listStyle: "none", padding: 0 }}>
@@ -110,7 +110,7 @@ export default async function ConnectionsPage() {
           {following.length === 0 ? (
             <p style={{ fontSize: "0.875rem", color: "var(--text-muted)" }}>
               You&rsquo;re not following anyone yet. Follow people on the{" "}
-              <Link href="/discovery" style={{ color: "var(--teal)", textDecoration: "none", fontWeight: 500 }}>Discover</Link> page.
+              <Link href="/discovery/people" style={{ color: "var(--teal)", textDecoration: "none", fontWeight: 500 }}>Discover</Link> page.
             </p>
           ) : (
             <ul style={{ display: "flex", flexDirection: "column", gap: "0.6rem", listStyle: "none", padding: 0 }}>

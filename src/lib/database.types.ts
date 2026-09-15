@@ -1219,6 +1219,7 @@ export type Database = {
           profile_id: string
           shared_count: number
           shared_org_names: string[]
+          shared_vouches: number
           value_score: number
         }[]
       }

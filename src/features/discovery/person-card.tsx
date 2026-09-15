@@ -44,7 +44,7 @@ export function PersonCard({
         <div style={{ marginBottom: "0.4rem" }}>
           <span style={{ fontWeight: 600, color: "var(--text-primary)", fontSize: "0.95rem" }}>{name}</span>
           <VerifiedBadge verified={person.is_verified} />
-          <MatchBadge score={person.value_score} />
+          <MatchBadge show={person.matching_skills.length > 0} label="Their skills align with your interests" />
           {person.headline && (
             <p style={{ fontSize: "0.82rem", color: "var(--text-secondary)", margin: "0.1rem 0 0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
               {person.headline}

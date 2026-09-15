@@ -2,28 +2,40 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { getPeopleWithSharedPast } from "@/features/discovery/queries";
 
 // ── Thenable-self Supabase mock ────────────────────────────────────────────────────────
+// getPeopleWithSharedPast issues two calls: the RPC (people_with_shared_affiliations)
+// then a .from("affiliations") lookup to enrich is_verified. The mock routes each to
+// its own queued resolution so we can assert the enrichment.
 
-let resolveWith: unknown = { data: [], error: null };
+let rpcResult: unknown = { data: [], error: null };
+let verifiedResult: unknown = { data: [], error: null };
 const self: Record<string, unknown> = {};
-const makeThen = () =>
-  (onFulfilled: (v: unknown) => unknown, onRejected?: (e: unknown) => unknown) =>
-    Promise.resolve(resolveWith).then(onFulfilled, onRejected);
 
-self.rpc = vi.fn().mockImplementation(() => self);
-self.then = makeThen();
+self.rpc = vi.fn().mockImplementation(() => ({
+  then: (onFulfilled: (v: unknown) => unknown, onRejected?: (e: unknown) => unknown) =>
+    Promise.resolve(rpcResult).then(onFulfilled, onRejected),
+}));
+
+// .from(...).select(...).eq(...).in(...) → resolves to verifiedResult
+self.from = vi.fn().mockReturnValue(self);
+self.select = vi.fn().mockReturnValue(self);
+self.eq = vi.fn().mockReturnValue(self);
+self.in = vi.fn().mockImplementation(() => ({
+  then: (onFulfilled: (v: unknown) => unknown, onRejected?: (e: unknown) => unknown) =>
+    Promise.resolve(verifiedResult).then(onFulfilled, onRejected),
+}));
 
 vi.mock("@/lib/supabase/server", () => ({ createClient: () => self }));
 
 beforeEach(() => {
   vi.clearAllMocks();
-  resolveWith = { data: [], error: null };
-  self.then = makeThen();
+  rpcResult = { data: [], error: null };
+  verifiedResult = { data: [], error: null };
 });
 
 describe("Discovery Queries - Integration", () => {
   describe("getPeopleWithSharedPast", () => {
-    it("should return a list of people with shared affiliations", async () => {
-      resolveWith = {
+    it("returns people with the full ranking shape including shared_vouches", async () => {
+      rpcResult = {
         data: [
           {
             profile_id: "user-2",
@@ -32,8 +44,9 @@ describe("Discovery Queries - Integration", () => {
             avatar_url: "url1",
             shared_count: 2,
             shared_org_names: ["Org A", "Org B"],
+            shared_vouches: 3,
             matching_skills: ["React", "TypeScript"],
-            value_score: 12,
+            value_score: 15,
             last_active_at: "2026-01-01",
             presence_enabled: true,
           },
@@ -45,19 +58,36 @@ describe("Discovery Queries - Integration", () => {
 
       expect(result).toHaveLength(1);
       expect(result[0].profile_id).toBe("user-2");
-      expect(result[0].value_score).toBe(12);
+      expect(result[0].shared_vouches).toBe(3);
+      expect(result[0].value_score).toBe(15);
       expect(result[0].matching_skills).toContain("React");
     });
 
-    it("should return empty array when no shared affiliations exist", async () => {
-      resolveWith = { data: [], error: null };
+    it("enriches is_verified from the caller's T1 affiliations", async () => {
+      rpcResult = {
+        data: [
+          { profile_id: "user-2", display_name: "Bob", headline: null, avatar_url: null, shared_count: 1, shared_org_names: ["Org A"], shared_vouches: 0, matching_skills: [], value_score: 1, last_active_at: null, presence_enabled: true },
+          { profile_id: "user-3", display_name: "Cara", headline: null, avatar_url: null, shared_count: 1, shared_org_names: ["Org A"], shared_vouches: 0, matching_skills: [], value_score: 1, last_active_at: null, presence_enabled: true },
+        ],
+        error: null,
+      };
+      verifiedResult = { data: [{ profile_id: "user-2" }], error: null };
+
+      const result = await getPeopleWithSharedPast("user-1");
+
+      expect(result.find((p) => p.profile_id === "user-2")?.is_verified).toBe(true);
+      expect(result.find((p) => p.profile_id === "user-3")?.is_verified).toBe(false);
+    });
+
+    it("returns empty array when no shared affiliations exist", async () => {
+      rpcResult = { data: [], error: null };
 
       const result = await getPeopleWithSharedPast("user-1");
       expect(result).toEqual([]);
     });
 
-    it("should throw error when the RPC fails", async () => {
-      resolveWith = { data: null, error: { message: "Database connection failed" } };
+    it("throws when the RPC fails", async () => {
+      rpcResult = { data: null, error: { message: "Database connection failed" } };
 
       await expect(getPeopleWithSharedPast("user-1")).rejects.toThrow("Database connection failed");
     });

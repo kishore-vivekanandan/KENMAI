@@ -25,9 +25,14 @@ Make value signals glanceable without requiring a full profile click.
 Improve the ranking of discovered users.
 - **Smarter Ranking Implemented (2026-09-15):**
     - Modified `people_with_shared_affiliations` RPC to include a `value_score`.
-    - Score = `shared_count + (skill_match_count * 5)`.
+    - Score = `shared_count + shared_vouches + (skill_match_count * 5)`.
     - Added `matching_skills` to the return type for UI highlighting.
-    - Verified and pushed to production.
+    - **Correction (2026-09-15):** the first cut (`20260915141711`) dropped the
+      `shared_vouches` column and an `as SharedPerson[]` cast hid it from `tsc`,
+      silently disabling vouch-weighted ranking. Restored in
+      `20260915160000_discovery_ranking_restore_vouches.sql`, which also deduped
+      skills (`array_agg(distinct …)`) and made interest/skill matching
+      case-insensitive. See the decisions log.
 - **Topic-Aware Discovery:** When searching for laest, prioritize users who are tagged as experts or have listed the relevant topic in their `profile_skills`.
 
 ### Phase C: Interaction Triggers (The "Conversion")
@@ -51,9 +56,9 @@ Reduce friction for the first message.
 
 ### 2026-09-16: UI Surface Area Implementation (Phase A)
 - **Skill Highlighting:** Created `SkillChip` component to visually differentiate value-based matches from affiliation chips.
-- **Match Indicator:** Implemented `MatchBadge` (gold/amber spark icon) to highlight users with a high `value_score` ($\ge 10$).
-- **Discovery Feed Integration:** Updated `PersonCard` to lead with `matching_skills` and display the `MatchBadge` next to the user's name.
-- **Kalam Feed Integration:** Updated `KalamPostCard` to display the `MatchBadge`, bringing "Scent of Value" to the laest-based feeds.
+- **Match Indicator:** Implemented `MatchBadge` (gold/amber spark icon). It takes explicit `show`/`label` props so each surface states its own signal: discovery cards gate on `matching_skills.length > 0` ("Their skills align with your interests"); the Kalam feed gates on reciprocal-intent `match_score >= 10` ("Their intent matches yours").
+- **Discovery Feed Integration:** `PersonCard` leads with `matching_skills` and shows the `MatchBadge`. **Note (2026-09-15):** `PersonCard` and `getPeopleWithSharedPast` are not yet wired to a live route (the discovery page renders `VattamPersonCard`) — this Phase A card is built but not surfaced. Wiring is pending.
+- **Kalam Feed Integration:** Updated `KalamPostCard` to display the `MatchBadge`, bringing "Scent of Value" to the vattam-based feeds.
 - **Profile Page Optimization:** Integrated `SkillChip` into the person profile's "Interests & Skills" section for consistent visual language.
 
 ## 4. Success Metrics
