@@ -11,6 +11,39 @@ function isAdmin(userId: string) {
   return userId === process.env.KAENMAI_ADMIN_PROFILE_ID;
 }
 
+type ModerationNotice = {
+  recipientId: string;
+  actorId: string;
+  type: "content_removed" | "account_suspended";
+  entityId: string;
+  entityType: "post" | "comment" | "user";
+};
+
+/**
+ * Notify the target of a moderation action. Fail-soft: a failed insert must not
+ * abort the removal/suspension it accompanies (the moderation action already
+ * succeeded), but it must NOT be swallowed silently — a swallowed insert is how
+ * the missing `notifications_type_check` values went unnoticed until users
+ * reported never being told their content was removed. Log it so it's visible.
+ */
+async function notifyModerationTarget(
+  supabase: ReturnType<typeof createClient>,
+  notice: ModerationNotice,
+): Promise<void> {
+  const { error } = await supabase.from("notifications").insert({
+    recipient_id: notice.recipientId,
+    actor_id: notice.actorId,
+    type: notice.type,
+    entity_id: notice.entityId,
+    entity_type: notice.entityType,
+  });
+  if (error) {
+    console.error(
+      `moderation: failed to notify ${notice.recipientId} (${notice.type}): ${error.message}`,
+    );
+  }
+}
+
 /** Soft-remove a post as admin. Reversible; hidden from all read paths. */
 export async function removePostAsAdmin(
   postId: string,
@@ -51,15 +84,13 @@ export async function removePostAsAdmin(
   });
 
   // Notify the author
-  await supabase
-    .from("notifications")
-    .insert({
-      recipient_id: post.author_id,
-      actor_id: session.user.id,
-      type: "content_removed",
-      entity_id: postId,
-      entity_type: "post",
-    });
+  await notifyModerationTarget(supabase, {
+    recipientId: post.author_id,
+    actorId: session.user.id,
+    type: "content_removed",
+    entityId: postId,
+    entityType: "post",
+  });
 
   revalidatePath("/admin");
   revalidatePath("/feed");
@@ -107,15 +138,13 @@ export async function removeCommentAsAdmin(
   });
 
   // Notify the author
-  await supabase
-    .from("notifications")
-    .insert({
-      recipient_id: comment.author_id,
-      actor_id: session.user.id,
-      type: "content_removed",
-      entity_id: commentId,
-      entity_type: "comment",
-    });
+  await notifyModerationTarget(supabase, {
+    recipientId: comment.author_id,
+    actorId: session.user.id,
+    type: "content_removed",
+    entityId: commentId,
+    entityType: "comment",
+  });
 
   revalidatePath("/admin");
   return { error: null };
@@ -199,15 +228,13 @@ export async function suspendUser(
   });
 
   // Notify the user about the suspension
-  await supabase
-    .from("notifications")
-    .insert({
-      recipient_id: userId,
-      actor_id: session.user.id,
-      type: "account_suspended",
-      entity_id: userId,
-      entity_type: "user",
-    });
+  await notifyModerationTarget(supabase, {
+    recipientId: userId,
+    actorId: session.user.id,
+    type: "account_suspended",
+    entityId: userId,
+    entityType: "user",
+  });
 
   revalidatePath("/admin");
   return { error: null };

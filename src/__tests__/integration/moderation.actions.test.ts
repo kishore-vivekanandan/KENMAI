@@ -101,6 +101,20 @@ describe("removePostAsAdmin", () => {
     expect(notifyInsert).not.toHaveBeenCalled();
   });
 
+  it("still removes the post, and logs, when the author notification fails (fail-soft, not swallowed)", async () => {
+    // Regression: content_removed was missing from notifications_type_check, so
+    // this insert threw in production and the removal appeared to work while the
+    // author was never told. The removal must still succeed, but the failure
+    // must surface in logs rather than vanish.
+    notifyInsert.mockResolvedValueOnce({ error: { message: "violates check constraint" } });
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    expect(await removePostAsAdmin("post-1")).toEqual({ error: null });
+    expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining("failed to notify"));
+
+    errorSpy.mockRestore();
+  });
+
   it("still succeeds when the audit-log write errors (fail-open)", async () => {
     logInsert.mockRejectedValueOnce(new Error("log down"));
     expect(await removePostAsAdmin("post-1")).toEqual({ error: null });
