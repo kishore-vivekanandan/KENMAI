@@ -28,6 +28,9 @@ export type FeedItem = {
   my_reaction: ReactionKind | null;
   vattam_tags: VattamTag[];
   author_is_verified: boolean;
+  // Present only on the author's own views; other viewers never receive removed posts.
+  removed_at?: string | null;
+  removed_reason?: string | null;
 };
 
 export type Comment = {

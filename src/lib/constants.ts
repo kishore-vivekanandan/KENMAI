@@ -52,5 +52,6 @@ export const RATE_LIMITS = {
   submitReport:          { table: "reports",             ownerColumn: "reporter_id",  windowSeconds: 3600, max: 30, label: "reports" },
   vouch:                 { table: "vouches",              ownerColumn: "voucher_id",   windowSeconds: 3600, max: 50, label: "vouches" },
   submitRecovery:        { table: "recovery_requests",   ownerColumn: "requested_email", windowSeconds: 86400, max: 3, label: "recovery requests" },
+  submitAppeal:           { table: "appeals",             ownerColumn: "requester_email", windowSeconds: 86400, max: 2, label: "appeals" },
 } as const satisfies Record<string, RateLimitConfig>;
 

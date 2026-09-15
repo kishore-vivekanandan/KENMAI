@@ -8,7 +8,9 @@ export type NotificationType =
   | "post_mention"
   | "kalam_match"
   | "affiliation_joined"
-  | "affiliation_vouched";
+  | "affiliation_vouched"
+  | "content_removed"
+  | "account_suspended";
 
 export type Notification = {
   id: string;

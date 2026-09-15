@@ -21,6 +21,16 @@ export async function removePostAsAdmin(
   if (!session?.user || !isAdmin(session.user.id)) return { error: "Unauthorized" };
 
   const supabase = createClient();
+  
+  // Fetch author to notify them
+  const { data: post } = await supabase
+    .from("posts")
+    .select("author_id")
+    .eq("id", postId)
+    .single();
+  
+  if (!post) return { error: "Post not found" };
+
   const { error } = await supabase
     .from("posts")
     .update({
@@ -40,6 +50,17 @@ export async function removePostAsAdmin(
     detail: reason?.trim() || null,
   });
 
+  // Notify the author
+  await supabase
+    .from("notifications")
+    .insert({
+      recipient_id: post.author_id,
+      actor_id: session.user.id,
+      type: "content_removed",
+      entity_id: postId,
+      entity_type: "post",
+    });
+
   revalidatePath("/admin");
   revalidatePath("/feed");
   revalidatePath(`/feed/${postId}`);
@@ -56,6 +77,16 @@ export async function removeCommentAsAdmin(
   if (!session?.user || !isAdmin(session.user.id)) return { error: "Unauthorized" };
 
   const supabase = createClient();
+
+  // Fetch author to notify them
+  const { data: comment } = await supabase
+    .from("comments")
+    .select("author_id")
+    .eq("id", commentId)
+    .single();
+
+  if (!comment) return { error: "Comment not found" };
+
   const { error } = await supabase
     .from("comments")
     .update({
@@ -75,9 +106,21 @@ export async function removeCommentAsAdmin(
     detail: reason?.trim() || null,
   });
 
+  // Notify the author
+  await supabase
+    .from("notifications")
+    .insert({
+      recipient_id: comment.author_id,
+      actor_id: session.user.id,
+      type: "content_removed",
+      entity_id: commentId,
+      entity_type: "comment",
+    });
+
   revalidatePath("/admin");
   return { error: null };
 }
+
 
 /** Reverse an admin post removal — makes it visible again. */
 export async function restorePost(postId: string, reportId?: string): Promise<ActionResult> {
@@ -155,9 +198,21 @@ export async function suspendUser(
     detail: reason?.trim() || null,
   });
 
+  // Notify the user about the suspension
+  await supabase
+    .from("notifications")
+    .insert({
+      recipient_id: userId,
+      actor_id: session.user.id,
+      type: "account_suspended",
+      entity_id: userId,
+      entity_type: "user",
+    });
+
   revalidatePath("/admin");
   return { error: null };
 }
+
 
 /** Lift a suspension, returning the account to active. */
 export async function unsuspendUser(userId: string): Promise<ActionResult> {

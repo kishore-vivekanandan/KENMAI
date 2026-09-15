@@ -19,6 +19,8 @@ const NOTIF_SUFFIX: Record<NotificationType, string> = {
   kalam_match:          " posted something you can help with",
   affiliation_joined:   ", who you share an affiliation with, just joined Kaenmai",
   affiliation_vouched:  " confirmed a shared affiliation with you",
+  content_removed:      " — your content was removed. Tap to appeal.",
+  account_suspended:    " — your account was suspended. Tap to appeal.",
 };
 
 const NOTIF_HREF: Record<NotificationType, (entityId: string | null) => string> = {
@@ -35,6 +37,11 @@ const NOTIF_HREF: Record<NotificationType, (entityId: string | null) => string> 
   // A confirmation lands on your own profile, where the affiliation now shows
   // "confirmed". getNotifications overrides href to /profile server-side.
   affiliation_vouched:  ()  => "/profile",
+  // Moderation notices route to the appeal form. entity_type (post/comment/user)
+  // isn't available to this fallback builder, so the type param is resolved
+  // server-side in getNotifications; here we pre-fill only the target id.
+  content_removed:      (id) => id ? `/auth/appeal-request?id=${id}` : "/auth/appeal-request",
+  account_suspended:    (id) => id ? `/auth/appeal-request?type=account&id=${id}` : "/auth/appeal-request?type=account",
 };
 
 export function NotificationItem({ notif }: { notif: Notification }) {

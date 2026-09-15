@@ -32,6 +32,10 @@ const MESSAGE: Record<NotificationType, (actor: string) => string> = {
   kalam_match:         (a) => `${a} posted something you can help with`,
   affiliation_joined:  (a) => `${a}, who you share an affiliation with, just joined Kaenmai`,
   affiliation_vouched: (a) => `${a} confirmed a shared affiliation with you`,
+  // Moderation notices are system-issued; the actor is the admin, so the message
+  // is impersonal rather than "{admin} removed your post".
+  content_removed:     ()  => "Your content was removed — tap to appeal",
+  account_suspended:   ()  => "Your account was suspended — tap to appeal",
 };
 
 // Notification-type → in-app URL. Mirrors NOTIF_HREF in notification-item.tsx.
@@ -57,6 +61,10 @@ function hrefFor(type: NotificationType, postId: string | null, actorId: string 
     case "connection_request":
     case "connection_accepted":
       return "/connections";
+    case "content_removed":
+      return postId ? `/auth/appeal-request?id=${postId}` : "/auth/appeal-request";
+    case "account_suspended":
+      return "/auth/appeal-request?type=account";
   }
 }
 

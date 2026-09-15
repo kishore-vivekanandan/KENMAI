@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import Link from "next/link";
 import { auth } from "@/auth";
 import { createClient } from "@/lib/supabase/server";
 
@@ -41,13 +42,13 @@ export default async function AccountSuspendedPage() {
           review every appeal.
         </p>
 
-        <a
-          href="mailto:kaenmai.admin@gmail.com?subject=Account%20suspension%20appeal"
+        <Link
+          href="/auth/appeal-request"
           className="k-btn-primary"
           style={{ width: "100%", height: "44px", fontSize: "0.95rem", display: "flex", alignItems: "center", justifyContent: "center", textDecoration: "none" }}
         >
           Appeal this decision
-        </a>
+        </Link>
 
         <p style={{ fontSize: "0.75rem", color: "var(--text-muted)", margin: 0 }}>
           Or email{" "}
