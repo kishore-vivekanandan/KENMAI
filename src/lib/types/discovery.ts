@@ -10,6 +10,6 @@ export type SharedPerson = {
   last_active_at: string | null;
   presence_enabled: boolean;
   is_verified: boolean;
-  matching_skills: string[]; // laest skills that matched the current user's interests
+  matching_skills: string[]; // this person's skills that matched the current user's interests
   value_score: number; // combined ranking score
 };
