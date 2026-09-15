@@ -3,6 +3,7 @@ import Link from "next/link";
 import { sanitizePostHtml, HTML_RE, renderMentions } from "@/lib/sanitize";
 import { timeAgo } from "@/lib/time";
 import { VerifiedBadge } from "@/features/affiliations/verified-badge";
+import { MatchBadge } from "@/features/discovery/match-badge";
 import type { KalamPost, PostIntent } from "@/lib/types/vattam";
 
 const INTENT_LABEL: Record<PostIntent, string> = {
@@ -42,7 +43,7 @@ export function KalamPostCard({ post }: { post: KalamPost }) {
           </span>
         )}
         <div style={{ flex: 1, minWidth: 0 }}>
-          <p style={{ fontSize: "0.85rem", fontWeight: 600, color: "var(--text-primary)", margin: 0 }}>{name}<VerifiedBadge verified={post.author_is_verified} /></p>
+          <p style={{ fontSize: "0.85rem", fontWeight: 600, color: "var(--text-primary)", margin: 0 }}>{name}<VerifiedBadge verified={post.author_is_verified} /><MatchBadge score={post.match_score} /></p>
           {shared.length > 0 && (
             <p style={{ fontSize: "0.72rem", color: "var(--text-muted)", margin: 0 }}>
               You both share {shared.slice(0, 3).join(" · ")}

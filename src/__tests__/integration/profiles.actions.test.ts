@@ -130,6 +130,17 @@ describe("updateProfileSkills", () => {
     });
   });
 
+  it("trims whitespace and filters empty entries", async () => {
+    await updateProfileSkills(
+      undefined,
+      makeFormData({ skills: " React ,  TypeScript , ", interests: " AI, , Running " })
+    );
+    expect(lastUpsertPayload).toMatchObject({
+      skills: ["React", "TypeScript"],
+      interests: ["AI", "Running"],
+    });
+  });
+
   it("sets empty arrays when fields are blank", async () => {
     await updateProfileSkills(undefined, makeFormData({ skills: "", interests: "" }));
     expect(lastUpsertPayload).toMatchObject({ skills: [], interests: [] });

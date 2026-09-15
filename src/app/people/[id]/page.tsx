@@ -16,6 +16,7 @@ import { VerifiedBadge } from "@/features/affiliations/verified-badge";
 import { getBlockState } from "@/features/blocks/queries";
 import { ProfileActions } from "@/features/connections/profile-actions";
 import { OrgChip } from "@/features/discovery/org-chip";
+import { SkillChip } from "@/features/discovery/skill-chip";
 import { CONNECTION_LIMIT, FOLLOWING_LIMIT } from "@/lib/constants";
 import { Navbar } from "@/components/navbar";
 import { BottomNav } from "@/components/bottom-nav";
@@ -231,7 +232,7 @@ export default async function PersonPage({
                 <p style={{ fontSize: "0.78rem", color: "var(--text-muted)", marginBottom: "0.4rem", fontWeight: 600 }}>SKILLS</p>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem" }}>
                   {theirSkills.skills.map((s) => (
-                    <span key={s} className="k-chip">{s}</span>
+                    <SkillChip key={s} skill={s} />
                   ))}
                 </div>
               </div>

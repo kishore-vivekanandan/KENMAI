@@ -1213,13 +1213,13 @@ export type Database = {
           avatar_url: string
           display_name: string
           headline: string
-          is_verified: boolean
           last_active_at: string
+          matching_skills: string[]
           presence_enabled: boolean
           profile_id: string
           shared_count: number
           shared_org_names: string[]
-          shared_vouches: number
+          value_score: number
         }[]
       }
       process_scheduled_deletions: { Args: never; Returns: number }
