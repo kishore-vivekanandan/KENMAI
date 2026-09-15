@@ -8,6 +8,7 @@ import { markPostNotificationsReadQuery } from "@/features/notifications/queries
 import { linkify } from "@/features/posts/linkify";
 import { ReactionBar } from "@/features/posts/reaction-bar";
 import { PostMenu } from "@/features/posts/post-menu";
+import { RemovedPostBanner } from "@/features/posts/removed-post-banner";
 import { VerifiedBadge } from "@/features/affiliations/verified-badge";
 import { getAllVattams, getUserVattams } from "@/features/vattam/queries";
 import { ShareButton } from "@/features/posts/share-button";
@@ -40,6 +41,7 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
 
   const authorName = post.author_name ?? "Someone";
   const isMine = post.author_id === session.user.id;
+  const isRemoved = !!post.removed_at;
   const reactionChips = REACTION_KINDS.filter((r) => reactions[r.kind]);
 
   return (
@@ -91,13 +93,16 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
           </div>
 
           {/* Body */}
-          {HTML_RE.test(post.body) ? (
-            <div className="k-post-body" dangerouslySetInnerHTML={{ __html: sanitizePostHtml(post.body) }} />
-          ) : (
-            <p style={{ whiteSpace: "pre-wrap", fontSize: "0.925rem", lineHeight: 1.7, color: "var(--text-primary)", margin: 0 }}>
-              {linkify(post.body)}
-            </p>
-          )}
+          {isRemoved && <RemovedPostBanner postId={post.id} reason={post.removed_reason} />}
+          <div style={isRemoved ? { opacity: 0.55, marginTop: "0.85rem" } : undefined}>
+            {HTML_RE.test(post.body) ? (
+              <div className="k-post-body" dangerouslySetInnerHTML={{ __html: sanitizePostHtml(post.body) }} />
+            ) : (
+              <p style={{ whiteSpace: "pre-wrap", fontSize: "0.925rem", lineHeight: 1.7, color: "var(--text-primary)", margin: 0 }}>
+                {linkify(post.body)}
+              </p>
+            )}
+          </div>
 
           <hr className="k-divider" style={{ margin: "0.85rem 0" }} />
 

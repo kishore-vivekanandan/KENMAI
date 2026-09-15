@@ -148,4 +148,20 @@ describe("PostCard", () => {
     const img = document.querySelector('img[src="https://cdn.example.com/bob.jpg"]');
     expect(img).toBeInTheDocument();
   });
+
+  it("shows the removed banner with reason and appeal link on a removed post", () => {
+    const post = makePost({ id: "post-7", removed_at: "2026-09-15", removed_reason: "spam" });
+    render(<PostCard post={post} currentUserId="author-1" />);
+    expect(screen.getByText(/removed by moderators/i)).toBeInTheDocument();
+    expect(screen.getByText(/reason: spam/i)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /appeal this decision/i })).toHaveAttribute(
+      "href",
+      "/auth/appeal-request?type=post&id=post-7",
+    );
+  });
+
+  it("does not show the removed banner on a live post", () => {
+    render(<PostCard post={makePost()} currentUserId="viewer-1" />);
+    expect(screen.queryByText(/removed by moderators/i)).not.toBeInTheDocument();
+  });
 });

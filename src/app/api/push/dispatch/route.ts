@@ -34,7 +34,7 @@ const MESSAGE: Record<NotificationType, (actor: string) => string> = {
   affiliation_vouched: (a) => `${a} confirmed a shared affiliation with you`,
   // Moderation notices are system-issued; the actor is the admin, so the message
   // is impersonal rather than "{admin} removed your post".
-  content_removed:     ()  => "Your content was removed — tap to appeal",
+  content_removed:     ()  => "Your content was removed — tap to view",
   account_suspended:   ()  => "Your account was suspended — tap to appeal",
 };
 
@@ -62,7 +62,7 @@ function hrefFor(type: NotificationType, postId: string | null, actorId: string 
     case "connection_accepted":
       return "/connections";
     case "content_removed":
-      return postId ? `/auth/appeal-request?id=${postId}` : "/auth/appeal-request";
+      return postId ? `/feed/${postId}` : "/feed";
     case "account_suspended":
       return "/auth/appeal-request?type=account";
   }
