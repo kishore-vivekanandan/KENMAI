@@ -1,6 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { OrgChip } from "./org-chip";
+import { SkillChip } from "./skill-chip";
+import { MatchBadge } from "./match-badge";
 import type { SharedPerson } from "@/lib/types/discovery";
 import type { PresenceState } from "@/lib/presence";
 import { PresenceDot } from "@/features/profiles/presence-dot";
@@ -40,7 +42,9 @@ export function PersonCard({
 
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ marginBottom: "0.4rem" }}>
-          <span style={{ fontWeight: 600, color: "var(--text-primary)", fontSize: "0.95rem" }}>{name}</span><VerifiedBadge verified={person.is_verified} />
+          <span style={{ fontWeight: 600, color: "var(--text-primary)", fontSize: "0.95rem" }}>{name}</span>
+          <VerifiedBadge verified={person.is_verified} />
+          <MatchBadge score={person.value_score} />
           {person.headline && (
             <p style={{ fontSize: "0.82rem", color: "var(--text-secondary)", margin: "0.1rem 0 0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
               {person.headline}
@@ -48,6 +52,9 @@ export function PersonCard({
           )}
         </div>
         <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem" }}>
+          {person.matching_skills.map((skill) => (
+            <SkillChip key={skill} skill={skill} />
+          ))}
           {person.shared_org_names.map((orgName) => (
             <OrgChip key={orgName} name={orgName} />
           ))}

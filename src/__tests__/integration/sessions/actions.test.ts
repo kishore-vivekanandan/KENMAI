@@ -100,9 +100,9 @@ describe("Session management - integration", () => {
     });
 
     it("should reject when caller is not the session owner", async () => {
-      setSessionForUser("user-1");
+      setDifferentUser();
 
-      await expect(revokeAllSessions("different-user", "token"))
+      await expect(revokeAllSessions("user-1", "token"))
         .rejects.toThrow("Unauthorized");
     });
 
