@@ -19,6 +19,8 @@ export const CATEGORY_OF: Record<NotificationType, NotificationCategory> = {
   kalam_match: "kalam",
   affiliation_joined: "network",
   affiliation_vouched: "interactions",
+  content_removed: "interactions",
+  account_suspended: "interactions",
 };
 
 /** The profiles boolean column backing each category. */

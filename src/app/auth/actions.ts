@@ -69,6 +69,46 @@ export async function submitRecoveryRequest(
   return { success: "Your recovery request has been submitted. An administrator will review it and contact you at your provided email." };
 }
 
+export async function submitAppealRequest(
+  _prev: { error: string } | { success: string } | undefined,
+  formData: FormData
+): Promise<{ error: string } | { success: string }> {
+  const requesterEmail = (formData.get("requesterEmail") as string)?.trim().toLowerCase();
+  const targetType = formData.get("targetType") as string;
+  const targetId = formData.get("targetId") as string;
+  const reason = formData.get("reason") as string;
+  const profileId = formData.get("profileId") as string | null;
+
+  if (!requesterEmail || !targetType || !targetId || !reason) {
+    return { error: "All fields are required." };
+  }
+
+  const supabase = createServerClient();
+
+  // Rate limit check based on requester email
+  const rateLimit = await checkRateLimit(
+    supabase,
+    RATE_LIMITS.submitAppeal,
+    requesterEmail
+  );
+  if (rateLimit) return rateLimit;
+
+  const { error } = await supabase
+    .from("appeals")
+    .insert({
+      requester_email: requesterEmail,
+      target_type: targetType,
+      target_id: targetId,
+      reason: reason,
+      profile_id: profileId || null,
+      status: "pending",
+    })
+    .select();
+
+  if (error) return { error: error.message };
+  return { success: "Your appeal has been submitted. An administrator will review it and notify you of the decision." };
+}
+
 export async function signInWithEmail(
   _prev: { error: string } | undefined,
   formData: FormData

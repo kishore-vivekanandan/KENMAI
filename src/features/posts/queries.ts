@@ -21,12 +21,14 @@ export async function getPost(id: string, userId: string): Promise<FeedItem | nu
   const supabase = createClient();
   const { data: post, error } = await supabase
     .from("posts")
-    .select("id, author_id, body, intent, created_at, author:profiles!posts_author_id_fkey (display_name, avatar_url, account_status)")
+    .select("id, author_id, body, intent, created_at, removed_at, removed_reason, author:profiles!posts_author_id_fkey (display_name, avatar_url, account_status)")
     .eq("id", id)
-    .is("removed_at", null)
     .maybeSingle();
   if (error) throw error;
   if (!post) return null;
+
+  // If removed, only the author can see it.
+  if (post.removed_at && post.author_id !== userId) return null;
 
   // A post by a suspended author is not viewable by others.
   const authorStatusRaw = post.author as unknown;
@@ -57,8 +59,11 @@ export async function getPost(id: string, userId: string): Promise<FeedItem | nu
     my_reaction: (myReactionRes.data?.kind as ReactionKind | undefined) ?? null,
     vattam_tags: [],
     author_is_verified: verified.has(post.author_id as string),
+    removed_at: post.removed_at,
+    removed_reason: post.removed_reason,
   };
 }
+
 
 export type PublicPost = {
   id: string;
@@ -186,17 +191,20 @@ export async function getPostsByUser(authorId: string, viewerId: string): Promis
       body,
       intent,
       created_at,
+      removed_at,
+      removed_reason,
       author:profiles!posts_author_id_fkey (display_name, avatar_url, account_status),
       post_vattams ( vattams (id, name, emoji, slug) )
     `)
     .eq("author_id", authorId)
-    .is("removed_at", null)
     .order("created_at", { ascending: false });
 
   if (error) throw error;
 
   const rows = data ?? [];
-  const postIds = rows.map((p) => p.id as string);
+  // Only filter out removed posts if the viewer is NOT the author.
+  const visibleRows = rows.filter(p => !p.removed_at || p.author_id === viewerId);
+  const postIds = visibleRows.map((p) => p.id as string);
 
   // Real comment/reaction counts + the viewer's own reaction, so posts on a
   // profile behave exactly like feed posts (the reaction bar and comment link).
@@ -215,7 +223,7 @@ export async function getPostsByUser(authorId: string, viewerId: string): Promis
 
   const verified = await getVerifiedProfileIds([authorId]);
 
-  return rows.map((post) => {
+  return visibleRows.map((post) => {
     const authorRaw = post.author as unknown;
     const author = (Array.isArray(authorRaw) ? authorRaw[0] : authorRaw) as { display_name: string | null; avatar_url: string | null; account_status?: string } | null | undefined;
 
@@ -239,6 +247,9 @@ export async function getPostsByUser(authorId: string, viewerId: string): Promis
       my_reaction: myReactionByPost.get(postId) ?? null,
       vattam_tags,
       author_is_verified: verified.has(post.author_id as string),
+      removed_at: post.removed_at,
+      removed_reason: post.removed_reason,
     };
   });
 }
+
