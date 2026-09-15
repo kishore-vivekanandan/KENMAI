@@ -5,6 +5,7 @@ import { guardAgeVerification } from "@/lib/guard-age";
 import { resolvePresence } from "@/lib/presence";
 import { getViewerPresenceEnabled } from "@/lib/presence-queries";
 import { getPeopleWithSharedPast } from "@/features/discovery/queries";
+import { getProfileSkills } from "@/features/vattam/queries";
 import { PersonCard } from "@/features/discovery/person-card";
 import { DiscoveryTabs } from "@/features/discovery/discovery-tabs";
 import { Navbar } from "@/components/navbar";
@@ -17,21 +18,27 @@ export default async function DiscoveryPeoplePage() {
   await guardAgeVerification(session.user.id);
   const userId = session.user.id;
 
-  const [people, viewerPresenceEnabled] = await Promise.all([
+  const [people, viewerPresenceEnabled, viewerSkills] = await Promise.all([
     getPeopleWithSharedPast(userId),
     getViewerPresenceEnabled(userId),
+    getProfileSkills(userId),
   ]);
   const now = Date.now(); // eslint-disable-line react-hooks/purity
+
+  // Skill matching keys off the viewer's interests — with none set, nobody's
+  // skills can match, so surface a nudge rather than a silently signal-less list.
+  const hasInterests = (viewerSkills?.interests.length ?? 0) > 0;
 
   return (
     <>
       <Navbar active="discover" />
       <div className="k-page">
         <div style={{ marginBottom: "1.75rem" }}>
-          <h1 className="k-page-title">Discover</h1>
+          <h1 className="k-page-title">People</h1>
           <p style={{ marginTop: "0.35rem", fontSize: "0.88rem", color: "var(--text-secondary)" }}>
-            People you share a past with — ranked by shared affiliations, confirmed
-            vouches, and skills that match what you want to learn.
+            People you share an affiliation with, ranked by
+            confirmed vouches. When someone&rsquo;s skills match your interests,
+            we&rsquo;ll highlight it.
           </p>
         </div>
 
@@ -40,19 +47,48 @@ export default async function DiscoveryPeoplePage() {
         {people.length === 0 ? (
           <EmptyPeopleState />
         ) : (
-          <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
-            {people.map((person) => (
-              <PersonCard
-                key={person.profile_id}
-                person={person}
-                presence={resolvePresence(viewerPresenceEnabled, person.presence_enabled, person.last_active_at, now)}
-              />
-            ))}
-          </div>
+          <>
+            {!hasInterests && <AddInterestsNudge />}
+            <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
+              {people.map((person) => (
+                <PersonCard
+                  key={person.profile_id}
+                  person={person}
+                  presence={resolvePresence(viewerPresenceEnabled, person.presence_enabled, person.last_active_at, now)}
+                />
+              ))}
+            </div>
+          </>
         )}
       </div>
       <BottomNav active="discover" />
     </>
+  );
+}
+
+function AddInterestsNudge() {
+  return (
+    <div
+      style={{
+        display: "flex",
+        alignItems: "flex-start",
+        gap: "0.6rem",
+        marginBottom: "1rem",
+        padding: "0.75rem 0.9rem",
+        borderRadius: "10px",
+        border: "1px solid rgba(13,148,136,0.25)",
+        background: "rgba(13,148,136,0.06)",
+      }}
+    >
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--teal)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, marginTop: "0.1rem" }} aria-hidden>
+        <path d="M12 2l1.5 4.5L18 8l-4.5 1.5L12 14l-1.5-4.5L6 8l4.5-1.5L12 2Z" />
+      </svg>
+      <p style={{ fontSize: "0.83rem", color: "var(--text-secondary)", margin: 0, lineHeight: 1.55 }}>
+        Add what you&rsquo;d like to learn to your{" "}
+        <a href="/profile" style={{ color: "var(--teal)", fontWeight: 500 }}>profile</a>{" "}
+        and we&rsquo;ll highlight people whose skills match your interests.
+      </p>
+    </div>
   );
 }
 
