@@ -62,6 +62,21 @@ describe("getPost — suspended author", () => {
   });
 });
 
+describe("getPost — removed content", () => {
+  it("hides a removed post from a non-author viewer", async () => {
+    postResult = { data: { id: "p1", author_id: "a", body: "hi", intent: null, created_at: "t", removed_at: "2026-09-10", removed_reason: "spam", author: { display_name: "A", avatar_url: null, account_status: "active" } }, error: null };
+    expect(await getPost("p1", "viewer")).toBeNull();
+  });
+
+  it("shows a removed post to its author, with the removal reason", async () => {
+    postResult = { data: { id: "p1", author_id: "a", body: "hi", intent: null, created_at: "t", removed_at: "2026-09-10", removed_reason: "spam", author: { display_name: "A", avatar_url: null, account_status: "active" } }, error: null };
+    const post = await getPost("p1", "a");
+    expect(post).not.toBeNull();
+    expect(post?.removed_at).toBe("2026-09-10");
+    expect(post?.removed_reason).toBe("spam");
+  });
+});
+
 describe("getPublicPost — suspended author", () => {
   it("returns null for a suspended author's post", async () => {
     postResult = { data: { id: "p1", author_id: "susp", body: "hi", intent: null, created_at: "t", author: { display_name: "S", avatar_url: null, account_status: "suspended" } }, error: null };
@@ -96,7 +111,7 @@ describe("getPostsByUser", () => {
     self.order = () => Promise.resolve(postsResult);
     self.from = (table: string) => {
       if (table === "posts") {
-        return { select: () => ({ eq: () => ({ is: () => ({ order: () => Promise.resolve(postsResult) }) }) }) };
+        return { select: () => ({ eq: () => ({ order: () => Promise.resolve(postsResult) }) }) };
       }
       return self; // comments / reactions / affiliations → benign { data: null }
     };
@@ -143,5 +158,34 @@ describe("getPostsByUser", () => {
   it("throws when the posts query errors (surfaces DB failures, not silent empty)", async () => {
     postsResult = { data: null, error: { message: "boom" } };
     await expect(getPostsByUser("author", "viewer")).rejects.toBeTruthy();
+  });
+
+  it("hides a removed post from a viewer who isn't the author", async () => {
+    postsResult = {
+      data: [{
+        id: "p1", author_id: "author", body: "gone", intent: null, created_at: "2026-09-06",
+        removed_at: "2026-09-07", removed_reason: "spam",
+        author: { display_name: "Author", avatar_url: null, account_status: "active" },
+        post_vattams: [],
+      }],
+      error: null,
+    };
+    expect(await getPostsByUser("author", "viewer")).toEqual([]);
+  });
+
+  it("shows the author their own removed post with the removal reason", async () => {
+    postsResult = {
+      data: [{
+        id: "p1", author_id: "author", body: "gone", intent: null, created_at: "2026-09-06",
+        removed_at: "2026-09-07", removed_reason: "spam",
+        author: { display_name: "Author", avatar_url: null, account_status: "active" },
+        post_vattams: [],
+      }],
+      error: null,
+    };
+    const posts = await getPostsByUser("author", "author");
+    expect(posts).toHaveLength(1);
+    expect(posts[0].removed_at).toBe("2026-09-07");
+    expect(posts[0].removed_reason).toBe("spam");
   });
 });
