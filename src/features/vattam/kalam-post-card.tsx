@@ -43,7 +43,7 @@ export function KalamPostCard({ post }: { post: KalamPost }) {
           </span>
         )}
         <div style={{ flex: 1, minWidth: 0 }}>
-          <p style={{ fontSize: "0.85rem", fontWeight: 600, color: "var(--text-primary)", margin: 0 }}>{name}<VerifiedBadge verified={post.author_is_verified} /><MatchBadge score={post.match_score} /></p>
+          <p style={{ fontSize: "0.85rem", fontWeight: 600, color: "var(--text-primary)", margin: 0 }}>{name}<VerifiedBadge verified={post.author_is_verified} /><MatchBadge show={post.match_score >= 10} label="Their intent matches yours" /></p>
           {shared.length > 0 && (
             <p style={{ fontSize: "0.72rem", color: "var(--text-muted)", margin: 0 }}>
               You both share {shared.slice(0, 3).join(" · ")}
