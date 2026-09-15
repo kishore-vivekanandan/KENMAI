@@ -4,6 +4,7 @@ import { sanitizePostHtml, HTML_RE, renderMentions } from "@/lib/sanitize";
 import { linkify } from "./linkify";
 import { ReactionBar } from "./reaction-bar";
 import { PostMenu } from "./post-menu";
+import { RemovedContentBanner } from "./removed-content-banner";
 import { VerifiedBadge } from "@/features/affiliations/verified-badge";
 import { timeAgo } from "@/lib/time";
 import type { FeedItem } from "@/lib/types/posts";
@@ -34,6 +35,7 @@ export function PostCard({
 }) {
   const name = post.author_name ?? "Someone";
   const isMine = post.author_id === currentUserId;
+  const isRemoved = !!post.removed_at;
 
   return (
     <article className="k-card" style={{ display: "flex", flexDirection: "column", gap: "0.85rem" }}>
@@ -84,7 +86,10 @@ export function PostCard({
         />
       </div>
 
-      <PostBody body={post.body} />
+      {isRemoved && <RemovedContentBanner targetType="post" targetId={post.id} reason={post.removed_reason} />}
+      <div style={isRemoved ? { opacity: 0.55 } : undefined}>
+        <PostBody body={post.body} />
+      </div>
       <hr className="k-divider" />
 
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "0.5rem" }}>

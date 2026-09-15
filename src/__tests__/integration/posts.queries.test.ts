@@ -17,13 +17,17 @@ function wire() {
   // from everything else (thenable resolving to a benign count).
   self.from = (table: string) => {
     if (table === "comments") {
+      // getComments now ends on .eq().order() (no .is() — removed-comment
+      // filtering moved to JS). getPost/getPostsByUser still count comments via
+      // .eq().is("removed_at", null) → thenable. Support both after .eq().
       return {
         select: () => ({
           eq: () => ({
+            order: () => Promise.resolve(commentsResult),
             is: () => ({
-              order: () => Promise.resolve(commentsResult),
               then: (r: (v: unknown) => unknown) => Promise.resolve({ count: 0, error: null }).then(r),
             }),
+            then: (r: (v: unknown) => unknown) => Promise.resolve({ count: 0, error: null }).then(r),
           }),
         }),
       };
@@ -93,10 +97,36 @@ describe("getComments — suspended author", () => {
       ],
       error: null,
     };
-    const comments = await getComments("p1");
+    const comments = await getComments("p1", "viewer");
     const ids = comments.map((c) => c.id);
     expect(ids).toContain("c1");
     expect(ids).not.toContain("c2");
+  });
+
+  it("hides a removed comment from a viewer who isn't its author", async () => {
+    commentsResult = {
+      data: [
+        { id: "c1", post_id: "p1", author_id: "a", body: "ok", created_at: "t", removed_at: null, author: { id: "a", display_name: "A", avatar_url: null, account_status: "active" } },
+        { id: "c2", post_id: "p1", author_id: "b", body: "gone", created_at: "t", removed_at: "2026-09-15", removed_reason: "spam", author: { id: "b", display_name: "B", avatar_url: null, account_status: "active" } },
+      ],
+      error: null,
+    };
+    const ids = (await getComments("p1", "viewer")).map((c) => c.id);
+    expect(ids).toContain("c1");
+    expect(ids).not.toContain("c2");
+  });
+
+  it("shows a removed comment to its author, with the reason", async () => {
+    commentsResult = {
+      data: [
+        { id: "c2", post_id: "p1", author_id: "b", body: "gone", created_at: "t", removed_at: "2026-09-15", removed_reason: "spam", author: { id: "b", display_name: "B", avatar_url: null, account_status: "active" } },
+      ],
+      error: null,
+    };
+    const comments = await getComments("p1", "b");
+    expect(comments).toHaveLength(1);
+    expect(comments[0].removed_at).toBe("2026-09-15");
+    expect(comments[0].removed_reason).toBe("spam");
   });
 });
 

@@ -124,20 +124,23 @@ export async function getPublicPost(id: string): Promise<PublicPost | null> {
   };
 }
 
-export async function getComments(postId: string): Promise<Comment[]> {
+export async function getComments(postId: string, viewerId: string): Promise<Comment[]> {
   const supabase = createClient();
   const { data, error } = await supabase
     .from("comments")
-    .select("id, post_id, author_id, body, created_at, author:profiles!comments_author_id_fkey (id, display_name, avatar_url, account_status)")
+    .select("id, post_id, author_id, body, created_at, removed_at, removed_reason, author:profiles!comments_author_id_fkey (id, display_name, avatar_url, account_status)")
     .eq("post_id", postId)
-    .is("removed_at", null)
     .order("created_at", { ascending: true });
   if (error) throw error;
-  // Drop comments by suspended authors.
+  // A removed comment is shown only to its author (so they can see it and
+  // appeal); everyone else sees it drop out. Comments by suspended authors stay
+  // hidden from others regardless.
   const visible = (data ?? []).filter((c) => {
+    if (c.removed_at && c.author_id !== viewerId) return false;
     const a = c.author as unknown;
     const author = (Array.isArray(a) ? a[0] : a) as { account_status?: string } | null | undefined;
-    return !author?.account_status || author.account_status === "active";
+    const authorActive = !author?.account_status || author.account_status === "active";
+    return authorActive || c.author_id === viewerId;
   });
 
   const verified = await getVerifiedProfileIds(visible.map((c) => c.author_id as string));
@@ -162,6 +165,8 @@ export async function getComments(postId: string): Promise<Comment[]> {
             is_verified: verified.has(c.author_id as string),
           }
         : null,
+      removed_at: c.removed_at,
+      removed_reason: c.removed_reason,
     };
   });
 }
