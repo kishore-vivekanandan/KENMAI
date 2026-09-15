@@ -36,7 +36,7 @@ export default async function DiscoveryPeoplePage() {
         <div style={{ marginBottom: "1.75rem" }}>
           <h1 className="k-page-title">People</h1>
           <p style={{ marginTop: "0.35rem", fontSize: "0.88rem", color: "var(--text-secondary)" }}>
-            People you share a past with, ranked by shared affiliations and
+            People you share an affiliation with, ranked by
             confirmed vouches. When someone&rsquo;s skills match your interests,
             we&rsquo;ll highlight it.
           </p>
