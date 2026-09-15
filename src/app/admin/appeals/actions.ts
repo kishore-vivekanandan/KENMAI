@@ -2,6 +2,7 @@
 
 import { auth } from "@/auth";
 import { createClient } from "@/lib/supabase/server";
+import { revalidatePath } from "next/cache";
 import { restorePost, restoreComment, unsuspendUser } from "@/features/admin/moderation-actions";
 
 function isAdmin(userId: string) {
@@ -30,17 +31,21 @@ export async function resolveAppeal(
   if (status === "approved") {
     // 2. Perform the restoration based on target type. If it fails, do NOT mark
     // the appeal approved — otherwise the admin sees success while the content
-    // stays removed / the user stays suspended.
+    // stays removed / the user stays suspended. The appeal id is recorded as the
+    // moderation-log `detail`, NOT as `reportId`: report_id is a FK to reports,
+    // and an appeal id is not a report — passing it there violated the FK and
+    // (because the log insert is fail-soft) silently dropped the audit row.
+    const appealDetail = `appeal ${appeal.id}`;
     let restore: { error: string | null };
     switch (appeal.target_type) {
       case "account":
         restore = await unsuspendUser(appeal.target_id);
         break;
       case "post":
-        restore = await restorePost(appeal.target_id, appeal.id);
+        restore = await restorePost(appeal.target_id, undefined, appealDetail);
         break;
       case "comment":
-        restore = await restoreComment(appeal.target_id, appeal.id);
+        restore = await restoreComment(appeal.target_id, undefined, appealDetail);
         break;
       default:
         return { error: `Unknown appeal target type: ${appeal.target_type}` };
@@ -60,5 +65,6 @@ export async function resolveAppeal(
 
   if (updateError) return { error: updateError.message };
 
+  revalidatePath("/admin/appeals");
   return { success: true };
 }

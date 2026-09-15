@@ -152,7 +152,7 @@ export async function removeCommentAsAdmin(
 
 
 /** Reverse an admin post removal — makes it visible again. */
-export async function restorePost(postId: string, reportId?: string): Promise<ActionResult> {
+export async function restorePost(postId: string, reportId?: string, detail?: string): Promise<ActionResult> {
   const session = await auth();
   if (!session?.user || !isAdmin(session.user.id)) return { error: "Unauthorized" };
 
@@ -169,6 +169,7 @@ export async function restorePost(postId: string, reportId?: string): Promise<Ac
     targetType: "post",
     targetId: postId,
     reportId: reportId ?? null,
+    detail: detail ?? null,
   });
 
   revalidatePath("/admin");
@@ -178,7 +179,7 @@ export async function restorePost(postId: string, reportId?: string): Promise<Ac
 }
 
 /** Reverse an admin comment removal. */
-export async function restoreComment(commentId: string, reportId?: string): Promise<ActionResult> {
+export async function restoreComment(commentId: string, reportId?: string, detail?: string): Promise<ActionResult> {
   const session = await auth();
   if (!session?.user || !isAdmin(session.user.id)) return { error: "Unauthorized" };
 
@@ -195,6 +196,7 @@ export async function restoreComment(commentId: string, reportId?: string): Prom
     targetType: "comment",
     targetId: commentId,
     reportId: reportId ?? null,
+    detail: detail ?? null,
   });
 
   revalidatePath("/admin");

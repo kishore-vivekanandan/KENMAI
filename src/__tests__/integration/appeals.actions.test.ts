@@ -10,6 +10,8 @@ import {
 vi.mock("@/auth", () => ({ auth: vi.fn() }));
 import { auth } from "@/auth";
 
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+
 // The restore/unsuspend moderation actions are unit-tested elsewhere; here we
 // only assert that resolveAppeal dispatches to the right one per target type,
 // propagates their failures, and records the resolution. Mock them out.
@@ -83,13 +85,15 @@ describe("resolveAppeal", () => {
   it("restores the post when an approved appeal targets a post", async () => {
     appealResult = { data: { id: "ap-1", target_type: "post", target_id: "post-7" }, error: null };
     expect(await resolveAppeal("ap-1", "approved")).toEqual({ success: true });
-    expect(restorePost).toHaveBeenCalledWith("post-7", "ap-1");
+    // The appeal id is recorded as `detail`, NOT as reportId — report_id is a FK
+    // to reports, and an appeal id is not a report (regression: it violated the FK).
+    expect(restorePost).toHaveBeenCalledWith("post-7", undefined, "appeal ap-1");
   });
 
   it("restores the comment when an approved appeal targets a comment", async () => {
     appealResult = { data: { id: "ap-2", target_type: "comment", target_id: "c-9" }, error: null };
     await resolveAppeal("ap-2", "approved");
-    expect(restoreComment).toHaveBeenCalledWith("c-9", "ap-2");
+    expect(restoreComment).toHaveBeenCalledWith("c-9", undefined, "appeal ap-2");
   });
 
   it("unsuspends the user when an approved appeal targets an account", async () => {

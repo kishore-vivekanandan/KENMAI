@@ -2,29 +2,29 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { submitAppealRequest } from "@/app/auth/actions";
 import { createClient } from "@/lib/supabase/server";
+import { auth } from "@/auth";
 
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
+vi.mock("@/auth", () => ({ auth: vi.fn() }));
 
 // ── Thenable-self Supabase mock ───────────────────────────────────────────────
 // The rate-limit check ends its chain on `.gte()` and reads `{ count }`; the
-// appeal insert ends on `.select()` and reads `{ data, error }`. Route those two
+// appeal insert is the terminal await and reads `{ error }`. Route those two
 // terminal calls to controllable spies; every other chain step returns self.
 
-let insertResult: { data?: unknown; error?: unknown } = { data: [{ id: "a-1" }], error: null };
+let insertResult: { error?: unknown } = { error: null };
 const mockGte = vi.fn();
-const insertSelect = vi.fn();
 
 const self: any = {};
 
 function wire() {
-  for (const m of ["from", "eq", "insert"]) self[m] = vi.fn().mockReturnValue(self);
-  // .select() serves both the rate-limit count chain and the insert chain. The
-  // rate-limit call passes ("id", { count: "exact", head: true }) and continues
-  // to .eq().gte(); the insert call passes no count option and is the terminal.
-  self.select = (_col?: unknown, options?: { count?: string }) => {
-    if (options?.count === "exact") return self;
-    return insertSelect();
-  };
+  for (const m of ["from", "eq"]) self[m] = vi.fn().mockReturnValue(self);
+  // .insert() is the terminal await for the appeal write — thenable, resolves to
+  // insertResult. (A spy in a specific test can override it to assert the row.)
+  self.insert = vi.fn(() => Promise.resolve(insertResult));
+  // .select() serves the rate-limit count chain: ("id", { count: "exact", head })
+  // then .eq().gte().
+  self.select = () => self;
   self.gte = () => mockGte();
 }
 wire();
@@ -32,10 +32,10 @@ wire();
 beforeEach(() => {
   vi.clearAllMocks();
   wire();
-  insertResult = { data: [{ id: "a-1" }], error: null };
+  insertResult = { error: null };
   mockGte.mockResolvedValue({ count: 0, error: null });
-  insertSelect.mockImplementation(() => Promise.resolve(insertResult));
   vi.mocked(createClient).mockReturnValue(self);
+  vi.mocked(auth).mockResolvedValue(null as any); // logged-out appellant by default
 });
 
 function appealForm(overrides: Record<string, string> = {}) {
@@ -68,7 +68,7 @@ describe("submitAppealRequest", () => {
   });
 
   it("surfaces a database error from the insert", async () => {
-    insertResult = { data: null, error: { message: "DB error" } };
+    insertResult = { error: { message: "DB error" } };
     const result = await submitAppealRequest(undefined, appealForm());
     expect(result).toEqual({ error: "DB error" });
   });
@@ -80,23 +80,25 @@ describe("submitAppealRequest", () => {
   });
 
   it("normalizes the requester email to lowercase before persisting", async () => {
-    const insertSpy = vi.fn(() => self);
-    self.insert = insertSpy;
-
     await submitAppealRequest(undefined, appealForm({ requesterEmail: "User@Example.COM" }));
-    expect(insertSpy).toHaveBeenCalledWith(
+    expect(self.insert).toHaveBeenCalledWith(
       expect.objectContaining({ requester_email: "user@example.com" }),
     );
   });
 
-  it("stores a null profile_id when the client sends an empty value", async () => {
-    const insertSpy = vi.fn(() => self);
-    self.insert = insertSpy;
+  it("attributes the appeal to the session user, not any form-supplied id", async () => {
+    vi.mocked(auth).mockResolvedValue({ user: { id: "session-user-1" } } as any);
+    // A malicious form tries to attribute the appeal to someone else — ignored.
+    await submitAppealRequest(undefined, appealForm({ profileId: "victim-9" }));
+    expect(self.insert).toHaveBeenCalledWith(
+      expect.objectContaining({ profile_id: "session-user-1", status: "pending" }),
+    );
+  });
 
-    // An unauthenticated suspended user submits with the blank hidden profileId
-    // field. The row must persist profile_id as null, not the empty string.
-    await submitAppealRequest(undefined, appealForm({ profileId: "" }));
-    expect(insertSpy).toHaveBeenCalledWith(
+  it("stores a null profile_id when the appellant has no session", async () => {
+    // A suspended user who can't log in has no session — attributed by email only.
+    await submitAppealRequest(undefined, appealForm());
+    expect(self.insert).toHaveBeenCalledWith(
       expect.objectContaining({ profile_id: null, status: "pending" }),
     );
   });

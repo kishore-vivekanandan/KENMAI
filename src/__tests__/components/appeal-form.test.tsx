@@ -21,7 +21,7 @@ vi.mock("next/link", () => ({
 describe("AppealForm — pre-fill from a removed post/comment", () => {
   it("pre-fills email, appeal type, and target id, leaving only the reason", () => {
     render(
-      <AppealForm email="kishore@example.com" profileId="prof-1" type="post" targetId="post-123" cameFromContent />
+      <AppealForm email="kishore@example.com" type="post" targetId="post-123" cameFromContent />
     );
 
     expect((screen.getByPlaceholderText(/email@example.com/i) as HTMLInputElement).value).toBe("kishore@example.com");
@@ -30,16 +30,8 @@ describe("AppealForm — pre-fill from a removed post/comment", () => {
     expect((screen.getByPlaceholderText(/explain why/i) as HTMLTextAreaElement).value).toBe("");
   });
 
-  it("carries the session profile id in the hidden field", () => {
-    const { container } = render(
-      <AppealForm email="k@example.com" profileId="prof-9" type="comment" targetId="c-1" cameFromContent />
-    );
-    const hidden = container.querySelector('input[name="profileId"]') as HTMLInputElement;
-    expect(hidden.value).toBe("prof-9");
-  });
-
   it("shows a Back button that returns to the previous page when arriving from content", () => {
-    render(<AppealForm email="k@example.com" profileId="p1" type="post" targetId="x" cameFromContent />);
+    render(<AppealForm email="k@example.com" type="post" targetId="x" cameFromContent />);
     const backBtn = screen.getByRole("button", { name: /^← back$/i });
     backBtn.click();
     expect(back).toHaveBeenCalled();
@@ -48,7 +40,7 @@ describe("AppealForm — pre-fill from a removed post/comment", () => {
 
 describe("AppealForm — standalone (suspended user, not from content)", () => {
   it("shows 'Back to sign in' link and empty fields when there's no session or params", () => {
-    render(<AppealForm email="" profileId="" cameFromContent={false} />);
+    render(<AppealForm email="" cameFromContent={false} />);
     expect(screen.getByRole("link", { name: /back to sign in/i })).toHaveAttribute("href", "/login");
     expect((screen.getByPlaceholderText(/email@example.com/i) as HTMLInputElement).value).toBe("");
     expect((screen.getByRole("combobox") as HTMLSelectElement).value).toBe("account");

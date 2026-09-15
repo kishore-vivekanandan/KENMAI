@@ -26,7 +26,6 @@ export default async function AppealRequestPage({
   return (
     <AppealForm
       email={session?.user?.email ?? ""}
-      profileId={session?.user?.id ?? ""}
       type={type}
       targetId={params.id}
       cameFromContent={cameFromContent}
