@@ -4,6 +4,7 @@ import { guardDeletionPending } from "@/lib/guard-deletion";
 import { guardAgeVerification } from "@/lib/guard-age";
 import { getAllVattams, getUserVattams } from "@/features/vattam/queries";
 import { VattamCard } from "@/features/vattam/vattam-card";
+import { DiscoveryTabs } from "@/features/discovery/discovery-tabs";
 import { Navbar } from "@/components/navbar";
 import { BottomNav } from "@/components/bottom-nav";
 
@@ -43,6 +44,8 @@ export default async function DiscoveryPage() {
             reach through your affiliations.
           </p>
         </div>
+
+        <DiscoveryTabs />
 
         {vattams.length === 0 ? (
           <div className="k-empty">
