@@ -10,6 +10,7 @@ const TABS = [
   { name: "Roots", href: "/admin/roots" },
   { name: "Invites", href: "/admin/invites" },
   { name: "Recovery", href: "/admin/recovery" },
+  { name: "Appeals", href: "/admin/appeals" },
 ];
 
 export function AdminTabs() {
