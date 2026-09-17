@@ -11,5 +11,7 @@ export type SharedPerson = {
   presence_enabled: boolean;
   is_verified: boolean;
   matching_skills: string[]; // this person's skills that matched the current user's interests
+  shared_vattam_names: string[]; // Vattams both belong to (ranking + display)
+  matching_topics: string[]; // current user's interests that overlap this person's want_to_learn
   value_score: number; // combined ranking score
 };

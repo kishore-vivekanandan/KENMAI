@@ -16,6 +16,7 @@ export function PersonCard({
   presence?: PresenceState | null;
 }) {
   const name = person.display_name ?? "Someone";
+  const hasValueSignal = person.matching_skills.length > 0 || person.matching_topics.length > 0;
 
   return (
     <Link
@@ -44,7 +45,16 @@ export function PersonCard({
         <div style={{ marginBottom: "0.4rem" }}>
           <span style={{ fontWeight: 600, color: "var(--text-primary)", fontSize: "0.95rem" }}>{name}</span>
           <VerifiedBadge verified={person.is_verified} />
-          <MatchBadge show={person.matching_skills.length > 0} label="Their skills align with your interests" />
+          <MatchBadge
+            show={hasValueSignal}
+            label={
+              person.matching_skills.length > 0 && person.matching_topics.length > 0
+                ? "Their skills and learning goals align with your interests"
+                : person.matching_topics.length > 0
+                  ? "Their learning goals align with your interests"
+                  : "Their skills align with your interests"
+            }
+          />
           {person.headline && (
             <p style={{ fontSize: "0.82rem", color: "var(--text-secondary)", margin: "0.1rem 0 0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
               {person.headline}
@@ -54,6 +64,12 @@ export function PersonCard({
         <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem" }}>
           {person.matching_skills.map((skill) => (
             <SkillChip key={skill} skill={skill} />
+          ))}
+          {person.matching_topics.map((topic) => (
+            <SkillChip key={topic} skill={topic} />
+          ))}
+          {person.shared_vattam_names.map((vattam) => (
+            <span key={vattam} className="k-chip k-chip-vattam">{vattam}</span>
           ))}
           {person.shared_org_names.map((orgName) => (
             <OrgChip key={orgName} name={orgName} />
