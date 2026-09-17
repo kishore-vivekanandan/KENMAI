@@ -1215,10 +1215,12 @@ export type Database = {
           headline: string
           last_active_at: string
           matching_skills: string[]
+          matching_topics: string[]
           presence_enabled: boolean
           profile_id: string
           shared_count: number
           shared_org_names: string[]
+          shared_vattam_names: string[]
           shared_vouches: number
           value_score: number
         }[]
