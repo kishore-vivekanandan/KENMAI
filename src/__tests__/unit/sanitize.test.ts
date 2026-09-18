@@ -19,6 +19,14 @@ describe("sanitizePostHtml", () => {
     it("preserves <br>", () => {
       expect(sanitizePostHtml("<br>")).toBe("<br>");
     });
+    it("preserves <ul>/<ol>/<li> (list nodes)", () => {
+      expect(sanitizePostHtml("<ul><li>one</li><li>two</li></ul>"))
+        .toBe("<ul><li>one</li><li>two</li></ul>");
+      expect(sanitizePostHtml("<ol><li>first</li><li>second</li></ol>"))
+        .toBe("<ol><li>first</li><li>second</li></ol>");
+      expect(sanitizePostHtml("<li><p>wrapped</p></li>"))
+        .toBe("<li><p>wrapped</p></li>");
+    });
   });
 
   describe("disallowed tags are stripped", () => {

@@ -1278,6 +1278,13 @@ button.k-chip { font-family: inherit; }
 
 .k-rte-wrap .ProseMirror p { margin: 0 0 0.35em; }
 .k-rte-wrap .ProseMirror p:last-child { margin-bottom: 0; }
+.k-rte-wrap .ProseMirror ul,
+.k-rte-wrap .ProseMirror ol { padding-left: 1.4em; margin: 0 0 0.35em; }
+.k-rte-wrap .ProseMirror li { margin: 0 0 0.15em; }
+.k-rte-wrap .ProseMirror li p { margin: 0; }
+.k-rte-wrap .ProseMirror ul > li { list-style: disc; }
+.k-rte-wrap .ProseMirror ol > li { list-style: decimal; }
+.k-rte-wrap .ProseMirror li.is-list-active { outline: none; }
 .k-rte-wrap .ProseMirror a { color: var(--teal); text-decoration: underline; text-underline-offset: 2px; }
 
 /* Mention nodes in the editor */
@@ -1425,6 +1432,14 @@ button.k-chip { font-family: inherit; }
 
 .k-post-body p { margin: 0 0 0.4em; }
 .k-post-body p:last-child { margin-bottom: 0; }
+.k-post-body ul,
+.k-post-body ol { padding-left: 1.4em; margin: 0 0 0.4em; }
+.k-post-body ul:last-child,
+.k-post-body ol:last-child { margin-bottom: 0; }
+.k-post-body li { margin: 0 0 0.15em; }
+.k-post-body li p { margin: 0; }
+.k-post-body ul > li { list-style: disc; }
+.k-post-body ol > li { list-style: decimal; }
 .k-post-body strong { font-weight: 600; }
 .k-post-body em { font-style: italic; }
 .k-post-body u { text-decoration: underline; text-underline-offset: 2px; }
