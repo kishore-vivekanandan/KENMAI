@@ -17,7 +17,7 @@ import { ReportModal } from "@/features/reports/report-modal";
 import type { VattamTag } from "@/lib/types/posts";
 import type { Vattam } from "@/lib/types/vattam";
 
-const POST_MAX = 3000;
+import { POST_MAX } from "./constants";
 
 /** Adds the `data-vattam-slug` attribute so a topic tag can link to its parent. */
 const TopicTag = Mention.extend({

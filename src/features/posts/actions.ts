@@ -9,10 +9,10 @@ import { RATE_LIMITS, AFFILIATION_TRUST } from "@/lib/constants";
 import { REACTION_KINDS, type ReactionKind } from "@/lib/types/posts";
 import type { TopicTag } from "./extract-tags";
 import { extractMentionIds } from "./extract-tags";
+import { POST_MAX } from "./constants";
 
 export type ActionResult = { error: string } | { error: null };
 
-const POST_MAX = 3000;
 const COMMENT_MAX = 2000;
 
 async function currentUserId(): Promise<string | null> {

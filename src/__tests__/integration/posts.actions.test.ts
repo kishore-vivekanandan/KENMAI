@@ -115,10 +115,10 @@ describe("createPost", () => {
     });
   });
 
-  it("returns error when HTML plain text exceeds 3000 chars", async () => {
-    const longText = "a".repeat(3001);
+  it("returns error when HTML plain text exceeds 10000 chars", async () => {
+    const longText = "a".repeat(10001);
     expect(await createPost(undefined, makeFormData({ body: `<p>${longText}</p>` }))).toEqual({
-      error: "Post exceeds 3000 characters.",
+      error: "Post exceeds 10000 characters.",
     });
   });
 

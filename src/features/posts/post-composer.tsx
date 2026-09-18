@@ -13,9 +13,9 @@ import { buildMentionSuggestion } from "./mention-suggestion";
 import { buildVattamSuggestion } from "./vattam-tag-suggestion";
 import { buildTopicSuggestion, type TopicItem } from "./topic-tag-suggestion";
 import { extractVattamIds, extractTopicTags, parentVattamIds as parentVattamIdsOf } from "./extract-tags";
+import { POST_MAX } from "./constants";
 import type { Vattam } from "@/lib/types/vattam";
 
-const POST_MAX = 3000;
 const initialState: ActionResult | undefined = undefined;
 
 /** Adds the `data-vattam-slug` attribute so a topic tag can link to its parent. */
