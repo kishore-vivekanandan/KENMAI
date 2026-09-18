@@ -6,7 +6,7 @@ All RPCs accept an explicit `p_user_id text` parameter — they no longer use `a
 |----------|-----------|---------|
 | `find_or_create_organization` | `(name, kind)` | Atomic org dedup via slug |
 | `people_with_shared_affiliations` | `(p_user_id)` | Discovery feed — affiliation-overlap ranked; `value_score` = shared orgs + counted vouches + 5×(matching skills + want_to_learn overlaps) + 3×shared Vattams; returns `matching_skills`, `shared_vattam_names`, `matching_topics` for display |
-| `vattam_people` | `(p_vattam_id, p_user_id)` | Vattam members ranked by shared orgs → shared Vattam count → vouches; returns `shared_org_names`, `shared_vattam_names`, `here_to_learn`, `want_to_learn` |
+| `vattam_people` | `(p_vattam_id, p_user_id)` | Vattam members **hard-gated to members the caller shares ≥1 organization with** (inner join on `overlap`; strangers are excluded, not just sorted last — `20260918150000`), ranked by shared orgs → shared Vattam count → vouches; returns `shared_org_names`, `shared_vattam_names`, `here_to_learn`, `want_to_learn` |
 | `shared_affiliations` | `(p_user_id, target)` | Shared orgs between two users |
 | `feed` | `(p_user_id)` | Posts from self + follows + accepted connections |
 | `network_counts` | `(p_user_id)` | Connection + following counts |
